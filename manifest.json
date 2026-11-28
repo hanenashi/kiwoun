@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Kiwoun",
+  "version": "0.1.0",
+  "description": "Klidný, čitelný Okoun na výšku. Mobilní rozhraní pro klasický okoun.cz.",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://www.okoun.cz/*", "https://okoun.cz/*"],
+      "css": ["styles.css"],
+      "js": ["okounguts.js", "content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

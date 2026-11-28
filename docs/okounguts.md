@@ -1,0 +1,160 @@
+# Okounguts: classic Okoun DOM field notes
+
+Kiwoun targets the classic frontend at `https://www.okoun.cz/`. These notes and
+`okounguts.js` describe the native site before Kiwoun's presentation changes.
+They are a verified snapshot, not a promise that upstream markup never changes.
+
+## Contract
+
+The extension loads `okounguts.js` before its UI content script in the same
+isolated world. The frozen `globalThis.Okounguts` object exposes:
+
+- `selectors`: the shared native selector dictionary.
+- `route(location?)`: `{ type, boardId, unreadOnly }` (no query-value dump).
+- `pageParts(scope?)`: DOM nodes for major regions and lists of posts/pagers.
+- `allPosts(scope?)`, `unreadPosts(scope?)`.
+- `postParts(post)`: element, numeric ID string, unread state, avatar, meta,
+  author, date, body, actions, reply, and parent link.
+- `composerParts(scope?)`: native form, body, title, format, submit, preview,
+  and structural `ready` flag. Does not read field values.
+- `loginParts(scope?)`: login form and field references only; never field values.
+- `messagesParts(scope?)`: message containers, private composer, search and mark
+  form references; private messages remain separate from board posts.
+- `searchParts(scope?)`: search result containers and their board links.
+- `inspect(scope?)`: structural presence/counts only, suitable for diagnostics.
+
+The helper only reads DOM structure. It does not click, submit, read passwords,
+collect form values, fetch content, or change account state. Element-returning
+helpers stay within the content script; do not serialize nodes or private text
+into reports. The global belongs to the extension's isolated world, so the
+normal page console cannot necessarily see it without selecting that world.
+
+## Verified surfaces, 2026-11-29
+
+Inspected through the existing localhost gateway and its classic authenticated
+profile. Classic login succeeded. Home, test board, favorites, and a board with
+pagination each returned HTTP 200 with no detected Cloudflare challenge. No test
+post was required. No captured private HTML or screenshot belongs in this repo.
+
+| Native region | Verified selector / structure | Notes |
+| --- | --- | --- |
+| Header | `.head` | Contains `.nav` and `.user`. |
+| Brand | `.head h1 a` | Keep native home link. |
+| Main navigation | `.head .nav`, `.head .menu` | Menu includes native search form. |
+| Board search | `.head .menu form.search input[name='keyword']` | Native form action `/searchBoards.do`. |
+| Account | `.head .user` | Contains image, name, profile link, and `#logout-form`. |
+| Outer content | `#hasad-sb > .main` | Legacy wrappers include ad containers. |
+| Inner content | `.main .main` | Board inner column has `.yui-u.yui-ge.first.main`; favorites inner column is `.main`. |
+| Board title | `body.board .main h2` | Heading contains native board link. |
+| Board context | `.main .ctx` | Administrators and supporting board information. |
+| Board settings | `body.board .main .settings` | Availability depends on account/board. |
+| Welcome | `body.board .welcome` | `.welcome.expcol.col` observed; contains `form.expcol.ico` and `.elipsisWrapper > .content`. |
+| Posts | `div.item[id^='article-']` | Scope by ID prefix; generic `.item` also means board rows and other objects. |
+| Unread posts | `div.item.new[id^='article-']` | Verified on a longer board; `.o-first` is separate and does not mean unread. |
+| Avatar | `.ico.user` within a post | Contains an `.ico-wrapper`, link, and image. |
+| Metadata | `.meta` within a post | Author `span.user`, optional description, date/permalink. |
+| Author | `.meta span.user` within a post | Return the node, not an invented account identifier. |
+| Permalink/date | `.meta a.date.link` within a post | Inside `.permalink`. Preserve original URL and hash. |
+| Content | `.content` within a post | `.content.yui-base` observed. Arbitrary user HTML can be nested here. |
+| Actions | `.actions` within a post | Reply is `a.reply`; moderator/delete controls may also exist. |
+| Main composer | `#article-form-main` | Inside `.expbutton > .content.post`; heading is `.expbutton > .hd`. |
+| Body | `#article-form-main textarea[name='body']` | `#post-body` observed. |
+| Format | `select[name='bodyType']` inside composer | Native text/HTML/wiki/Markdown choices; preserve options and selection. |
+| Composer title | `input[name='title']` inside composer | Optional title. |
+| Submit | `button[type='submit']:not([name='previewFlag'])` inside composer | This is a real post action. |
+| Preview | `button[name='previewFlag']` inside composer | Preserve native preview behavior. |
+| Pager | `.pager` | Two instances on longer board; children are multiple `ul.nav` lists. Absent on short test board. |
+| Favorite form | `body.myboards form[action='/markFavouriteBoards.do']` | Contains native controls and groups of `h3` plus `div.item`; do not auto-submit. |
+| Board link | `a[href^='/boards/']` | Shared discovery hook; qualify by region when changing layout. |
+
+`postParent` (`.actions a.prev`) is based on the existing classic styling
+contract; a parent reference was not explicitly exercised during this audit.
+Reply composers, anonymous login behavior, moderator submission, profile pages,
+and alternate board view modes require further live verification before claiming
+complete coverage. The additional read-only search/messages observations below
+verify structure, not their mutation flows.
+
+## Routes
+
+Classic Okoun now uses some route names also seen in Kapybara. Route spelling
+alone does not identify the frontend; the hostname and native markup matter.
+
+| Purpose | Current native target |
+| --- | --- |
+| Home | `/` |
+| Board | `/boards/<board-id>` |
+| Favorites | `/fav/topics` |
+| Unread favorites | `/fav/topics?unread` |
+| My clubs | `/my/boards/topics` |
+| Messages | `/messages` |
+| Present users | `/active-users` |
+| Create board | `/create-board` |
+
+The legacy `/favourites.jsp?new=1` redirected to `/fav/topics?unread` while
+retaining classic `.myboards.boardlist` markup. Do not hardcode a legacy-only
+favorites link. `route()` accepts both forms. Search and topic legacy route
+recognition are conservative helpers pending broader live auditing.
+
+## Native behavior to preserve
+
+1. Keep original nodes, event handlers, form nesting, actions, and hidden inputs.
+   Creating a form inside another form can break native submissions.
+2. Never call `form.submit()` or automatically activate account controls to
+   organize the UI. Welcome collapse forms can persist a board read/preference
+   state, favorite forms change account data, and logout forms end the session.
+3. Keep all composer controls and post actions reachable. A cleaner screen can
+   use local disclosures without deleting the underlying controls.
+4. Keep direct anchors and native paging. Back/forward, fragments, history, and
+   normal opening in another tab should continue to work.
+5. Detect native regions as they appear; no `window.load` wait is needed for
+   the bundled CSS. Third-party image loading must not block readable text.
+6. Shared YUI classes such as `.yui-u`, `.content`, `.user`, and `.item` occur
+   in many contexts. Scope post styles to the verified post container.
+7. Early CSS should not hide the entire page. Missing optional structures should
+   leave the readable native page functioning, with no blocking cloak.
+
+## Continuing the inventory
+
+Use gateway `/inspect` with `profile=classic`, a guarded target, and
+`include_html=false` for normal structural checks. Even element excerpts may
+contain private data: reduce results to tags, class names, counts, and geometry
+before sharing. If local HTML analysis is necessary, keep it in memory or
+outside Git and emit only structural summaries. Do not launch another browser
+against the live gateway profiles.
+
+Use synthetic, clearly fictional fixtures for reusable layout regressions.
+Physical Kiwi tests are still required for address-bar resizing, Android text
+scaling, software keyboard behavior, and installation compatibility.
+
+## Additional read-only surfaces
+
+On 2026-11-29 the same classic gateway returned HTTP 200 for `/messages` and
+`/searchBoards.do?keyword=nepotrebny`. Only tags, field names, classes, actions,
+and counts were retained; no message text or private fields were recorded.
+
+- Search results use `body.search.boardlist`, an inner `.main`, and result
+  `div.item` nodes. The native result-selection form still posts to
+  `/markFavouriteBoards.do`; checkboxes must retain their association with it.
+- Private messages use `body.msgbox.room` and `div.item[id^='message-']`.
+  Incoming/outgoing classes `.from` / `.to` occur alongside `.old`.
+  These are **not** board posts; helpers deliberately exclude them from
+  `allPosts()` and `unreadPosts()`.
+- Message composition is `form[name='privateMessageForm']` posting to
+  `/postMessage.do`, with `input[name='rcpt']`, `input[name='title']`, and
+  `textarea[name='body']`. Search is `form[action='/msgbox.do']`; marking is
+  `form[name='markMessagesForm']` posting to `/markMessages.do`.
+- Anonymous direct HTTP access returned HTTP 403. No account was logged out to
+  manufacture an anonymous state. Login hooks (`form.login`, inputs `login` and
+  `password`, `button.submit`) come from the gateway's current authentication
+  implementation and are not claimed as freshly verified anonymous rendering.
+- Board-local search is `.main .col > .search > form`, with fields
+  `searchedStrings` and `searchedUsers`; this differs from global header search.
+- Board moderator marking uses `form[name='markArticlesForm']` with action
+  `/markArticles.do`. Its direct `.yui-button.delete` children contain top and
+  bottom submit buttons. Individual post checkboxes live in `.meta > span.delete`
+  deeper in that same form. Generic `.delete` matches both; collapse only the
+  intended submit wrapper and preserve its form ancestor.
+
+`tests/test_okounguts.js` checks route recognition, scoped post identification,
+board/message composer separation, and that diagnostics never read credentials
+or private content. Browser fixture tests exercise actual DOM selector behavior.

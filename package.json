@@ -1,0 +1,10 @@
+{
+  "name": "kiwoun",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Portrait-first classic Okoun browser extension",
+  "scripts": {
+    "test": "node scripts/test.mjs",
+    "package": "python3 scripts/package.py"
+  }
+}

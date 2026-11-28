@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <title>Kiwoun fixture — Test board</title>
+  <!-- Synthetic legacy constraints, deliberately wider than a phone. -->
+  <style>
+    body { min-width: 960px; margin: 8px; font: 13px Arial; }
+    #body { width: 980px; margin: auto; }
+    .head { position: relative; height: 90px; }
+    .head .menu { margin-left: 120px; }
+    .head .user { position: absolute; right: 0; top: 0; }
+    .main .main { float: left; width: 75%; }
+    .main .ctx { float: right; width: 24%; }
+    .item { margin: 20px 0; }
+    .item .ico { float: left; width: 50px; }
+    .item .content { margin-left: 60px; }
+    .pager-top { position: absolute; right: 0; top: 0; }
+    textarea { width: 600px; }
+    .expbutton .post { display: none; }
+  </style>
+</head>
+<body class="board"><div id="body">
+<div class="head">
+  <div class="nav"><h1><a href="/">Okoun</a></h1>
+  <div class="menu"><a href="/favourites.jsp">Oblíbené</a> <a href="/favourites.jsp?new=1">Nové</a> <a href="/messages.jsp">Vzkazník</a>
+    <form class="search" action="/search.jsp"><input class="text" name="keyword" aria-label="Hledat"><button type="submit">Hledat</button></form>
+  </div>
+  </div><div class="user"><a class="profile" href="/users/reader">Profil</a> <b>Fixture reader</b> <form id="logout-form" action="/logout.do" method="post"><button type="submit">Odhlásit</button></form></div>
+</div>
+<div class="main"><div class="yui-g">
+<div class="yui-u ctx"><h3>Informace</h3><p>Secondary board information.</p><p>Správci: <a href="/users/moderator">Fixture moderator</a></p><ul><li><a href="/boardSettings.do?boardId=synthetic">Nastavení klubu</a></li></ul></div>
+<div class="yui-u yui-ge first main">
+  <h2><a href="/boards/nepotrebny_pokus">Test board</a></h2>
+  <div class="settings"><a href="/boardSettings.do?boardId=synthetic">Nastavení klubu</a> <a href="/boardStatistics.do?boardId=synthetic">Statistiky</a></div>
+  <div class="col"><div class="search"><form action="/boards/nepotrebny_pokus" method="get"><input class="text" name="searchedStrings" aria-label="Hledat v klubu"><input class="text authors" name="searchedUsers" aria-label="Autor"><button type="submit">Hledat v klubu</button></form></div></div>
+  <div class="welcome expcol exp"><div class="content">Synthetic board description, not copied from a real account.</div></div>
+  <div class="pager-top"><div class="pager"><ul><li><a href="?f=20">Starší</a></li><li><a href="?f=0">Nejnovější</a></li></ul></div></div>
+  <div class="expbutton"><div class="hd"><a href="#article-form-main">Přispět</a></div><div class="post content"><form id="article-form-main" action="/postArticle.do" method="post"><fieldset><input name="title" type="text" aria-label="Titulek"><textarea name="body" id="post-body" aria-label="Příspěvek"></textarea><select name="bodyType" aria-label="Formát"><option value="text">Text</option><option value="html">HTML</option></select><button type="submit" name="previewFlag" value="1">Náhled</button><button type="submit">Odeslat</button></fieldset></form></div></div>
+  <form name="markArticlesForm" action="/markArticles.do" method="post"><span class="yui-button yui-submit-button delete"><button type="submit">Smazat vybrané</button></span>
+  <div class="list-and-pagers-wrapper"><div class="room"><div class="list posted-item-list articles">
+    <div class="item new o-first" id="article-100"><div class="ico user"><img width="40" height="40" alt="Avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='teal'/%3E%3C/svg%3E"></div>
+      <div class="meta"><span class="user"><a href="/users/fixture">Fixture writer</a></span> <a class="date link" href="?p=100">Today</a></div>
+      <div class="content">A readable post with a deliberately very long link: <a href="https://example.com/long">https://example.com/abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz</a>
+        <img width="1400" height="60" alt="Wide sample" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='60'%3E%3Crect width='1400' height='60' fill='teal'/%3E%3C/svg%3E">
+        <pre>long_code_line_abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz</pre>
+        <table style="width:1200px"><tbody><tr><td>Wide synthetic table</td><td>Second column</td></tr></tbody></table>
+      </div>
+      <input type="checkbox" name="articleId" value="100" aria-label="Vybrat příspěvek"><div class="actions"><a class="reply" href="?replyTo=100">Odpovědět</a></div>
+    </div>
+    <div class="item old" id="article-101"><div class="meta"><span class="user"><a href="/users/second">Second writer</a></span> <a class="date link" href="?p=101">Yesterday</a></div><div class="content">Another self-authored test paragraph.</div><div class="actions"><a class="reply" href="?replyTo=101">Odpovědět</a></div></div>
+  </div></div></div><span class="yui-button yui-submit-button delete"><button type="submit">Smazat vybrané</button></span></form>
+</div></div></div>
+<div class="footer"><a href="/">Domů</a></div>
+</div><script>
+// Synthetic native composer behavior; never sends data.
+document.querySelector('.expbutton .hd a').addEventListener('click', event => {
+  event.preventDefault();
+  document.querySelector('.expbutton .post').style.display = 'block';
+});
+</script></body></html>
