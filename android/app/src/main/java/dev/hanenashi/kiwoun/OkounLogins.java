@@ -41,7 +41,7 @@ final class OkounLogins implements Autocomplete.StorageDelegate {
         return action == null || action.isEmpty() || host.equals(originHost(action));
     }
 
-    private static String originHost(String value) {
+    static String originHost(String value) {
         if (value == null) return null;
         try {
             URI uri = URI.create(value);
@@ -62,14 +62,23 @@ final class OkounLogins implements Autocomplete.StorageDelegate {
 
     @Override
     public GeckoResult<Autocomplete.LoginEntry[]> onLoginFetch(String domain) {
-        if (!isOkounHost(domain)) return GeckoResult.fromValue(EMPTY);
+        Autocomplete.LoginEntry login = read(domain);
+        return GeckoResult.fromValue(login == null ? EMPTY : new Autocomplete.LoginEntry[]{login});
+    }
+
+    boolean hasSavedLogin(String host) {
+        return isOkounHost(host) && records.contains(host.toLowerCase(Locale.ROOT));
+    }
+
+    Autocomplete.LoginEntry read(String domain) {
+        if (!isOkounHost(domain)) return null;
         String host = domain.toLowerCase(Locale.ROOT);
         String encrypted = records.getString(host, null);
-        if (encrypted == null) return GeckoResult.fromValue(EMPTY);
+        if (encrypted == null) return null;
         try {
             JSONObject stored = new JSONObject(encrypted);
             SecretKey key = loadKey();
-            if (key == null) return GeckoResult.fromValue(EMPTY);
+            if (key == null) return null;
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, decode(stored.getString("iv"))));
             cipher.updateAAD(host.getBytes(StandardCharsets.UTF_8));
@@ -83,12 +92,12 @@ final class OkounLogins implements Autocomplete.StorageDelegate {
                     .password(clear.getString("password"))
                     .build();
             if (accepts(login) && host.equals(originHost(login.origin))) {
-                return GeckoResult.fromValue(new Autocomplete.LoginEntry[]{login});
+                return login;
             }
         } catch (Exception ignored) {
             // Leave an unreadable entry in place until the user replaces it.
         }
-        return GeckoResult.fromValue(EMPTY);
+        return null;
     }
 
     @Override
@@ -114,14 +123,9 @@ final class OkounLogins implements Autocomplete.StorageDelegate {
         }
     }
 
-    boolean isSaved(Autocomplete.LoginEntry login) {
-        if (!accepts(login)) return false;
-        return records.contains(originHost(login.origin));
-    }
-
-    void forget(Autocomplete.LoginEntry login) {
-        if (accepts(login)) {
-            boolean removed = records.edit().remove(originHost(login.origin)).commit();
+    void forgetHost(String host) {
+        if (isOkounHost(host)) {
+            boolean removed = records.edit().remove(host.toLowerCase(Locale.ROOT)).commit();
             showStatus(removed ? R.string.login_forgotten : R.string.login_forget_failed);
         }
     }

@@ -67,15 +67,20 @@ native sign-in.
 
 ## Saved Okoun login
 
-Android preview 0.2.7-android.2 adds a native Kiwoun save prompt when Gecko
-detects a submitted Okoun login. Choose **Uložit** to save it. On a subsequent
-signed-out visit, focus the username field and choose **Vyplnit** when Kiwoun
-offers the saved login. Press the site's sign-in button to submit. **Zapomenout**
-in the fill dialog removes the app's saved entry. Signing out ends the web
-session and leaves an explicitly saved login available for later use.
+Kiwoun shows a native save prompt when Gecko detects a submitted Okoun login.
+Choose **Uložit** to save it. Starting with Android preview 0.2.7-android.3, the
+signed-out form offers **Uložené přihlášení** when Kiwoun has a saved entry.
+Choose **Vyplnit**, then press the site's sign-in button. **Zapomenout** removes
+the saved entry. Signing out ends the web session and leaves an explicitly
+saved login available for later use.
 
 The app holds one account per allowed HTTPS Okoun host. It stores the login
 encrypted with AES-GCM in app-private preferences using an Android Keystore key.
-Gecko handles form detection and filling, and the browser extension does not
-handle credentials. Credentials stay on the device. A later save for the same
-host replaces the entry.
+Gecko handles form detection and fills the two original inputs after confirmation.
+Kiwoun checks the native POST form, its action and both fields against the current
+Okoun origin before passing values to Gecko. Credentials stay on the device.
+A later save for the same host replaces the entry.
+
+Verified explicit fill and deletion on the Pixel with the live signed-out Okoun
+form in a separate app profile seeded with a dummy login. No form was submitted.
+The regular app was upgraded in place and retained its existing encrypted entry.

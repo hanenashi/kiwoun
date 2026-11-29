@@ -9,7 +9,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowInsets;
 import android.widget.ArrayAdapter;
-import android.widget.FrameLayout;
+import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import androidx.activity.ComponentActivity;
@@ -38,6 +39,7 @@ public final class MainActivity extends ComponentActivity {
     private static OkounLogins logins;
 
     private GeckoSession session;
+    private LoginFillControl loginFill;
     private boolean canGoBack;
     private PromptDelegate.FilePrompt filePrompt;
     private GeckoResult<PromptDelegate.PromptResponse> fileResult;
@@ -46,9 +48,14 @@ public final class MainActivity extends ComponentActivity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         GeckoView view = new GeckoView(this);
-        FrameLayout root = new FrameLayout(this);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xfff5f3ee);
-        root.addView(view, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(view, new LinearLayout.LayoutParams(-1, 0, 1));
+        Button loginButton = new Button(this);
+        loginButton.setText(R.string.login_saved_action);
+        loginButton.setVisibility(android.view.View.GONE);
+        root.addView(loginButton, new LinearLayout.LayoutParams(-1, -2));
         if (Build.VERSION.SDK_INT >= 30) {
             root.setOnApplyWindowInsetsListener((v, insets) -> {
                 var padding = insets.getInsets(WindowInsets.Type.systemBars()
@@ -70,6 +77,12 @@ public final class MainActivity extends ComponentActivity {
         }
         session = new GeckoSession();
         session.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
+            @Override
+            public void onLocationChange(GeckoSession source, String url,
+                    List<GeckoSession.PermissionDelegate.ContentPermission> permissions, Boolean hasUserGesture) {
+                if (loginFill != null) loginFill.locationChanged(url);
+            }
+
             @Override
             public void onCanGoBack(GeckoSession source, boolean value) {
                 canGoBack = value;
@@ -103,29 +116,6 @@ public final class MainActivity extends ComponentActivity {
                             .setPositiveButton(R.string.login_save, (dialog, button) -> {
                                 if (!request.isComplete()) result.complete(request.confirm(option));
                             })
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .setOnDismissListener(dialog -> {
-                                if (!request.isComplete()) result.complete(request.dismiss());
-                            })
-                            .show();
-                    return result;
-                }
-                return GeckoResult.fromValue(request.dismiss());
-            }
-
-            @Override
-            public GeckoResult<PromptResponse> onLoginSelect(GeckoSession source,
-                    AutocompleteRequest<Autocomplete.LoginSelectOption> request) {
-                for (var option : request.options) {
-                    if (!logins.isSaved(option.value)) continue;
-                    GeckoResult<PromptResponse> result = new GeckoResult<>();
-                    new AlertDialog.Builder(MainActivity.this)
-                            .setTitle(R.string.login_fill_title)
-                            .setMessage(R.string.login_fill_message)
-                            .setPositiveButton(R.string.login_fill, (dialog, button) -> {
-                                if (!request.isComplete()) result.complete(request.confirm(option));
-                            })
-                            .setNeutralButton(R.string.login_forget, (dialog, button) -> logins.forget(option.value))
                             .setNegativeButton(android.R.string.cancel, null)
                             .setOnDismissListener(dialog -> {
                                 if (!request.isComplete()) result.complete(request.dismiss());
@@ -191,6 +181,7 @@ public final class MainActivity extends ComponentActivity {
         });
         session.open(runtime);
         view.setSession(session);
+        loginFill = new LoginFillControl(session, logins, loginButton);
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
