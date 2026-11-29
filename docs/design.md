@@ -15,6 +15,11 @@ Native code, gutters and labels follow the reader palette. Club welcome text is
 expanded locally inside the existing board-tools disclosure, with original state
 controls in a separate fold; opening the reading UI never persists welcome state.
 
+Version 0.2.6 separates **Hledat v klubu** from **O klubu** in toolbar overflow.
+Search fields have visible labels and retain their native form/values. The pencil
+opens the original main composer even before native toggle handlers are ready,
+using only its existing local disclosure state; subsequent native toggles work.
+
 ```text
 ‹  Club name                         ✎  ⋮
 ────────────────────────────────────────

@@ -4,18 +4,19 @@ A small browser extension for reading **classic www.okoun.cz in Kiwi**, in
 portrait orientation. One readable column, quieter page controls, and bundled
 styles that do not wait for GitHub downloads or image loading.
 
-Current prerelease: **[0.2.5](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.5)**.
+Current prerelease: **[0.2.6](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.6)**.
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
 
-Version 0.2.5 includes local welcome expansion, readable native code in dark mode,
-full-width native replies and visible post highlighting. It also includes the
-Okounguts 0.2.0 inventory additions and wide-formula handling from the
+Version 0.2.6 adds early composer opening and a separate labelled club-search
+disclosure. It retains local welcome expansion, readable native code in dark mode,
+full-width replies and visible post highlighting, with the Okounguts inventory
+and wide-formula handling from the
 [Okoun Night review](docs/okounnight-review.md). The 0.2.4 candidate was not published.
 
 ## Install on Kiwi
 
-1. Download **[kiwoun-0.2.5.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.5/kiwoun-0.2.5.zip)**.
+1. Download **[kiwoun-0.2.6.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.6/kiwoun-0.2.6.zip)**.
    This repository is private, so GitHub downloads require access to it.
 2. In Kiwi open **Extensions** (`chrome://extensions`) and enable **Developer mode**.
 3. Choose **+ (from .zip/.crx/.user.js)** and select the ZIP. That label was
@@ -27,7 +28,7 @@ Okounguts 0.2.0 inventory additions and wide-formula handling from the
    Keep Kiwi's **Desktop site** off.
 
 The latest ZIP was also copied to the owner's Pixel at
-`Download/kiwoun-0.2.5.zip` and its SHA-256 matched the release artifact.
+`Download/kiwoun-0.2.6.zip` and its SHA-256 matched the release artifact.
 
 ## Reading and writing
 
@@ -43,9 +44,15 @@ by the site, receive focusable, labelled scroll regions too.
   inline reply editor stays full width and remains visible when the menu closes.
 - The compose pencil opens Okoun's own composer. Its title, editor, format,
   Send, Preview and installed OPUc controls keep their native behavior.
+- If native toggle handlers are still initializing, the pencil opens the existing
+  main-composer disclosure locally. Later native close/reopen controls still work;
+  no hash jump or automatic submission is needed.
 - Navigation, account controls, club information/search and paging are inside
   toolbar overflow. Moderator selection is revealed through an explicit local mode.
-- **O klubu a hledání** reveals the full welcome text
+- **Hledat v klubu** opens native club search, focuses the text field and labels
+  text/optional-author inputs. Query values survive closing the menu. Global
+  club-directory search remains in the native navigation.
+- **O klubu** reveals the full welcome text
   even when Okoun saved it as collapsed. Reading or clicking its content does
   not activate the native welcome toggle. Its original form remains reachable
   under **Původní nastavení záhlaví** for an explicit native action.
@@ -83,14 +90,23 @@ live CSS previews last only until navigation and do not install an update.
 
 ## Current verification
 
-**27 automated checks pass**: seven dictionary checks and twenty tests with the
+**29 automated checks pass**: seven dictionary checks and twenty-two tests with the
 actual extension loaded in isolated Chromium 145. They include native-form POST
 navigation to `/postArticle.do`, composer/reply draft retention, form ownership,
 saved preferences, early rendering and 320/390/412/1280 px layout checks. They also
 cover welcome expansion, native Prism styles, ignored/highlighted posts and
 keyboard/overflow behavior for wide formulas.
 
-Version 0.2.5 was installed in the actual Pixel/Kiwi 137 and checked at a 374 px
+The delayed-handler regression starts a draft before native toggle binding,
+attaches that handler later, then checks close/reopen, the same form node, retained
+text and zero submissions. Search tests cover labels, focus, native form ownership,
+query retention and narrow widths.
+
+Version 0.2.6 was installed in Pixel/Kiwi 137 at a 374 px portrait viewport.
+Its native search GET found the existing test post; the original composer and
+unsent draft were retained, with zero account writes in this pass.
+
+Version 0.2.5 was also installed in the actual Pixel/Kiwi 137 and checked at a 374 px
 portrait viewport over authenticated Wireless ADB/CDP. One owner-authorized test
 post succeeded at `/postArticle.do`; the compact layout remained intact. Welcome
 reading sent no state-change request. Native composer/reply checks and code
@@ -144,7 +160,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.2.5.zip`, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.2.6.zip`, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

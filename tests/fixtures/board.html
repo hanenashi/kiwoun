@@ -68,7 +68,7 @@
     </div>
   </div>
   <div class="pager-top"><div class="pager"><ul><li><a href="?f=20">Starší</a></li><li><a href="?f=0">Nejnovější</a></li></ul></div></div>
-  <div class="expbutton"><div class="hd"><a href="#article-form-main">Přispět</a></div><div class="post content">
+  <div class="col" id="fixture-composer-disclosure"><div class="expbutton"><div class="hd"><a class="expcol" href="#">Přispět</a></div><div class="post content">
     <div class="ico user" aria-label="Composer avatar"><span>Avatar</span></div>
     <form id="article-form-main" action="/postArticle.do" method="post">
       <fieldset><div><input class="text title long" name="title" type="text" aria-label="Titulek"><br><textarea name="body" id="post-body" aria-label="Příspěvek"></textarea></div></fieldset>
@@ -78,7 +78,7 @@
         <span class="yui-button"><span><button class="opuc-main-btn" type="button">OPUc</button></span></span>
       </div>
     </form>
-  </div></div>
+  </div></div></div>
   <form name="markArticlesForm" action="/markArticles.do" method="post"><span class="yui-button yui-submit-button delete"><button type="submit">Smazat vybrané</button></span>
   <br class="clr-r"><div class="list-and-pagers-wrapper"><div class="room"><div class="list posted-item-list articles">
     <div class="item new o-first" id="article-100"><div class="ico user"><img width="40" height="40" alt="Avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='teal'/%3E%3C/svg%3E"></div>
@@ -131,9 +131,16 @@ document.querySelector('#article-100 a.reply').addEventListener('click', event =
   editor.append(wrapper);
   actions.append(editor);
 });
-document.querySelector('.expbutton .hd').addEventListener('click', event => {
-  event.preventDefault();
-  window.fixtureComposeClicks++;
-  document.querySelector('.expbutton .post').style.display = 'block';
-});
+window.fixtureBindComposer = () => {
+  if (window.fixtureComposerBound) return;
+  window.fixtureComposerBound = true;
+  document.querySelector('.expbutton .hd a').addEventListener('click', event => {
+    event.preventDefault();
+    window.fixtureComposeClicks++;
+    const disclosure = document.querySelector('#fixture-composer-disclosure');
+    disclosure.classList.toggle('col');
+    disclosure.classList.toggle('exp');
+  });
+};
+if (!new URLSearchParams(location.search).has('fixtureDelayComposer')) window.fixtureBindComposer();
 </script></body></html>

@@ -169,18 +169,25 @@
   }
 
   function nativeComposer() {
-    const form = document.querySelector('#article-form-main');
-    return { form, section: form?.closest('.expbutton'), body: form?.querySelector('textarea[name="body"]') };
+    return globalThis.Okounguts.composerParts();
   }
 
   function openComposer() {
-    const { form, section, body } = nativeComposer();
+    const { form, section, body, toggle, disclosure } = nativeComposer();
     if (!form || !section || !body) return;
     const visible = node => Boolean(node.getClientRects().length) && getComputedStyle(node).visibility !== 'hidden';
     if (!visible(body)) {
-      const heading = section.querySelector('.hd');
       // Use the site's real event target and handler. Never submit or fabricate a draft.
-      (heading?.querySelector('a, button') || heading)?.click();
+      // Suppress the bare '#' navigation if native handlers are not bound yet.
+      const preventJump = event => event.preventDefault();
+      toggle?.addEventListener('click', preventJump);
+      try { toggle?.click(); }
+      finally { toggle?.removeEventListener('click', preventJump); }
+      // The verified main-composer disclosure is local presentation. Switching
+      // its existing classes also lets later native close/reopen handlers work.
+      if (!visible(body) && disclosure?.classList.contains('col')) {
+        disclosure.classList.replace('col', 'exp');
+      }
     }
     closeMenus();
     setTimeout(() => {
@@ -234,8 +241,14 @@
     panel.append(nativeHeader);
     const tools = element('details', { id: 'kiwoun-board-tools', className: 'kiwoun-fold' });
     tools.dataset.kiwounFold = 'board';
-    tools.append(element('summary', {}, 'O klubu a hledání'));
-    panel.append(tools);
+    tools.append(element('summary', {}, 'O klubu'));
+    const searchTools = element('details', { id: 'kiwoun-board-search', className: 'kiwoun-fold' });
+    searchTools.append(element('summary', {}, 'Hledat v klubu'));
+    searchTools.hidden = true;
+    searchTools.addEventListener('toggle', () => {
+      if (searchTools.open && overflow.open) searchTools.querySelector(globalThis.Okounguts.selectors.boardSearchWords)?.focus();
+    });
+    panel.append(searchTools, tools);
     const pagerTools = element('details', { id: 'kiwoun-pagers', className: 'kiwoun-fold' });
     pagerTools.append(element('summary', {}, 'Stránkování'));
     panel.append(pagerTools);
@@ -257,7 +270,30 @@
     const tools = document.getElementById('kiwoun-board-tools');
     const pagerTools = document.getElementById('kiwoun-pagers');
     if (!tools) return;
-    document.querySelectorAll('.main .ctx, .main .welcome, body.board .main .settings, .main .col > .search').forEach(node => {
+    const searchTools = document.getElementById('kiwoun-board-search');
+    document.querySelectorAll('.main .col > .search').forEach(node => {
+      if (searchTools && !searchTools.contains(node)) searchTools.append(node);
+    });
+    if (searchTools) {
+      searchTools.hidden = !searchTools.querySelector('form');
+      const selectors = globalThis.Okounguts.selectors;
+      for (const [selector, key, text] of [
+        [selectors.boardSearchWords, 'words', 'Hledaný text'],
+        [selectors.boardSearchAuthors, 'authors', 'Autor (volitelné)'],
+      ]) {
+        const field = searchTools.querySelector(selector);
+        if (!field || field.labels?.length) continue;
+        if (!field.id) {
+          const base = `kiwoun-search-${key}`;
+          let id = base;
+          for (let suffix = 1; document.getElementById(id); suffix++) id = `${base}-${suffix}`;
+          field.id = id;
+        }
+        const label = element('label', { className: 'kiwoun-search-label', htmlFor: field.id }, text);
+        field.before(label);
+      }
+    }
+    document.querySelectorAll('.main .ctx, .main .welcome, body.board .main .settings').forEach(node => {
       if (!tools.contains(node)) tools.append(node);
     });
     tools.querySelectorAll(globalThis.Okounguts.selectors.welcome).forEach(welcome => {

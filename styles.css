@@ -76,6 +76,13 @@ h4 { font-size: 1rem !important; }
 #kiwoun-board-tools .ctx, #kiwoun-board-tools .welcome, #kiwoun-board-tools .settings, #kiwoun-board-tools .search { position: static !important; float: none !important; width: auto !important; min-width: 0 !important; max-width: 100% !important; height: auto !important; margin: .4rem 0 !important; padding: .3rem 0 !important; color: var(--kiwoun-text) !important; background: transparent !important; font-size: .9rem !important; white-space: normal !important; }
 .kiwoun-native-composer { display: flow-root !important; float: none !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
 .kiwoun-native-composer > .hd { display: none !important; }
+.col > .kiwoun-native-composer > .post { display: none !important; }
+.exp > .kiwoun-native-composer > .post { display: block !important; }
+#kiwoun-board-search .search, #kiwoun-board-search form { position: static !important; float: none !important; width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+#kiwoun-board-search form { display: grid; gap: 8px; }
+#kiwoun-board-search .kiwoun-search-label { display: block; color: var(--kiwoun-muted); font-size: 14px; }
+#kiwoun-board-search input.text { width: 100% !important; }
+#kiwoun-board-search .yui-button, #kiwoun-board-search .yui-button > span { float: none !important; padding: 0 !important; border: 0 !important; background: none !important; justify-self: start; }
 .kiwoun-native-composer > .post { scroll-margin-top: 60px; }
 .kiwoun-moderation-control, html[data-kiwoun-board] .kiwoun-post-header > .meta > span.delete { display: none !important; }
 body[data-kiwoun-moderation="true"] .kiwoun-moderation-control { display: inline-block !important; }

@@ -1,5 +1,47 @@
 # Validation log
 
+## 0.2.6 — early composer and native club search, 2026-11-29
+
+`npm test`: **29 pass** (seven Node checks, twenty-two isolated Chromium 145
+checks). The main-composer fixture now uses the live `.col`/`.exp` parent layout.
+A delayed-binding test opens and fills the editor before any native toggle
+handler exists, verifies no hash jump or submit, then attaches the handler and
+checks native close/reopen with the same form and retained draft. This resolves
+the early-handler limitation identified in the 0.2.5 fixture coverage.
+
+Search checks cover a separate disclosure, visible associated labels, retained
+native accessible names, opening focus, field/form ownership, retained query
+values across Escape/menu reopening, and 320/390/412 px document widths.
+Existing rendering, post-result, reply, state, storage and slow-resource checks
+continue to pass. Browser plugin unavailable; used the existing Playwright setup.
+
+Installed `kiwoun-0.2.6.zip` through the actual Kiwi picker, retaining the stable
+extension ID and one enabled Kiwoun. Verified browser identity before reading
+targets. Used a fresh dedicated test-board tab, preserving earlier tabs/drafts.
+At a 374 px portrait viewport:
+
+- Opening **Hledat v klubu** focused the native words input. Both original inputs
+  had the intended visible labels. Text-field and form widths matched at about
+  333 px; document width remained 374 px.
+- The original form retained GET and `/boards/nepotrebny_pokus`. Submitting its
+  own native button with the existing test marker found `article-1074846897`,
+  retained the query and compact toolbar, and caused no horizontal overflow.
+- The original composer textarea opened/focused at about 351 px, matching its
+  form. Repeated pencil use retained its node, visibility and our unsent draft.
+  Cleared only that exact test string before returning to a normal board GET.
+- Observed zero page exceptions and zero article/message/welcome POSTs. No new
+  post, reply or account preference change was needed.
+
+Visually inspected synthetic and real Kiwi search screenshots outside Git.
+The deliberately delayed-native-handler branch is fixture verified; it was not
+artificially induced on the phone. Normal native composer and search are verified
+in the installed ZIP. Native KaTeX and real ignored states retain their earlier
+coverage limits. `npm run package` and `git diff --check` pass.
+
+After QA, auto-rotation is restored, temporary picker XML and debugging forwards
+are removed, and the dedicated tab remains at the existing test post. Earlier
+user tabs remain intact.
+
 ## 0.2.5 — installed Pixel/Kiwi and authorized post, 2026-11-29
 
 The owner reauthorized live testing and posting in `nepotrebny_pokus` after

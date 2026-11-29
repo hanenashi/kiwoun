@@ -46,6 +46,9 @@
     favoriteDescription: ".descr",
     favoriteSelection: "input[type='checkbox']",
     composer: "#article-form-main",
+    composerSection: ".expbutton",
+    composerToggle: ".hd a, .hd button",
+    composerDisclosure: ".col, .exp",
     composerBody: "textarea[name='body']",
     composerTitle: "input[name='title']",
     composerFormat: "select[name='bodyType']",
@@ -119,8 +122,12 @@
 
   function composerParts(scope = document) {
     const form = scope?.matches?.(selectors.composer) ? scope : one(selectors.composer, scope);
+    const section = form?.closest?.(selectors.composerSection) || null;
     return {
       form,
+      section,
+      toggle: section ? one(selectors.composerToggle, section) : null,
+      disclosure: section?.parentElement?.matches(selectors.composerDisclosure) ? section.parentElement : null,
       body: form ? one(selectors.composerBody, form) : null,
       title: form ? one(selectors.composerTitle, form) : null,
       format: form ? one(selectors.composerFormat, form) : null,
@@ -225,7 +232,7 @@
     const parts = pageParts(scope);
     // Deliberately return only structure, never page text, form values or URLs.
     return {
-      version: "0.2.0",
+      version: "0.2.1",
       route: route().type,
       readyState: document.readyState,
       present: Object.fromEntries([
@@ -245,7 +252,7 @@
   }
 
   globalThis.Okounguts = Object.freeze({
-    version: "0.2.0", selectors, route, pageParts, allPosts, unreadPosts,
+    version: "0.2.1", selectors, route, pageParts, allPosts, unreadPosts,
     postParts, composerParts, loginParts, messagesParts, searchParts, inspect,
     boardToolsParts, favoritesParts, favoriteParts,
   });

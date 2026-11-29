@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.6 — 2026-11-29
+
+- Open the existing main composer when tapped before native toggle handlers bind,
+  using its verified local disclosure classes. Preserve native close/reopen,
+  form nodes and drafts, and prevent an unhandled `#` jump.
+- Separate club search from club information in toolbar overflow, add visible
+  labels without replacing existing labels/accessible names, and focus the
+  native search input on opening. Preserve the original GET form and values.
+- Extend read-only Okounguts 0.2.1 with native composer disclosure/toggle hooks.
+- 29 automated checks pass, including delayed native binding. Installed Kiwi
+  checks verify native search and composer/draft behavior without new writes.
+
 ## 0.2.5 — 2026-11-29
 
 - Correct welcome handling for native empty ellipsis wrappers beside content.

@@ -23,7 +23,7 @@ isolated world. The frozen `globalThis.Okounguts` object exposes:
 - `favoriteParts(row)`: original row, board/unread links, date, description and
   checkbox nodes, or null for an unrelated item. Does not parse text/counts.
 - `composerParts(scope?)`: native form, body, title, format, submit, preview,
-  and structural `ready` flag. Does not read field values.
+  section, toggle, disclosure and structural `ready` flag. Does not read field values.
 - `loginParts(scope?)`: login form and field references only; never field values.
 - `messagesParts(scope?)`: message containers, private composer, search and mark
   form references; private messages remain separate from board posts.
@@ -36,7 +36,28 @@ helpers stay within the content script; do not serialize nodes or private text
 into reports. The global belongs to the extension's isolated world, so the
 normal page console cannot necessarily see it without selecting that world.
 
-The helper API is version 0.2.0, independently of the extension release version.
+The helper API is version 0.2.1, independently of the extension release version.
+
+## Composer disclosure and search, 0.2.6
+
+The main composer sits inside `.expbutton` whose direct parent has native `.col`
+or `.exp` presentation state, verified in the Pixel audit. `composerParts()`
+returns that parent only when it matches these known states. Its native toggle
+is the section's `.hd a` or `.hd button`. An early pencil tap first tries that
+toggle; if the editor remains hidden and the disclosure is still `.col`, Kiwoun
+switches it locally to `.exp`. This is specific to the main composer; it never
+activates the welcome-state form or publishes native account-state events.
+
+The original form remains in place. A synthetic delayed-binding check verifies
+that subsequent native close/reopen retains the form and draft. Normal installed
+Kiwi opening is live verified; an artificially delayed native initialization on
+the phone is not claimed.
+
+Club search is moved intact into `#kiwoun-board-search`, separately from
+`#kiwoun-board-tools`. Dictionary selectors describe the native layout; after
+enhancement callers can scope the original fields to the new disclosure using
+the existing `boardSearchWords` / `boardSearchAuthors` hooks. Live GET submission
+was verified at `/boards/nepotrebny_pokus` without account writes.
 
 ## Okoun Night inventory additions
 
