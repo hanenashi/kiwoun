@@ -223,20 +223,71 @@ class ExtensionTests(unittest.TestCase):
 
     def test_preferences_survive_page_reload_and_reset(self):
         self.open_settings()
-        self.page.locator("#kiwoun-font-size").select_option("22")
+        slider = self.page.locator("#kiwoun-font-size")
+        self.assertTrue(slider.evaluate("node => node === document.activeElement"))
+        slider.press("ArrowRight")
+        self.assertEqual(self.page.locator("#kiwoun-font-exact").input_value(), "19")
+        exact = self.page.locator("#kiwoun-font-exact")
+        exact.fill("23")
+        exact.press("Enter")
+        self.assertEqual(slider.input_value(), "23")
+        self.page.locator("#kiwoun-jump-unread").uncheck()
         self.page.locator("#kiwoun-theme").select_option("dark")
         self.page.wait_for_function("document.documentElement.dataset.kiwounTheme === 'dark'")
         self.page.reload()
         self.open_settings()
-        self.assertEqual(self.page.locator("#kiwoun-font-size").input_value(), "22")
+        self.assertEqual(self.page.locator("#kiwoun-font-size").input_value(), "23")
+        self.assertFalse(self.page.locator("#kiwoun-jump-unread").is_checked())
         self.assertEqual(self.page.locator("#kiwoun-theme").input_value(), "dark")
         self.assertEqual(self.page.locator("html").get_attribute("data-kiwoun-theme"), "dark")
         self.page.locator("#kiwoun-reset").click()
         self.assertEqual(self.page.locator("#kiwoun-font-size").input_value(), "18")
+        self.assertTrue(self.page.locator("#kiwoun-jump-unread").is_checked())
         self.assertEqual(self.page.locator("#kiwoun-theme").input_value(), "light")
         self.page.keyboard.press("Escape")
         self.assertTrue(self.page.locator("#kiwoun-settings").is_hidden())
         self.assertEqual(self.page.locator("#kiwoun-toggle").get_attribute("aria-expanded"), "false")
+
+    def test_board_entry_focuses_newest_unread_and_respects_reading_preference(self):
+        fixture = FIXTURE.replace('class="item old" id="article-101"', 'class="item new" id="article-101"')
+        destination = "https://www.okoun.cz/boards/synthetic_unread"
+        for url in (destination, destination + "?page=2", destination + "?unread"):
+            self.page.route(url, lambda route: route.fulfill(status=200, content_type="text/html", body=fixture))
+        self.page.goto(destination + "?unread")
+        self.page.wait_for_function("document.activeElement.id === 'article-101'")
+        self.page.goto(destination + "#article-100")
+        self.page.locator("#kiwoun-toolbar").wait_for()
+        self.assertEqual(self.page.evaluate("location.hash"), "#article-100")
+        self.assertNotEqual(self.page.evaluate("document.activeElement.id"), "article-101")
+        self.page.goto(destination + "?page=2")
+        self.page.locator("#kiwoun-toolbar").wait_for()
+        self.assertNotEqual(self.page.evaluate("document.activeElement.id"), "article-101")
+        self.open_settings()
+        self.page.locator("#kiwoun-jump-unread").uncheck()
+        self.page.get_by_text("Uloženo v tomto prohlížeči.", exact=True).wait_for()
+        self.page.goto(destination)
+        self.page.locator("#kiwoun-toolbar").wait_for()
+        self.assertNotEqual(self.page.evaluate("document.activeElement.id"), "article-101")
+
+    def test_favorites_load_once_on_open_and_preserve_both_native_destinations(self):
+        favorites = (ROOT / "tests/fixtures/favorites.html").read_text().replace(
+            '</a></div></div><button', '</a><b><a href="/boards/synthetic?unread">2 nové</a></b></div></div><button')
+        requests = []
+        def serve(route):
+            requests.append(route.request.method)
+            route.fulfill(status=200, content_type="text/html", body=favorites)
+        self.page.route("**/favourites.jsp", serve)
+        self.assertEqual(requests, [])
+        self.page.locator("#kiwoun-back").click()
+        panel = self.page.locator("#kiwoun-favorites-panel")
+        self.assertTrue(panel.locator('li a[href$="/boards/synthetic"]').is_visible())
+        self.assertTrue(panel.locator('li a[href$="/boards/synthetic?unread"]').is_visible())
+        self.assertTrue(panel.get_by_text("Všechny oblíbené kluby").is_visible())
+        self.assertEqual(requests, ["GET"])
+        self.page.keyboard.press("Escape")
+        self.assertTrue(panel.is_hidden())
+        self.assertEqual(self.page.url, TARGET)
+        self.assertEqual(self.page.evaluate("document.activeElement.id"), "kiwoun-back")
 
     def test_early_compose_works_before_native_binding_and_keeps_later_toggle(self):
         self.page.goto(TARGET + '?fixtureDelayComposer=1#article-100')
@@ -620,9 +671,9 @@ class ExtensionTests(unittest.TestCase):
             self.page.set_viewport_size({"width": width, "height": 844})
             self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"), width + 1)
         self.assertEqual(self.page.locator("form[action='/markFavouriteBoards.do']").count(), 1)
-        self.assertEqual(self.page.locator("input[type=checkbox]").count(), 1)
+        self.assertEqual(self.page.locator("form[action='/markFavouriteBoards.do'] input[type=checkbox]").count(), 1)
         self.assertEqual(self.page.locator("a.name").get_attribute("href"), "/boards/synthetic")
-        self.assertFalse(self.page.locator("input[type=checkbox]").is_checked())
+        self.assertFalse(self.page.locator("form[action='/markFavouriteBoards.do'] input[type=checkbox]").is_checked())
 
 
 if __name__ == "__main__":

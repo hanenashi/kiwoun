@@ -239,5 +239,17 @@ button, input[type="submit"], .yui-button button { min-height: 2.45rem !importan
 #kiwoun-settings-title { display: block !important; margin: 0 !important; padding: 0 !important; font: 600 18px/1.3 system-ui, sans-serif !important; }
 #kiwoun-settings label { display: grid; gap: 6px; margin: 14px 0; font-size: 16px !important; }
 #kiwoun-settings select { width: 100%; min-height: 44px; font-size: 16px !important; }
+#kiwoun-settings .kiwoun-font-row { display: grid; grid-template-columns: minmax(0, 1fr) 64px auto; align-items: center; gap: 10px; }
+#kiwoun-font-size { width: 100%; min-width: 0; height: 44px; margin: 0; accent-color: var(--kiwoun-link); }
+#kiwoun-font-exact { width: 100%; min-height: 44px; text-align: center; }
+#kiwoun-settings .kiwoun-checkbox { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+#kiwoun-jump-unread { flex: 0 0 auto; accent-color: var(--kiwoun-link); }
+#kiwoun-favorites-panel[hidden] { display: none !important; }
+#kiwoun-favorites-panel { position: fixed; z-index: 10002; top: 54px; left: max(8px, calc((100vw - 36rem) / 2)); right: max(8px, calc((100vw - 36rem) / 2)); max-height: calc(100dvh - 72px); overflow: auto; overscroll-behavior: contain; padding: 12px; border: 1px solid var(--kiwoun-border); border-radius: 8px; background: var(--kiwoun-surface); color: var(--kiwoun-text); box-shadow: 0 8px 28px #0003; font-size: 16px; }
+#kiwoun-favorites-panel ul { margin: 0; padding: 0; list-style: none; }
+#kiwoun-favorites-panel li { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--kiwoun-border); }
+#kiwoun-favorites-panel li a { min-height: 44px; display: flex; align-items: center; padding: 6px 2px; overflow-wrap: anywhere; }
+#kiwoun-favorites-panel li a:first-child { flex: 1; min-width: 0; }
+#kiwoun-favorites-panel p:empty { display: none; }
 #kiwoun-settings button { min-height: 44px !important; font-size: 16px !important; }
 #kiwoun-status { min-height: 1.5em; margin: 10px 0 0; font-size: 14px; color: var(--kiwoun-muted); }

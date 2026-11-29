@@ -1,5 +1,16 @@
 # Validation log
 
+## 0.2.8 — club switching, unread entry and font sizing
+
+33 automated checks passed. Fixtures verify one favourites GET on explicit open,
+separate native destinations, Escape focus restoration, newest unread selection,
+position exceptions, slider focus and persistence of the exact size and switch.
+Two authenticated gateway GETs to classic `/fav/topics` returned identical
+board links and unread labels. Live unread shortcuts used the native `f` query
+parameter. The drawer keeps those URLs intact. Android build and lint passed.
+The APK update installed on the Pixel. Live interaction checks are deferred
+until the owner is home. Both packages are in Pixel Downloads.
+
 ## 0.2.7 — compact overflow, 2026-11-29
 
 `npm test`: **31 pass** (seven Node checks, twenty-four isolated Chromium 145

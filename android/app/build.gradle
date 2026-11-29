@@ -17,8 +17,8 @@ android {
         applicationId = 'dev.hanenashi.kiwoun'
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = extension.version + '-android.5'
+        versionCode = 6
+        versionName = extension.version + '-android.6'
         ndk { abiFilters += 'arm64-v8a' }
     }
     compileOptions {

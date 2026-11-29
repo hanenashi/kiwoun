@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.8
+
+- Open favourite clubs from a compact drawer with native board and unread links.
+- Focus the newest unread post on normal club entry, with an opt-out in Čtení.
+- Put a live font slider and exact pixel field first in reading settings.
+
 ## 0.2.7 — 2026-11-29
 
 - Compact toolbar overflow with reading settings first, then club tools, native

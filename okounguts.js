@@ -39,6 +39,7 @@
     pagerLinks: ".pager a[href]",
     boardLinks: "a[href^='/boards/']",
     favoritesForm: "body.myboards form[action='/markFavouriteBoards.do']",
+    favoriteMarkForm: "form[action='/markFavouriteBoards.do']",
     favoriteRows: "div.item",
     favoriteBoard: "a.name[href^='/boards/']",
     favoriteUnread: "b a[href^='/boards/']",
@@ -194,7 +195,7 @@
   }
 
   function favoritesParts(scope = document) {
-    const form = scope?.matches?.(selectors.favoritesForm) ? scope : one(selectors.favoritesForm, scope);
+    const form = scope?.matches?.(selectors.favoriteMarkForm) ? scope : one(selectors.favoritesForm, scope);
     return {
       form,
       groups: form ? all("h3", form) : [],

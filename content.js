@@ -4,18 +4,24 @@
   if (globalThis.__kiwounLoaded) return;
   globalThis.__kiwounLoaded = true;
 
-  const DEFAULTS = Object.freeze({ fontSize: 18, theme: 'light' });
-  const FONT_SIZES = [16, 18, 20, 22];
+  const DEFAULTS = Object.freeze({ fontSize: 18, theme: 'light', jumpToUnread: true });
+  const MIN_FONT_SIZE = 12;
+  const MAX_FONT_SIZE = 36;
   const THEMES = ['light', 'dark', 'system'];
   const STORAGE_KEY = 'kiwounSettings';
   let settings = { ...DEFAULTS };
   let timer;
   let controls;
+  let closeFavorites;
+  let preferencesReady = !globalThis.chrome?.storage?.local;
+  let entryDecided = false;
 
   function normalize(value) {
     return {
-      fontSize: FONT_SIZES.includes(value?.fontSize) ? value.fontSize : DEFAULTS.fontSize,
-      theme: THEMES.includes(value?.theme) ? value.theme : DEFAULTS.theme
+      fontSize: Number.isInteger(value?.fontSize) && value.fontSize >= MIN_FONT_SIZE
+        && value.fontSize <= MAX_FONT_SIZE ? value.fontSize : DEFAULTS.fontSize,
+      theme: THEMES.includes(value?.theme) ? value.theme : DEFAULTS.theme,
+      jumpToUnread: typeof value?.jumpToUnread === 'boolean' ? value.jumpToUnread : DEFAULTS.jumpToUnread,
     };
   }
 
@@ -27,7 +33,9 @@
     }
     if (controls) {
       controls.font.value = String(settings.fontSize);
+      controls.fontExact.value = String(settings.fontSize);
       controls.theme.value = settings.theme;
+      controls.jump.checked = settings.jumpToUnread;
     }
   }
 
@@ -116,28 +124,50 @@
     const close = element('button', { id: 'kiwoun-close', type: 'button' }, 'Zavřít');
     const heading = element('div', { className: 'kiwoun-settings-heading' });
     heading.append(title, close);
-    const font = makeSelect('kiwoun-font-size', 'Velikost textu', FONT_SIZES.map(size => [String(size), `${size} px`]));
+    const font = element('input', {
+      id: 'kiwoun-font-size', type: 'range', min: MIN_FONT_SIZE, max: MAX_FONT_SIZE, step: 1,
+    });
+    const fontExact = element('input', {
+      id: 'kiwoun-font-exact', type: 'number', inputMode: 'numeric', required: true,
+      min: MIN_FONT_SIZE, max: MAX_FONT_SIZE, step: 1,
+    });
+    fontExact.setAttribute('aria-label', 'Přesná velikost textu v pixelech');
+    const fontRow = element('div', { className: 'kiwoun-font-row' });
+    fontRow.append(font, fontExact, element('span', {}, 'px'));
+    const jump = element('input', { id: 'kiwoun-jump-unread', type: 'checkbox' });
+    const jumpLabel = element('label', { htmlFor: jump.id, className: 'kiwoun-checkbox' });
+    jumpLabel.append(jump, ' Při otevření klubu přeskočit na nejnovější nepřečtený');
     const theme = makeSelect('kiwoun-theme', 'Vzhled', [['light', 'Světlý'], ['dark', 'Tmavý'], ['system', 'Podle zařízení']]);
     const reset = element('button', { id: 'kiwoun-reset', type: 'button' }, 'Obnovit výchozí');
     const status = element('p', { id: 'kiwoun-status' });
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
-    panel.append(heading, font.label, theme.label, reset, status);
+    panel.append(heading, element('label', { htmlFor: font.id }, 'Velikost textu'),
+      fontRow, jumpLabel, theme.label, reset, status);
     root.append(toggle, panel);
     const header = document.querySelector('.head');
     (header || document.body).append(root);
-    controls = { root, panel, toggle, title, font: font.select, theme: theme.select, status };
+    controls = { root, panel, toggle, title, font, fontExact, jump, theme: theme.select, status };
     applySettings(settings);
 
     const setOpen = open => {
       panel.hidden = !open;
       toggle.setAttribute('aria-expanded', String(open));
-      if (open) title.focus();
+      if (open) font.focus({ preventScroll: true });
       else toggle.focus();
     };
     toggle.addEventListener('click', () => setOpen(panel.hidden));
     close.addEventListener('click', () => setOpen(false));
-    font.select.addEventListener('change', () => saveSettings({ ...settings, fontSize: Number(font.select.value) }));
+    font.addEventListener('input', () => applySettings({ ...settings, fontSize: font.valueAsNumber }));
+    font.addEventListener('change', () => saveSettings({ ...settings, fontSize: font.valueAsNumber }));
+    fontExact.addEventListener('change', () => {
+      if (fontExact.validity.valid) saveSettings({ ...settings, fontSize: fontExact.valueAsNumber });
+      else fontExact.value = String(settings.fontSize);
+    });
+    fontExact.addEventListener('keydown', event => {
+      if (event.key === 'Enter') fontExact.blur();
+    });
+    jump.addEventListener('change', () => saveSettings({ ...settings, jumpToUnread: jump.checked }));
     theme.select.addEventListener('change', () => saveSettings({ ...settings, theme: theme.select.value }));
     reset.addEventListener('click', () => saveSettings(DEFAULTS));
     document.addEventListener('keydown', event => {
@@ -163,8 +193,92 @@
   }
 
   function closeMenus(except) {
+    closeFavorites?.();
     document.querySelectorAll('#kiwoun-overflow[open], .kiwoun-post-menu[open]').forEach(menu => {
       if (menu !== except && !menu.contains(except)) menu.open = false;
+    });
+  }
+
+  function mountFavorites(toolbar, anchor) {
+    const panel = element('section', { id: 'kiwoun-favorites-panel', hidden: true, tabIndex: -1 });
+    panel.setAttribute('aria-label', 'Oblíbené kluby');
+    const heading = element('div', { className: 'kiwoun-settings-heading' });
+    const fullPage = element('a', { href: anchor.href }, 'Všechny oblíbené kluby');
+    const close = element('button', { type: 'button' }, 'Zavřít');
+    heading.append(fullPage, close);
+    const status = element('p');
+    status.setAttribute('role', 'status');
+    const list = element('ul');
+    panel.append(heading, status, list);
+    toolbar.append(panel);
+    anchor.setAttribute('aria-controls', panel.id);
+    anchor.setAttribute('aria-expanded', 'false');
+    let active;
+    closeFavorites = (restoreFocus = false) => {
+      if (panel.hidden) return;
+      active?.abort();
+      active = null;
+      panel.hidden = true;
+      list.replaceChildren();
+      anchor.setAttribute('aria-expanded', 'false');
+      if (restoreFocus) anchor.focus({ preventScroll: true });
+    };
+    close.addEventListener('click', () => closeFavorites(true));
+    anchor.addEventListener('click', async event => {
+      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+          || event.shiftKey || event.altKey || anchor.target && anchor.target !== '_self') return;
+      event.preventDefault();
+      if (!panel.hidden) {
+        closeFavorites(true);
+        return;
+      }
+      closeMenus();
+      panel.hidden = false;
+      anchor.setAttribute('aria-expanded', 'true');
+      panel.focus({ preventScroll: true });
+      status.textContent = 'Načítám oblíbené kluby…';
+      const request = new AbortController();
+      active = request;
+      const timeout = setTimeout(() => request.abort(), 8000);
+      try {
+        const response = await fetch(anchor.href, {
+          mode: 'same-origin', credentials: 'same-origin', cache: 'no-store', signal: request.signal,
+        });
+        const url = new URL(response.url);
+        if (!response.ok || url.origin !== location.origin
+            || !['/fav/topics', '/favourites.jsp'].includes(url.pathname)) throw new Error();
+        const fragment = element('template');
+        fragment.innerHTML = await response.text();
+        if (active !== request) return;
+        const guts = globalThis.Okounguts;
+        const form = fragment.content.querySelector(guts.selectors.favoriteMarkForm);
+        if (!form) throw new Error();
+        const link = native => {
+          if (!native) return null;
+          const href = new URL(native.getAttribute('href'), url);
+          const text = native.textContent.trim();
+          if (!text || href.origin !== location.origin || !/^\/boards\/[^/]+\/?$/.test(href.pathname)) return null;
+          return element('a', { href: href.href }, text);
+        };
+        for (const row of guts.favoritesParts(form).rows) {
+          const board = link(row.board);
+          if (!board) continue;
+          const item = element('li');
+          item.append(board);
+          const unread = link(row.unread);
+          if (unread && unread.href !== board.href) {
+            unread.setAttribute('aria-label', `Nepřečtené v klubu ${board.textContent}: ${unread.textContent}`);
+            item.append(unread);
+          }
+          list.append(item);
+        }
+        status.textContent = list.childElementCount ? '' : 'Žádné oblíbené kluby.';
+      } catch {
+        if (active === request) status.textContent = 'Seznam nelze načíst. Otevřete stránku oblíbených klubů.';
+      } finally {
+        clearTimeout(timeout);
+        if (active === request) active = null;
+      }
     });
   }
 
@@ -212,7 +326,7 @@
     if (favorites) {
       favorites.id = 'kiwoun-back';
       favorites.title = favorites.textContent.trim() || 'Oblíbené kluby';
-      favorites.setAttribute('aria-label', 'Zpět na oblíbené kluby');
+      favorites.setAttribute('aria-label', 'Oblíbené kluby');
       favorites.replaceChildren(icon('back'));
       toolbar.append(favorites);
     }
@@ -235,6 +349,7 @@
     const panel = element('div', { id: 'kiwoun-overflow-panel' });
     overflow.append(summary, panel);
     toolbar.append(overflow);
+    if (favorites) mountFavorites(toolbar, favorites);
     (document.getElementById('body') || document.body).prepend(toolbar);
     document.documentElement.dataset.kiwounBoard = 'true';
     // Put the reading control first; original native forms stay together in
@@ -406,7 +521,7 @@
     observer.disconnect();
     try {
       ensureViewport();
-      if (document.documentElement) {
+      if (document.documentElement && !document.documentElement.dataset.kiwoun) {
         document.documentElement.dataset.kiwoun = 'true';
         applySettings(settings);
       }
@@ -440,10 +555,34 @@
           math.before(wrapper);
           wrapper.append(math);
         });
+        maybeJumpToUnread();
       }
     } finally {
       observer.observe(document, { childList: true, subtree: true });
     }
+  }
+
+  function maybeJumpToUnread() {
+    if (entryDecided || !preferencesReady || document.readyState === 'loading') return;
+    entryDecided = true;
+    const navigation = performance.getEntriesByType('navigation')[0];
+    const query = new URLSearchParams(location.search);
+    if (!settings.jumpToUnread || location.hash || (navigation && navigation.type !== 'navigate')
+        || !/^\/boards\/[^/]+\/?$/.test(location.pathname)
+        || [...query].some(([key, value]) => key !== 'unread' && !(key === 'new' && value === '1'))) return;
+    let newest;
+    let newestId = -1n;
+    for (const post of globalThis.Okounguts.unreadPosts()) {
+      const id = /^article-(\d+)$/.exec(post.id)?.[1];
+      if (id && BigInt(id) > newestId) {
+        newest = post;
+        newestId = BigInt(id);
+      }
+    }
+    if (!newest) return;
+    if (!newest.hasAttribute('tabindex')) newest.tabIndex = -1;
+    newest.focus({ preventScroll: true });
+    newest.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
 
   function schedule() {
@@ -453,11 +592,19 @@
   const observer = new MutationObserver(records => {
     if (records.some(record => [...record.addedNodes].some(node => node.nodeType === Node.ELEMENT_NODE && !node.closest?.('#kiwoun-root')))) schedule();
   });
+  for (const type of ['pointerdown', 'wheel', 'touchstart', 'keydown']) {
+    document.addEventListener(type, () => { entryDecided = true; }, { once: true, capture: true, passive: true });
+  }
   document.addEventListener('pointerdown', event => {
-    if (!event.target.closest('#kiwoun-overflow, .kiwoun-post-menu, .kiwoun-post-actions, .kiwoun-post-description, #kiwoun-settings')) closeMenus();
+    if (!event.target.closest('#kiwoun-back, #kiwoun-favorites-panel, #kiwoun-overflow, .kiwoun-post-menu, .kiwoun-post-actions, .kiwoun-post-description, #kiwoun-settings')) closeMenus();
+    else if (!event.target.closest('#kiwoun-back, #kiwoun-favorites-panel')) closeFavorites?.();
   });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
+    if (document.querySelector('#kiwoun-favorites-panel:not([hidden])')) {
+      closeFavorites?.(true);
+      return;
+    }
     const openMenu = document.querySelector('#kiwoun-overflow[open], .kiwoun-post-menu[open]');
     if (openMenu) {
       openMenu.open = false;
@@ -468,7 +615,11 @@
   enhance();
   document.addEventListener('DOMContentLoaded', enhance, { once: true });
   if (globalThis.chrome?.storage?.local) {
-    chrome.storage.local.get(STORAGE_KEY, values => { if (!chrome.runtime.lastError) applySettings(values[STORAGE_KEY]); });
+    chrome.storage.local.get(STORAGE_KEY, values => {
+      if (!chrome.runtime.lastError) applySettings(values[STORAGE_KEY]);
+      preferencesReady = true;
+      if (document.getElementById('kiwoun-toolbar')) maybeJumpToUnread();
+    });
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === 'local' && changes[STORAGE_KEY]) applySettings(changes[STORAGE_KEY].newValue);
     });
