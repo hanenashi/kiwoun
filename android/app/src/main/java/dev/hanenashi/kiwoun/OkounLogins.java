@@ -102,7 +102,7 @@ final class OkounLogins implements Autocomplete.StorageDelegate {
 
     @Override
     public void onLoginSave(Autocomplete.LoginEntry login) {
-        if (!accepts(login)) return;
+        if (!shouldOfferToSave(login)) return;
         String host = originHost(login.origin);
         try {
             JSONObject clear = new JSONObject()
@@ -121,6 +121,18 @@ final class OkounLogins implements Autocomplete.StorageDelegate {
         } catch (Exception ignored) {
             showStatus(R.string.login_save_failed);
         }
+    }
+
+    boolean shouldOfferToSave(Autocomplete.LoginEntry login) {
+        if (!accepts(login)) return false;
+        return !sameCredentials(login, read(originHost(login.origin)));
+    }
+
+    static boolean sameCredentials(Autocomplete.LoginEntry submitted, Autocomplete.LoginEntry saved) {
+        return saved != null && accepts(submitted) && accepts(saved)
+                && originHost(submitted.origin).equals(originHost(saved.origin))
+                && submitted.username.equals(saved.username)
+                && submitted.password.equals(saved.password);
     }
 
     void forgetHost(String host) {

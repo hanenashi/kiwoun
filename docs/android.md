@@ -79,7 +79,8 @@ encrypted with AES-GCM in app-private preferences using an Android Keystore key.
 Gecko handles form detection and fills the two original inputs after confirmation.
 Kiwoun checks the native POST form, its action and both fields against the current
 Okoun origin before passing values to Gecko. Credentials stay on the device.
-A later save for the same host replaces the entry.
+A later save for the same host replaces the entry. Starting with
+0.2.7-android.4, the save prompt appears only for a new or changed login.
 
 Verified explicit fill and deletion on the Pixel with the live signed-out Okoun
 form in a separate app profile seeded with a dummy login. No form was submitted.

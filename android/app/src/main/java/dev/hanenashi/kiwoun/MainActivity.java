@@ -108,7 +108,7 @@ public final class MainActivity extends ComponentActivity {
             public GeckoResult<PromptResponse> onLoginSave(GeckoSession source,
                     AutocompleteRequest<Autocomplete.LoginSaveOption> request) {
                 for (var option : request.options) {
-                    if (!OkounLogins.accepts(option.value)) continue;
+                    if (!logins.shouldOfferToSave(option.value)) continue;
                     GeckoResult<PromptResponse> result = new GeckoResult<>();
                     new AlertDialog.Builder(MainActivity.this)
                             .setTitle(R.string.login_save_title)
