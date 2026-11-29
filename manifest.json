@@ -1,15 +1,26 @@
 {
   "manifest_version": 3,
   "name": "Kiwoun",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "description": "Klidný, čitelný Okoun na výšku. Mobilní rozhraní pro klasický okoun.cz.",
-  "permissions": ["storage"],
+  "permissions": [
+    "storage"
+  ],
   "content_scripts": [
     {
-      "matches": ["https://www.okoun.cz/*", "https://okoun.cz/*"],
-      "css": ["styles.css"],
-      "js": ["okounguts.js", "content.js"],
+      "matches": [
+        "https://www.okoun.cz/*",
+        "https://okoun.cz/*"
+      ],
+      "css": [
+        "styles.css"
+      ],
+      "js": [
+        "okounguts.js",
+        "content.js"
+      ],
       "run_at": "document_start"
     }
-  ]
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArYY+niR//NMMIuDB6Yn3sY9wBl/I3kZGu9a4EKkhBtveLcSDMQeDoP5bO3yXe4FyGQP7AqS3H+XnnF8UnKbd3P1Xrpw/NBax7G/WWVqebs8bk7PjtTxwxLEZVtUAH7wbDyzcYLAaGoFi3ofOG0bQz3LGUU7jYLqdeJO1egDE6JESqCCfQ404MrtG0PWQPfoNxwUe5pZwoRZBpBN1UTXCKo4X8bFrFf+Hdo//jpHU7hz7j1NMbJYdeBClnt9a4grJMYGT+4JeVDvjKn/0OsgG/5saAse2lrXdIXk8FAQphgcLCSgsdZIMHlxhN7W73fU8ojaHDWhGMgHY6nIjmcP2UQIDAQAB"
 }

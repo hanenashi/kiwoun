@@ -1,9 +1,42 @@
-# First release scope
+# Reading design
 
 Kiwoun turns classic Okoun into a comfortable portrait reading surface in Kiwi.
 The priority is a stable single column, consistent readable type, and accessible
 navigation. Landscape-specific layouts and the old cssokoun theme catalogue are
 outside the first release.
+
+## Accepted 0.2 layout
+
+The owner approved the Bokounapp reading hierarchy with small headline avatars:
+one compact club toolbar, then post headlines and full-width native content.
+
+```text
+‹  Club name                         ✎  ⋮
+────────────────────────────────────────
+[avatar] Author                 12:34  ⋮
+Optional native post subject
+
+Post text and images use the full width.
+────────────────────────────────────────
+```
+
+Use Bokounapp's existing visual system as the reference: warm neutral light
+surface, restrained accent, quiet secondary text, flat sections and a single
+toolbar. Kiwoun retains the native HTML content and native operation handlers.
+
+- Toolbar: approximately 48 px at normal text size, with named accessible actions.
+- Post avatar: 28 by 28 px, in the headline, without a sidebar beside the body.
+- Author: roughly 15 px and semibold; timestamp: roughly 13 px and muted.
+- Body: 18 px default, 1.5 line height, stable font and consistent 12–16 px gutters.
+- Posts: flat continuous surface with subtle separators; no repeated card frames.
+- Post operations: a visible headline overflow control reveals native actions.
+- Board/account/search/settings: accessible through toolbar overflow.
+- Moderator selection controls: revealed through an explicit local mode, keeping
+  their native form ownership intact.
+
+At narrow widths, the title can ellipsize while remaining available in full.
+The menu, compose and post controls keep usable touch targets. At larger text
+scales, content may grow rather than clip controls or overflow the document.
 
 ## Architecture
 

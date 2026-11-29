@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.1 — 2026-11-29
+
+Post-first reading layout inspired by Bokounapp.
+
+- One compact club toolbar with compose and overflow controls.
+- Small 28 px avatars in post headlines; the body uses the full column width.
+- Flat posts, subtle dividers and compact timestamps.
+- Native post actions are controlled by each headline’s menu. Inline reply editors
+  retain their native direct post parent and remain visible at full width.
+- Stable public manifest identity prevents filename-dependent IDs in future builds.
+- Secondary site and board controls move into toolbar overflow.
+- Explicit local moderation mode reveals native selection controls.
+
 ## 0.1.0 — 2026-11-29
 
 First portrait-focused classic Okoun extension.

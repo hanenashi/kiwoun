@@ -75,7 +75,7 @@
   function mountSettings() {
     if (!document.body || document.getElementById('kiwoun-root')) return;
     const root = element('div', { id: 'kiwoun-root' });
-    const toggle = element('button', { id: 'kiwoun-toggle', type: 'button' }, 'Kiwoun');
+    const toggle = element('button', { id: 'kiwoun-toggle', type: 'button' }, 'Čtení');
     toggle.setAttribute('aria-controls', 'kiwoun-settings');
     toggle.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('aria-label', 'Nastavení Kiwoun');
@@ -122,69 +122,180 @@
   }
 
   function fold(node, label, kind) {
-    if (!node || node.closest('#kiwoun-root')) return null;
-    const existing = node.closest('[data-kiwoun-fold]');
-    if (existing) return existing;
+    if (!node) return null;
+    if (node.closest('[data-kiwoun-fold]')) return node.closest('[data-kiwoun-fold]');
     const details = element('details', { className: `kiwoun-fold kiwoun-fold-${kind}` });
     details.dataset.kiwounFold = kind;
-    const summary = element('summary', {}, label);
+    details.append(element('summary', {}, label));
     node.before(details);
-    details.append(summary, node);
+    details.append(node);
     return details;
   }
 
-  function compactNavigation() {
-    const header = document.querySelector('.head');
-    if (!header) return;
-    let navigation = document.getElementById('kiwoun-navigation');
-    if (!navigation) {
-      navigation = element('nav', { id: 'kiwoun-navigation' });
-      navigation.setAttribute('aria-label', 'Rychlá navigace Okoun');
-      header.append(navigation);
-    }
-    const menu = header.querySelector('.menu');
-    if (menu) {
-      for (const anchor of menu.querySelectorAll('a[href]')) {
-        const target = new URL(anchor.href, location.href);
-        if (target.origin !== location.origin) continue;
-        if (target.pathname === '/fav/topics' || target.pathname === '/favourites.jsp') {
-          anchor.classList.add('kiwoun-shortcut');
-          const originalLabel = anchor.textContent.trim();
-          const unread = target.searchParams.has('unread') || target.searchParams.get('new') === '1';
-          anchor.setAttribute('aria-label', originalLabel || (unread ? 'Oblíbené kluby s novými příspěvky' : 'Oblíbené kluby'));
-          if (!anchor.title) anchor.title = originalLabel;
-          anchor.textContent = unread ? 'Nové' : 'Oblíbené';
-          navigation.append(anchor);
-        }
-      }
-      const foldedMenu = fold(menu, 'Menu a hledání', 'navigation');
-      if (foldedMenu) navigation.append(foldedMenu);
-    }
-    const user = header.querySelector('.user');
-    if (user && !user.querySelector('input[type="password"]')) {
-      const account = fold(user, 'Účet', 'account');
-      if (account) navigation.append(account);
-    }
+  function closeMenus(except) {
+    document.querySelectorAll('#kiwoun-overflow[open], .kiwoun-post-menu[open]').forEach(menu => {
+      if (menu !== except && !menu.contains(except)) menu.open = false;
+    });
   }
 
-  function compactBoard() {
+  function nativeComposer() {
+    const form = document.querySelector('#article-form-main');
+    return { form, section: form?.closest('.expbutton'), body: form?.querySelector('textarea[name="body"]') };
+  }
+
+  function openComposer() {
+    const { form, section, body } = nativeComposer();
+    if (!form || !section || !body) return;
+    const visible = node => Boolean(node.getClientRects().length) && getComputedStyle(node).visibility !== 'hidden';
+    if (!visible(body)) {
+      const heading = section.querySelector('.hd');
+      // Use the site's real event target and handler. Never submit or fabricate a draft.
+      (heading?.querySelector('a, button') || heading)?.click();
+    }
+    closeMenus();
+    setTimeout(() => {
+      if (visible(body)) {
+        form.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        body.focus({ preventScroll: true });
+      }
+    }, 80);
+  }
+
+  function makeBoardToolbar() {
+    if (document.getElementById('kiwoun-toolbar')) return;
+    const nativeHeader = document.querySelector('.head');
     const title = document.querySelector('body.board .main h2, .main .main h2');
-    let tools = document.getElementById('kiwoun-board-tools');
-    if (title && !tools) {
-      tools = element('details', { id: 'kiwoun-board-tools', className: 'kiwoun-fold' });
-      tools.dataset.kiwounFold = 'board';
-      tools.append(element('summary', {}, 'O klubu a hledání'));
-      title.after(tools);
-    }
-    if (tools) {
-      // Move only these standalone regions. Native forms and their controls stay together.
-      document.querySelectorAll('.main .ctx, .main .welcome, body.board .main .settings, .main .col > .search').forEach(node => {
-        if (!tools.contains(node) && !node.contains(tools)) tools.append(node);
-      });
-    }
-    document.querySelectorAll('form[name="markArticlesForm"] > span.yui-button.delete').forEach(node => {
-      fold(node, 'Správa příspěvků', 'moderation');
+    if (!nativeHeader || !title) return;
+    const toolbar = element('nav', { id: 'kiwoun-toolbar' });
+    toolbar.setAttribute('aria-label', 'Klub');
+    const favorites = Array.from(nativeHeader.querySelectorAll('.menu a[href]')).find(anchor => {
+      const url = new URL(anchor.href, location.href);
+      return url.origin === location.origin && ['/fav/topics', '/favourites.jsp'].includes(url.pathname) && !url.search;
     });
+    if (favorites) {
+      favorites.id = 'kiwoun-back';
+      favorites.title = favorites.textContent.trim() || 'Oblíbené kluby';
+      favorites.setAttribute('aria-label', 'Zpět na oblíbené kluby');
+      favorites.textContent = '‹';
+      toolbar.append(favorites);
+    }
+    title.id ||= 'kiwoun-club-title';
+    title.classList.add('kiwoun-club-title');
+    title.title = title.textContent.trim();
+    toolbar.append(title);
+    const compose = element('button', { id: 'kiwoun-compose', type: 'button' }, '✎');
+    compose.title = 'Napsat příspěvek';
+    compose.setAttribute('aria-label', 'Napsat příspěvek');
+    compose.addEventListener('click', openComposer);
+    compose.hidden = !nativeComposer().body;
+    toolbar.append(compose);
+    const overflow = element('details', { id: 'kiwoun-overflow' });
+    const summary = element('summary', {}, '⋮');
+    summary.setAttribute('aria-label', 'Menu klubu a Okounu');
+    summary.title = 'Menu klubu a Okounu';
+    const panel = element('div', { id: 'kiwoun-overflow-panel' });
+    overflow.append(summary, panel);
+    toolbar.append(overflow);
+    (document.getElementById('body') || document.body).prepend(toolbar);
+    document.documentElement.dataset.kiwounBoard = 'true';
+    // Original header, search, account and logout controls remain real native nodes.
+    panel.append(nativeHeader);
+    const tools = element('details', { id: 'kiwoun-board-tools', className: 'kiwoun-fold' });
+    tools.dataset.kiwounFold = 'board';
+    tools.append(element('summary', {}, 'O klubu a hledání'));
+    panel.append(tools);
+    const pagerTools = element('details', { id: 'kiwoun-pagers', className: 'kiwoun-fold' });
+    pagerTools.append(element('summary', {}, 'Stránkování'));
+    panel.append(pagerTools);
+    const moderate = element('button', { id: 'kiwoun-moderation-toggle', type: 'button' }, 'Vybírat příspěvky ke správě');
+    moderate.setAttribute('aria-pressed', 'false');
+    moderate.addEventListener('click', () => {
+      const enabled = document.body.dataset.kiwounModeration !== 'true';
+      document.body.dataset.kiwounModeration = String(enabled);
+      moderate.setAttribute('aria-pressed', String(enabled));
+      moderate.textContent = enabled ? 'Ukončit výběr příspěvků' : 'Vybírat příspěvky ke správě';
+      // This changes local presentation only; checked state and server data are untouched.
+      overflow.open = false;
+    });
+    panel.append(moderate);
+    overflow.addEventListener('toggle', () => { if (overflow.open) closeMenus(overflow); });
+  }
+
+  function updateBoardTools() {
+    const tools = document.getElementById('kiwoun-board-tools');
+    const pagerTools = document.getElementById('kiwoun-pagers');
+    if (!tools) return;
+    document.querySelectorAll('.main .ctx, .main .welcome, body.board .main .settings, .main .col > .search').forEach(node => {
+      if (!tools.contains(node)) tools.append(node);
+    });
+    if (pagerTools) {
+      document.querySelectorAll('.pager').forEach(pager => {
+        if (!pagerTools.contains(pager) && !pager.querySelector('form, input, select, textarea, button')) pagerTools.append(pager);
+      });
+      pagerTools.hidden = !pagerTools.querySelector('.pager');
+    }
+    // Submit buttons stay within their original marking form; local mode exposes them.
+    document.querySelectorAll('form[name="markArticlesForm"] > span.yui-button.delete').forEach(node => {
+      node.classList.add('kiwoun-moderation-control');
+    });
+    const moderate = document.getElementById('kiwoun-moderation-toggle');
+    if (moderate) moderate.hidden = !document.querySelector('form[name="markArticlesForm"] .delete');
+    const { section, body } = nativeComposer();
+    if (section) section.classList.add('kiwoun-native-composer');
+    const compose = document.getElementById('kiwoun-compose');
+    if (compose) compose.hidden = !body;
+  }
+
+  const MONTHS = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'];
+  function shortenDate(anchor) {
+    if (!anchor || anchor.dataset.kiwounDate !== undefined) return;
+    const original = anchor.textContent.trim();
+    anchor.dataset.kiwounDate = original;
+    if (!anchor.title) anchor.title = original;
+    const normalized = original.replace(/\s+/g, ' ');
+    const match = /^(\d{1,2})\.\s*([a-záčďéěíňóřšťúůýž]+)\s+(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?$/iu.exec(normalized);
+    if (!match) return;
+    const month = MONTHS.indexOf(match[2].toLowerCase()) + 1;
+    const [day, year, hour, minute, second] = [match[1], match[3], match[4], match[5], match[6] || '0'].map(Number);
+    if (!month || hour > 23 || minute > 59 || second > 59 || day < 1 || day > new Date(year, month, 0).getDate()) return;
+    anchor.textContent = `${day}.${month}. ${String(hour).padStart(2, '0')}:${match[5]}`;
+  }
+
+  function enhancePosts() {
+    const posts = globalThis.Okounguts?.allPosts() || Array.from(document.querySelectorAll('div.item[id^="article-"]'));
+    for (const post of posts) {
+      if (post.querySelector(':scope > .kiwoun-post-header')) continue;
+      const parts = globalThis.Okounguts?.postParts(post);
+      const avatar = parts?.avatar || post.querySelector('.ico.user');
+      const meta = parts?.meta || post.querySelector('.meta');
+      const actions = parts?.actions || post.querySelector('.actions');
+      if (!meta) continue;
+      const header = element('div', { className: 'kiwoun-post-header' });
+      post.prepend(header);
+      if (avatar) header.append(avatar);
+      header.append(meta);
+      shortenDate(parts?.date || meta.querySelector('a.date.link'));
+      if (actions) {
+        const menu = element('details', { className: 'kiwoun-post-menu' });
+        menu.dataset.kiwounFold = 'post-actions';
+        const summary = element('summary', {}, '⋮');
+        summary.setAttribute('aria-label', 'Akce příspěvku');
+        summary.title = 'Akce příspěvku';
+        actions.id ||= `kiwoun-actions-${post.id}`;
+        actions.classList.add('kiwoun-post-actions');
+        summary.setAttribute('aria-controls', actions.id);
+        menu.append(summary);
+        // Keep native actions a direct post child: reply code depends on this region.
+        // The headline disclosure controls its presentation through aria-controls/CSS.
+        const description = meta.querySelector(':scope > .descr');
+        if (description) {
+          description.classList.add('kiwoun-post-description');
+          post.append(description);
+        }
+        header.append(menu);
+        menu.addEventListener('toggle', () => { if (menu.open) closeMenus(menu); });
+      }
+    }
   }
 
   function enhance() {
@@ -195,11 +306,18 @@
         document.documentElement.dataset.kiwoun = 'true';
         applySettings(settings);
       }
-      // Relocate native regions only after parsing, not while the HTML parser owns them.
       if (document.readyState !== 'loading') {
         mountSettings();
-        compactNavigation();
-        if (globalThis.Okounguts?.route().type === 'board' || /^\/boards\//.test(location.pathname)) compactBoard();
+        const isBoard = globalThis.Okounguts?.route().type === 'board' || /^\/boards\//.test(location.pathname);
+        if (isBoard) {
+          makeBoardToolbar();
+          updateBoardTools();
+          enhancePosts();
+        } else {
+          fold(document.querySelector('.head .menu'), 'Menu a hledání', 'navigation');
+          const user = document.querySelector('.head .user');
+          if (user && !user.querySelector('input[type="password"]')) fold(user, 'Účet', 'account');
+        }
         document.querySelectorAll('.item .content table').forEach(table => {
           if (table.parentElement?.classList.contains('kiwoun-table-scroll')) return;
           const wrapper = element('div', { className: 'kiwoun-table-scroll', tabIndex: 0 });
@@ -218,18 +336,25 @@
     if (timer) return;
     timer = setTimeout(() => { timer = null; enhance(); }, 60);
   }
-
   const observer = new MutationObserver(records => {
-    if (records.some(record => [...record.addedNodes].some(node => node.nodeType === Node.ELEMENT_NODE &&
-        !node.closest?.('#kiwoun-root')))) schedule();
+    if (records.some(record => [...record.addedNodes].some(node => node.nodeType === Node.ELEMENT_NODE && !node.closest?.('#kiwoun-root')))) schedule();
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!event.target.closest('#kiwoun-overflow, .kiwoun-post-menu, .kiwoun-post-actions, .kiwoun-post-description, #kiwoun-settings')) closeMenus();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const openMenu = document.querySelector('#kiwoun-overflow[open], .kiwoun-post-menu[open]');
+    if (openMenu) {
+      openMenu.open = false;
+      openMenu.querySelector('summary')?.focus();
+    }
   });
   applySettings(DEFAULTS);
   enhance();
   document.addEventListener('DOMContentLoaded', enhance, { once: true });
   if (globalThis.chrome?.storage?.local) {
-    chrome.storage.local.get(STORAGE_KEY, values => {
-      if (!chrome.runtime.lastError) applySettings(values[STORAGE_KEY]);
-    });
+    chrome.storage.local.get(STORAGE_KEY, values => { if (!chrome.runtime.lastError) applySettings(values[STORAGE_KEY]); });
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === 'local' && changes[STORAGE_KEY]) applySettings(changes[STORAGE_KEY].newValue);
     });

@@ -79,10 +79,15 @@ class ExtensionTests(unittest.TestCase):
         self.errors = []
         self.page.on("pageerror", lambda error: self.errors.append(str(error)))
         self.page.goto(TARGET)
-        self.page.locator("#kiwoun-toggle").wait_for()
-        self.page.locator("#kiwoun-toggle").click()
+        self.page.locator("#kiwoun-toggle").wait_for(state="attached")
+        self.open_settings()
         self.page.locator("#kiwoun-reset").click()
         self.page.locator("#kiwoun-close").click()
+        self.page.evaluate("document.querySelectorAll('details').forEach(node => node.open = false)")
+
+    def open_settings(self):
+        self.open_disclosures_for("#kiwoun-toggle")
+        self.page.locator("#kiwoun-toggle").click()
 
     def tearDown(self):
         self.page.close()
@@ -109,12 +114,12 @@ class ExtensionTests(unittest.TestCase):
         self.page.screenshot(path="/tmp/kiwoun-preview.png", full_page=False)
 
     def test_preferences_survive_page_reload_and_reset(self):
-        self.page.locator("#kiwoun-toggle").click()
+        self.open_settings()
         self.page.locator("#kiwoun-font-size").select_option("22")
         self.page.locator("#kiwoun-theme").select_option("dark")
         self.page.wait_for_function("document.documentElement.dataset.kiwounTheme === 'dark'")
         self.page.reload()
-        self.page.locator("#kiwoun-toggle").click()
+        self.open_settings()
         self.assertEqual(self.page.locator("#kiwoun-font-size").input_value(), "22")
         self.assertEqual(self.page.locator("#kiwoun-theme").input_value(), "dark")
         self.assertEqual(self.page.locator("html").get_attribute("data-kiwoun-theme"), "dark")
@@ -130,12 +135,15 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.page.locator("#article-form-main").get_attribute("method"), "post")
         self.assertEqual(self.page.locator("#logout-form").get_attribute("action"), "/logout.do")
         self.assertEqual(self.page.locator("a.reply").first.get_attribute("href"), "?replyTo=100")
-        self.open_disclosures_for("#article-form-main")
-        if not self.page.locator("textarea[name=body]").is_visible():
-            self.page.locator(".expbutton .hd a").click()
+        self.page.locator("#kiwoun-compose").click()
+        self.assertEqual(self.page.evaluate("window.fixtureComposeClicks"), 1)
         self.page.locator("textarea[name=body]").fill("Unsubmitted local draft")
+        self.page.locator("#kiwoun-compose").click()
+        self.assertEqual(self.page.evaluate("window.fixtureComposeClicks"), 1,
+                         "Opening an already visible composer must not toggle or recreate it")
         self.page.evaluate("""() => {
             const post = document.createElement('div');
+            post.id = 'article-102';
             post.className = 'item new';
             post.innerHTML = '<div class="meta">Fixture</div><div class="content">Late arriving post</div><div class="actions"><a class="reply" href="?replyTo=102">Reply</a></div>';
             document.querySelector('.articles').append(post);
@@ -143,6 +151,9 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.page.locator("textarea[name=body]").input_value(), "Unsubmitted local draft")
         self.assertEqual(self.page.locator("a.reply").count(), 3)
         self.assertEqual(self.page.locator("#kiwoun-root").count(), 1)
+        self.page.locator("#article-102 .kiwoun-post-menu").wait_for()
+        self.assertEqual(self.page.locator("#article-102 .kiwoun-post-header").count(), 1)
+        self.assertEqual(self.page.evaluate("window.fixtureSubmits"), 0)
 
     def open_disclosures_for(self, selector):
         self.page.locator(selector).first.evaluate("""node => {
@@ -151,31 +162,91 @@ class ExtensionTests(unittest.TestCase):
             }
         }""")
 
-    def test_board_reading_starts_in_first_portrait_screen(self):
+    def test_board_reading_starts_directly_under_single_toolbar(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
-        self.assertLessEqual(self.page.locator("#article-100").bounding_box()["y"], 400)
+        self.assertLessEqual(self.page.locator("#article-100").bounding_box()["y"], 140)
+        toolbar = self.page.locator("#kiwoun-toolbar").bounding_box()
+        self.assertGreaterEqual(toolbar["height"], 48)
+        self.assertLessEqual(toolbar["height"], 50)
+        self.assertTrue(self.page.locator("#kiwoun-back").is_visible())
+        self.assertTrue(self.page.locator("#kiwoun-compose").is_visible())
+        self.assertTrue(self.page.locator("#kiwoun-overflow > summary").is_visible())
         self.assertEqual(self.page.locator("form form").count(), 0)
-        self.assertEqual(self.page.locator("input[name=articleId]").evaluate("node => node.form.name"), "markArticlesForm")
-        self.assertEqual(self.page.locator("form[name=markArticlesForm] .delete button").first.evaluate("node => node.form.name"), "markArticlesForm")
-        for selector in (".head a[href='/favourites.jsp']", ".head a[href='/favourites.jsp?new=1']", "#kiwoun-toggle", ".expbutton .hd a", ".pager a"):
-            control = self.page.locator(selector).first
-            self.assertTrue(control.is_visible(), f"Essential navigation should be visible: {selector}")
-            self.assertGreaterEqual(control.bounding_box()["height"], 24, selector)
-        # Native actions remain discoverable through local disclosures. Opening
-        # a disclosure must not submit logout, moderation, or posting forms.
+        avatar = self.page.locator("#article-100 .ico img").bounding_box()
+        self.assertAlmostEqual(avatar["width"], 28, delta=1)
+        self.assertAlmostEqual(avatar["height"], 28, delta=1)
+        post = self.page.locator("#article-100").bounding_box()
+        body = self.page.locator("#article-100 .content").bounding_box()
+        self.assertLessEqual(body["x"] - post["x"], 16)
+        self.assertGreaterEqual(body["width"], post["width"] - 32)
+        subject = self.page.locator("#article-100 > .title")
+        self.assertTrue(subject.is_visible())
+        self.assertLessEqual(abs(subject.bounding_box()["x"] - body["x"]), 1)
+        self.assertGreaterEqual(subject.evaluate("node => parseFloat(getComputedStyle(node).fontSize)"), 18)
+        self.assertTrue(self.page.locator("#article-100 .actions").is_hidden())
+        self.assertTrue(self.page.locator("input[name=articleId]").is_hidden())
+
+    def test_overflow_preserves_navigation_account_tools_and_moderation(self):
+        self.page.locator("#kiwoun-overflow > summary").click()
         for selector in (
-            ".head h1 a", ".head a[href='/favourites.jsp']",
-            ".head a[href='/favourites.jsp?new=1']", ".head a[href='/messages.jsp']", ".head form.search button",
-            "#logout-form button", ".expbutton .hd a",
-            ".settings a", ".pager a",
+            "a[href='/favourites.jsp']", "a[href='/favourites.jsp?new=1']",
+            "a[href='/messages.jsp']", ".head form.search button", "#logout-form button",
+            ".settings a", ".pager a", "#kiwoun-toggle",
         ):
             with self.subTest(selector=selector):
                 self.open_disclosures_for(selector)
-                control = self.page.locator(selector).first
-                self.assertTrue(control.is_visible(), selector)
-                self.assertGreaterEqual(control.bounding_box()["height"], 24, selector)
+                self.assertTrue(self.page.locator(selector).first.is_visible(), selector)
+        self.open_disclosures_for("#kiwoun-moderation-toggle")
+        self.page.locator("#kiwoun-moderation-toggle").click()
+        self.assertTrue(self.page.locator("input[name=articleId]").is_visible())
+        self.assertEqual(self.page.locator("input[name=articleId]").evaluate("node => node.form.name"), "markArticlesForm")
+        self.assertEqual(self.page.locator("form[name=markArticlesForm] .delete button").first.evaluate("node => node.form.name"), "markArticlesForm")
         self.assertEqual(self.page.locator("form form").count(), 0)
+        self.assertEqual(self.page.evaluate("window.fixtureSubmits"), 0)
         self.assertEqual(self.page.url, TARGET)
+
+    def test_post_actions_are_discoverable_and_close_with_escape_or_outside(self):
+        menu = self.page.locator("#article-100 .kiwoun-post-menu")
+        menu.locator("summary").click()
+        self.assertTrue(self.page.locator("#article-100 a.reply").is_visible())
+        self.page.keyboard.press("Escape")
+        self.assertFalse(menu.evaluate("node => node.open"))
+        menu.locator("summary").click()
+        self.page.locator("#article-100 .content").click(position={"x": 5, "y": 5})
+        self.assertFalse(menu.evaluate("node => node.open"))
+        menu.locator("summary").click()
+        self.page.locator("#article-100 a.reply").click()
+        self.assertEqual(self.page.evaluate("window.fixtureReplyClicks"), 1)
+        self.assertEqual(self.page.evaluate("window.fixtureSubmits"), 0)
+
+    def test_native_inline_reply_stays_full_width_and_keeps_draft_outside_menu(self):
+        self.page.locator("#article-100 .kiwoun-post-menu > summary").click()
+        self.page.locator("#article-100 a.reply").click()
+        editor = self.page.locator("#article-100 .actions.replyForm .post.content textarea")
+        editor.wait_for()
+        editor.fill("An unsent native inline reply")
+        post = self.page.locator("#article-100").bounding_box()
+        self.assertGreaterEqual(editor.bounding_box()["width"], post["width"] - 40)
+        self.page.locator("#kiwoun-club-title").click()
+        self.assertTrue(editor.is_visible(), "Outside clicks must not hide an active native reply")
+        self.assertEqual(editor.input_value(), "An unsent native inline reply")
+        self.assertEqual(self.page.evaluate("window.fixtureSubmits"), 0)
+        self.assertEqual(self.page.locator("form form").count(), 0)
+        # The original handler still owns its native open/cancel lifecycle.
+        self.page.locator("#article-100 a.reply").click()
+        self.assertEqual(editor.count(), 0)
+        self.assertEqual(self.page.evaluate("window.fixtureReplyClicks"), 2)
+
+    def test_long_title_author_and_missing_avatar_at_narrow_width(self):
+        self.page.set_viewport_size({"width": 320, "height": 844})
+        self.page.locator("#kiwoun-club-title").evaluate("node => node.textContent = 'A very long synthetic club title '.repeat(6)")
+        self.page.locator("#article-100 .meta .user").evaluate("node => node.textContent = 'LongSyntheticAuthorName'.repeat(8)")
+        self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"), 321)
+        self.assertLessEqual(self.page.locator("#kiwoun-toolbar").bounding_box()["height"], 50)
+        self.assertLessEqual(self.page.locator("#article-100 .kiwoun-post-header").bounding_box()["height"], 48)
+        self.assertEqual(self.page.locator("#article-101 .kiwoun-post-header").count(), 1)
+        self.assertEqual(self.page.locator("#article-101 .ico img").count(), 0)
+        self.assertTrue(self.page.locator("#article-101 .content").is_visible())
 
     def test_dictionary_recognizes_structure_without_exposing_private_content(self):
         # Content scripts run in an isolated world. Evaluate the same read-only
@@ -216,7 +287,7 @@ class ExtensionTests(unittest.TestCase):
             pending = []
             page.route("https://slow.example.test/**", lambda route: pending.append(route))
             page.goto(TARGET, wait_until="domcontentloaded")
-            page.locator("#kiwoun-toggle").wait_for()
+            page.locator("#kiwoun-toggle").wait_for(state="attached")
             self.assertNotEqual(page.evaluate("document.readyState"), "complete")
             self.assertGreaterEqual(page.locator(".item .content").first.evaluate(
                 "el => parseFloat(getComputedStyle(el).fontSize)"), 18)
@@ -230,7 +301,7 @@ class ExtensionTests(unittest.TestCase):
         self.page.route("https://www.okoun.cz/favourites.jsp", lambda route: route.fulfill(
             status=200, content_type="text/html", body=fixture))
         self.page.goto("https://www.okoun.cz/favourites.jsp")
-        self.page.locator("#kiwoun-toggle").wait_for()
+        self.page.locator("#kiwoun-toggle").wait_for(state="attached")
         for width in (320, 390, 412):
             self.page.set_viewport_size({"width": width, "height": 844})
             self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"), width + 1)

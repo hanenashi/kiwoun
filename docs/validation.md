@@ -1,4 +1,66 @@
-# First-release validation — 2026-11-29
+# Validation log
+
+## 0.2.1 — post-first reading layout
+
+The accepted reference is the Bokounapp hierarchy recorded in [design.md](design.md):
+one compact club toolbar; 28 px headline avatars; flat, full-width posts; quiet
+metadata; native operations available through overflow controls.
+
+`npm test`: **19 passed** (six Node dictionary tests and thirteen Python tests
+with the actual extension loaded in isolated Chromium 145). Browser plugin not
+available; Playwright 1.58.0 used.
+
+| Check | Result |
+| --- | --- |
+| One 48 px board toolbar; first post begins below it | Pass |
+| Portrait layout at 320/390/412 px and desktop at 1280 px | Pass |
+| 28 px avatar; native subject and body retain full column width | Pass |
+| Long club/author names and posts without avatars | Pass |
+| Post menu opens, Escape/outside click closes it, native Reply handler survives | Pass |
+| Inline reply stays full width; outside click retains its unsent draft | Pass |
+| Native compose handler opens once; visible composer/draft preserved | Pass |
+| Moderator controls reveal locally and retain native form owners | Pass |
+| Native navigation, account, board search and pagers remain reachable | Pass |
+| Preferences persist; reset/Escape work; late posts enhance once | Pass |
+| Early styles do not wait for slow resources; media/table/code fit | Pass |
+| No nested forms, no synthetic submissions, safe ZIP and manifest | Pass |
+
+The native live test board was inspected in Kiwi 137 before the final build.
+Opening Reply confirmed that Okoun adds `.replyForm` and an inline editor to
+the original direct-child `.actions` region. That region now stays in place.
+The headline menu controls its appearance; active reply editing remains visible
+when the menu closes. A regression test reproduces that native lifecycle.
+
+A Pixel 10a/Android 17 preview of the final source used an authored synthetic
+fixture through a temporary localhost ADB reverse. This avoids overlapping
+content scripts from older installed copies. Measured in Kiwi 137:
+
+- viewport and document width: 374 px; toolbar: 48 px; avatar: 28 px; body: 18 px;
+- first post: approximately 55 px from the document top;
+- inline reply width: approximately 351 px, equal to the post width;
+- DOM-driven Reply, outside-click draft retention, native compose handler and
+  zero submissions passed. The CDP touch-event probe did not activate fixture
+  handlers on this Kiwi build; physical touch validation remains pending.
+
+Both the final Chromium screenshot and physical Kiwi fixture screenshot were
+visually inspected against the accepted layout: toolbar density, avatar sizing,
+headline hierarchy, full-width body, flat separators, palette and wrapping.
+Above-fold labels match the accepted structure. Native post subjects, HTML,
+images and links are preserved. No generated artwork is used.
+
+The installed early 0.2.0 copy was observed on the phone. A 0.1.0 duplicate had
+also been present; it was already removed by the time the automated disable
+attempt ran. The final 0.2.1 ZIP has a stable public identity, and older keyless
+copies must be disabled for the one-time transition. No account login, logout,
+post, deletion or other account mutation was performed for this release.
+
+Remaining: fresh installation of the final 0.2.1 ZIP in Kiwi, settings persistence
+across Kiwi restarts, physical tap/keyboard checks, and a live final-build inline
+reply check. Automated real-extension tests cover the corresponding synthetic
+flows; the phone fixture preview is not claimed as an installed-extension test.
+Screenshots remain under `/tmp`, outside Git.
+
+## 0.1.0 — initial release, 2026-11-29
 
 Flow under test: classic Okoun board opens → text and native navigation become
 readable in portrait → secondary controls can expand → reading preferences work
