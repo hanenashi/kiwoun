@@ -4,49 +4,90 @@ A small browser extension for reading **classic www.okoun.cz in Kiwi**, in
 portrait orientation. One readable column, quieter page controls, and bundled
 styles that do not wait for GitHub downloads or image loading.
 
-This is an early 0.2.3 release. It builds on the useful parts of cssokoun's mobile
-theme, with a dedicated native DOM dictionary instead of a remote theme loader.
-Kapybara and Babeta are outside its scope.
+Current prerelease: **[0.2.3](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.3)**.
+The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
+Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
 
 ## Install on Kiwi
 
-1. Download `kiwoun-0.2.3.zip` from this repository's
-   [releases](https://github.com/hanenashi/kiwoun/releases).
-2. In Kiwi open `chrome://extensions` and enable **Developer mode**.
-3. Choose **Load unpacked** / the ZIP import control and select the ZIP. The
-   wording depends on the Kiwi build; desktop Chromium expects an extracted
-   folder instead.
+1. Download **[kiwoun-0.2.3.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.3/kiwoun-0.2.3.zip)**.
+   This repository is private, so GitHub downloads require access to it.
+2. In Kiwi open **Extensions** (`chrome://extensions`) and enable **Developer mode**.
+3. Choose **+ (from .zip/.crx/.user.js)** and select the ZIP. That label was
+   observed on the installed Kiwi 137 build. Desktop Chromium uses an extracted
+   folder with **Load unpacked**.
 4. Disable older Kiwoun copies (0.1.0 and the early 0.2.0 preview), and disable
    the **cssokoun** userscript for Okoun so only one layout runs.
-5. Open or reload `https://www.okoun.cz/`. Keep Kiwi's **Desktop site** off.
+5. Finish or preserve any unsent draft, then open a normal Okoun club URL.
+   Keep Kiwi's **Desktop site** off.
 
-Open the toolbar’s **⋮** menu, then **Čtení**, for reading preferences. Text sizes are 16, 18, 20 and
-22 px; appearance can be light, dark, or follow the device. Changes are saved in
-extension-local storage. Disable the extension and reload to return to vanilla.
+The latest ZIP was also copied to the owner's Pixel at
+`Download/kiwoun-0.2.3.zip` and its SHA-256 matched the release artifact.
+
+## Reading and writing
+
+Post text defaults to 18 px with 1.5 line spacing. Images fit the column; wide
+code and tables scroll within their own region.
+
+- The club toolbar provides a native favourites link, club title, compose pencil
+  and **⋮** menu.
+- Each post has a 28 px avatar, author, compact date and **⋮** action menu. Native
+  subjects, HTML, images and links use the full column below the headline.
+- Open the post menu for its native Reply and other available actions. An active
+  inline reply editor stays full width and remains visible when the menu closes.
+- The compose pencil opens Okoun's own composer. Its title, editor, format,
+  Send, Preview and installed OPUc controls keep their native behavior.
+- Navigation, account controls, club information/search and paging are inside
+  toolbar overflow. Moderator selection is revealed through an explicit local mode.
+
+Open the toolbar's **⋮**, then **Čtení**, for reading preferences. Text sizes are
+16, 18, 20 and 22 px; appearance can be light, dark, or follow the device. These
+preferences are saved in extension-local storage.
+
+### After posting
+
+Classic Okoun can render the club while leaving the address at `/postArticle.do`.
+Version 0.2.3 recognizes that native board structure and keeps the compact layout,
+result messages and URL in place. It performs no redirect or retry.
+
+Use the native **club-title link** to return to the normal club URL. Refreshing
+the form response may prompt the browser to send the post again; it is not the
+update/recovery path.
+
+## Updating or disabling
 
 Version 0.2.1 establishes a stable public manifest identity for future ZIP imports,
 using Chrome’s [manifest key](https://developer.chrome.com/docs/extensions/reference/manifest/key).
 The transition from older keyless copies is a one-time replacement; reading
 preferences may need to be selected again. Keep only one Kiwoun copy enabled.
 
-ZIP installs are manual: installing a GitHub package does not set up automatic
-Chrome Web Store updates. Check releases for newer builds. The release's
-exact browser coverage is recorded in [validation notes](docs/validation.md).
+ZIP installs are manual; GitHub releases do not configure Chrome Web Store
+updates. Import the newer ZIP through the same extensions screen, verify its
+displayed version, and keep only one Kiwoun enabled. Versions 0.2.1 onward keep
+the same public identity. Open a normal club URL to load the updated scripts.
 
-## What changes
+Disable Kiwoun and navigate to a normal club URL to return to vanilla. Temporary
+live CSS previews last only until navigation and do not install an update.
 
-- A single column with a consistent 18 px default and comfortable line spacing.
-- One compact club toolbar; secondary navigation and controls live in its menu.
-- Small 28 px headline avatars, quiet timestamps, and full-width post content.
-- Flat posts with subtle separators; post actions live in each headline’s menu.
-- Long links wrap; images fit; wide tables and code scroll within the content.
-- Native posting, search, paging, account controls and links remain native.
-- Small reading preferences, without the old theme catalogue or popup editors.
+## Current verification
 
-The extension does not wait for `window.load` or hide/blur the document. CSS is
-declared in the manifest; a `document_start` script sets the viewport and applies
-saved preferences, then enhances native regions after parsing. Images and other
-late resources do not block readable text.
+**23 automated checks pass**: seven dictionary checks and sixteen tests with the
+actual extension loaded in isolated Chromium 145. They include native-form POST
+navigation to `/postArticle.do`, composer/reply draft retention, form ownership,
+saved preferences, early rendering and 320/390/412/1280 px layout checks.
+
+The actual Pixel/Kiwi composer was inspected and its styling previewed with the
+draft node and focus retained. Shizuku screenshots then exposed the post-result
+routing bug while the owner was on the go. The final 0.2.3 posting-result fix is
+verified in the isolated browser; final-build physical verification remains
+pending. See the dated [validation log](docs/validation.md) for exact boundaries.
+
+## Loading behavior
+
+Bundled CSS and `document_start` scripts establish the viewport and saved reading
+preferences early. Native regions are enhanced after parsing, while images and
+other late resources continue loading. No GitHub download, page cloak, blur or
+`window.load` wait is required.
 
 ## Permissions and data
 
@@ -65,7 +106,9 @@ settings automatically. Reading preferences stay in this browser.
 | `content.js` | Local reading preferences and incremental enhancements |
 | `styles.css` | Portrait layout, typography, light/dark surfaces |
 | [Okounguts notes](docs/okounguts.md) | Verified selectors, routes and native behavior |
-| [Design scope](docs/design.md) | First-release requirements and evidence boundaries |
+| [Reading design](docs/design.md) | Approved layout and native-behavior constraints |
+| [Operations](docs/operations.md) | Gateway, physical-phone and on-the-go QA |
+| [Validation log](docs/validation.md) | Dated evidence and unverified flows |
 | `tests/` | Authored fixtures and isolated browser checks |
 
 ## Develop and package
