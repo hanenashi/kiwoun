@@ -11,6 +11,7 @@ import org.mozilla.geckoview.Autofill;
 import org.mozilla.geckoview.GeckoSession;
 
 import java.net.URI;
+import java.util.List;
 
 final class LoginFillControl implements Autofill.Delegate {
     private final GeckoSession session;
@@ -94,22 +95,41 @@ final class LoginFillControl implements Autofill.Delegate {
             refresh();
             return;
         }
+        List<Autocomplete.LoginEntry> accounts = logins.readAll(shown.host);
+        if (accounts == null || accounts.isEmpty()) {
+            Toast.makeText(button.getContext(), R.string.login_fill_failed, Toast.LENGTH_SHORT).show();
+            refresh();
+            return;
+        }
+        String[] names = accounts.stream().map(login -> login.username).toArray(String[]::new);
+        String[] ids = accounts.stream().map(login -> login.guid).toArray(String[]::new);
         new AlertDialog.Builder(button.getContext())
-                .setTitle(R.string.login_fill_title)
-                .setMessage(R.string.login_fill_message)
-                .setPositiveButton(R.string.login_fill, (dialog, which) -> fill(shown))
-                .setNeutralButton(R.string.login_forget, (dialog, which) -> {
-                    logins.forgetHost(shown.host);
-                    refresh();
-                })
+                .setTitle(R.string.login_picker_title)
+                .setItems(names, (dialog, index) -> fill(shown, ids[index]))
+                .setNeutralButton(R.string.login_manage, (dialog, which) -> showForget(shown.host, ids, names))
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
-    private void fill(Fields shown) {
+    private void showForget(String host, String[] ids, String[] names) {
+        new AlertDialog.Builder(button.getContext())
+                .setTitle(R.string.login_forget_title)
+                .setItems(names, (dialog, index) -> new AlertDialog.Builder(button.getContext())
+                        .setMessage(button.getContext().getString(R.string.login_forget_confirm, names[index]))
+                        .setPositiveButton(R.string.login_forget, (confirmation, which) -> {
+                            logins.forgetAccount(host, ids[index]);
+                            refresh();
+                        })
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void fill(Fields shown, String id) {
         Fields current = findFields();
         if (current == null || current.username != shown.username || current.password != shown.password) return;
-        Autocomplete.LoginEntry login = logins.read(current.host);
+        Autocomplete.LoginEntry login = logins.readAccount(current.host, id);
         if (login == null) {
             Toast.makeText(button.getContext(), R.string.login_fill_failed, Toast.LENGTH_SHORT).show();
             return;

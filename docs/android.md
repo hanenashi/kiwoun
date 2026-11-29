@@ -68,20 +68,24 @@ native sign-in.
 ## Saved Okoun login
 
 Kiwoun shows a native save prompt when Gecko detects a submitted Okoun login.
-Choose **Uložit** to save it. Starting with Android preview 0.2.7-android.3, the
-signed-out form offers **Uložené přihlášení** when Kiwoun has a saved entry.
-Choose **Vyplnit**, then press the site's sign-in button. **Zapomenout** removes
-the saved entry. Signing out ends the web session and leaves an explicitly
-saved login available for later use.
+Choose **Uložit** to save it. On the signed-out page, open **Uložené přihlášení**
+and tap a username to fill the original form. Press Okoun’s sign-in button to
+submit. To remove one saved account, choose **Spravovat účty**, tap the username,
+then confirm **Zapomenout**.
 
-The app holds one account per allowed HTTPS Okoun host. It stores the login
-encrypted with AES-GCM in app-private preferences using an Android Keystore key.
-Gecko handles form detection and fills the two original inputs after confirmation.
-Kiwoun checks the native POST form, its action and both fields against the current
-Okoun origin before passing values to Gecko. Credentials stay on the device.
-A later save for the same host replaces the entry. Starting with
-0.2.7-android.4, the save prompt appears only for a new or changed login.
+Android preview 0.2.7-android.5 supports multiple usernames per HTTPS Okoun
+host. An existing single-account record appears in the picker automatically.
+Saving a new username adds an entry. Saving a changed password updates the
+matching username. Signing out ends the web session and keeps saved accounts
+available. The app skips save prompts for unchanged credentials.
 
-Verified explicit fill and deletion on the Pixel with the live signed-out Okoun
-form in a separate app profile seeded with a dummy login. No form was submitted.
-The regular app was upgraded in place and retained its existing encrypted entry.
+The app stores the list encrypted with AES-GCM in app-private preferences using
+an Android Keystore key. It checks the native POST form, its action and both
+fields against the current Okoun origin before handing a selected login to
+Gecko. Credentials stay on the device.
+
+On Pixel, a separate test app read a seeded legacy record, added a second
+dummy username, updated that username's password, and skipped an unchanged save.
+A clean run against the live signed-out form filled each selected username and
+removed one entry while keeping the other available, without submitting the form.
+An earlier test attempt reached Okoun's invalid-login message with dummy data.
