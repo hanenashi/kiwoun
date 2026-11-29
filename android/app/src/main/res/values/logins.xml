@@ -1,0 +1,13 @@
+<resources>
+    <string name="login_save_title">Uložit přihlášení do Okounu?</string>
+    <string name="login_save_message">Kiwoun uloží přihlašovací údaje šifrovaně na tomto zařízení. Nové uložení nahradí předchozí údaje pro stejnou adresu.</string>
+    <string name="login_save">Uložit</string>
+    <string name="login_saved">Přihlášení bylo uloženo.</string>
+    <string name="login_save_failed">Přihlášení se nepodařilo uložit.</string>
+    <string name="login_fill_title">Použít uložené přihlášení?</string>
+    <string name="login_fill_message">Kiwoun vyplní formulář Okounu. Přihlášení odešlete sami.</string>
+    <string name="login_fill">Vyplnit</string>
+    <string name="login_forget">Zapomenout</string>
+    <string name="login_forgotten">Uložené přihlášení bylo odstraněno.</string>
+    <string name="login_forget_failed">Uložené přihlášení se nepodařilo odstranit.</string>
+</resources>

@@ -16,8 +16,10 @@ import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 
 import org.mozilla.geckoview.AllowOrDeny;
+import org.mozilla.geckoview.Autocomplete;
 import org.mozilla.geckoview.GeckoResult;
 import org.mozilla.geckoview.GeckoRuntime;
+import org.mozilla.geckoview.GeckoRuntimeSettings;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoSession.PromptDelegate;
 import org.mozilla.geckoview.GeckoView;
@@ -33,6 +35,7 @@ public final class MainActivity extends ComponentActivity {
     private static final int PICK_FILE = 1;
 
     private static GeckoRuntime runtime;
+    private static OkounLogins logins;
 
     private GeckoSession session;
     private boolean canGoBack;
@@ -58,7 +61,13 @@ public final class MainActivity extends ComponentActivity {
         }
         setContentView(root);
 
-        if (runtime == null) runtime = GeckoRuntime.create(getApplicationContext());
+        if (runtime == null) {
+            runtime = GeckoRuntime.create(getApplicationContext(), new GeckoRuntimeSettings.Builder()
+                    .loginAutofillEnabled(false)
+                    .build());
+            logins = new OkounLogins(this);
+            runtime.setAutocompleteStorageDelegate(logins);
+        }
         session = new GeckoSession();
         session.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
             @Override
@@ -82,6 +91,51 @@ public final class MainActivity extends ComponentActivity {
             }
         });
         session.setPromptDelegate(new PromptDelegate() {
+            @Override
+            public GeckoResult<PromptResponse> onLoginSave(GeckoSession source,
+                    AutocompleteRequest<Autocomplete.LoginSaveOption> request) {
+                for (var option : request.options) {
+                    if (!OkounLogins.accepts(option.value)) continue;
+                    GeckoResult<PromptResponse> result = new GeckoResult<>();
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle(R.string.login_save_title)
+                            .setMessage(R.string.login_save_message)
+                            .setPositiveButton(R.string.login_save, (dialog, button) -> {
+                                if (!request.isComplete()) result.complete(request.confirm(option));
+                            })
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .setOnDismissListener(dialog -> {
+                                if (!request.isComplete()) result.complete(request.dismiss());
+                            })
+                            .show();
+                    return result;
+                }
+                return GeckoResult.fromValue(request.dismiss());
+            }
+
+            @Override
+            public GeckoResult<PromptResponse> onLoginSelect(GeckoSession source,
+                    AutocompleteRequest<Autocomplete.LoginSelectOption> request) {
+                for (var option : request.options) {
+                    if (!logins.isSaved(option.value)) continue;
+                    GeckoResult<PromptResponse> result = new GeckoResult<>();
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle(R.string.login_fill_title)
+                            .setMessage(R.string.login_fill_message)
+                            .setPositiveButton(R.string.login_fill, (dialog, button) -> {
+                                if (!request.isComplete()) result.complete(request.confirm(option));
+                            })
+                            .setNeutralButton(R.string.login_forget, (dialog, button) -> logins.forget(option.value))
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .setOnDismissListener(dialog -> {
+                                if (!request.isComplete()) result.complete(request.dismiss());
+                            })
+                            .show();
+                    return result;
+                }
+                return GeckoResult.fromValue(request.dismiss());
+            }
+
             @Override
             public GeckoResult<PromptResponse> onChoicePrompt(GeckoSession source, ChoicePrompt prompt) {
                 return showChoices(prompt);

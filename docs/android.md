@@ -64,3 +64,18 @@ preserved the open board, and Android Back returned to Okoun home.
 Authenticated login, posting, file selection and recovery of drafts after process
 death still need device verification. The preview was left at Okoun home ready for
 native sign-in.
+
+## Saved Okoun login
+
+Android preview 0.2.7-android.2 adds a native Kiwoun save prompt when Gecko
+detects a submitted Okoun login. Choose **Uložit** to save it. On a subsequent
+signed-out visit, focus the username field and choose **Vyplnit** when Kiwoun
+offers the saved login. Press the site's sign-in button to submit. **Zapomenout**
+in the fill dialog removes the app's saved entry. Signing out ends the web
+session and leaves an explicitly saved login available for later use.
+
+The app holds one account per allowed HTTPS Okoun host. It stores the login
+encrypted with AES-GCM in app-private preferences using an Android Keystore key.
+Gecko handles form detection and filling, and the browser extension does not
+handle credentials. Credentials stay on the device. A later save for the same
+host replaces the entry.
