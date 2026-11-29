@@ -21,7 +21,7 @@
     .markdown p { padding-top: .6em; }
     .post.content { background: #ffc180; border: 1px solid #b85f00; padding: 7px; }
     .post.content > .ico.user { float: left; width: 50px; height: 50px; }
-    .post.content form { padding: 0 14px 0 67px; }
+    .post.content form, .post.content .form { padding: 0 14px 0 67px; }
     .post.content .tools { margin: 7px 0; text-align: right; }
     .post.content .yui-button > span { border-inline: 1px solid #777; }
     .post.content textarea { width: 320px; height: 200px; }
@@ -29,6 +29,21 @@
     .welcome.col .elipsisWrapper { height: 22px; max-height: 22px; overflow: hidden; white-space: nowrap; }
     .welcome.col .elipsisWrapper > .content { height: 22px; white-space: nowrap; }
     .welcome form.expcol { float: right; width: 20px; height: 20px; }
+    .board .welcome .expcol * { visibility: hidden; }
+    .board .col.welcome .content { height: 1.2em; overflow: hidden; }
+    .board .col.welcome .content * { display: inline; font-size: inherit; }
+    .board .col.welcome .content br, .board .col.welcome .content img { display: none; }
+    .item.ignored .ignored-body { max-height: 66px; overflow: hidden; position: relative; }
+    .item.ignored .ignored-body::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 30px; background: linear-gradient(transparent, white); }
+    .item.ignored.expanded .ignored-body { max-height: none; overflow: visible; }
+    .item.ignored.expanded .ignored-body::after { display: none; }
+    .item.ignored.expanded .ignored-expand { display: none; }
+    .ignored-expand { padding-left: 64px; }
+    .item .content pre.markdown-code { background: rgba(0,0,0,.04) !important; }
+    code[class*="language-"] { color: black; text-shadow: 0 1px white; }
+    .token.string { color: green; }
+    .item .content pre.markdown-code::before { content: '1'; color: #777 !important; background: #eee !important; }
+    .item .content pre.markdown-code::after { content: 'TEXT'; color: rgba(0,0,0,.5) !important; }
   </style>
 </head>
 <body class="board"><div id="body">
@@ -46,10 +61,11 @@
   <br class="clr-l"><div class="settings"><a href="/boardSettings.do?boardId=synthetic">Nastavení klubu</a> <a href="/boardStatistics.do?boardId=synthetic">Statistiky</a></div>
   <div class="col"><div class="search"><form action="/boards/nepotrebny_pokus" method="get"><input class="text" name="searchedStrings" aria-label="Hledat v klubu"><input class="text authors" name="searchedUsers" aria-label="Autor"><button type="submit">Hledat v klubu</button></form></div></div>
   <div class="welcome expcol col">
-    <form class="expcol ico" action="/api/markWelcomeMsg.do" method="post"><button type="submit">Původní přepínač</button></form>
-    <div class="elipsisWrapper"><div class="content"><p>Synthetic board description, not copied from a real account.</p>
+    <form class="expcol ico" action="/markWelcomeMsg.do" method="post"><input type="submit" value="Původní přepínač"></form>
+    <div class="elipsisWrapper"></div><div class="content"><p>Synthetic board description, not copied from a real account.</p>
+      <img alt="Welcome sample" width="1400" height="60" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='60'%3E%3Crect width='1400' height='60' fill='teal'/%3E%3C/svg%3E">
       <p id="welcome-last">Last description paragraph with a <a id="welcome-link" href="#welcome-last">native link</a> and <button type="button" id="welcome-button">Native content action</button>.</p>
-    </div></div>
+    </div>
   </div>
   <div class="pager-top"><div class="pager"><ul><li><a href="?f=20">Starší</a></li><li><a href="?f=0">Nejnovější</a></li></ul></div></div>
   <div class="expbutton"><div class="hd"><a href="#article-form-main">Přispět</a></div><div class="post content">
@@ -70,7 +86,7 @@
       <div class="title">Synthetic post subject</div>
       <div class="content">A readable post with a deliberately very long link: <a href="https://example.com/long">https://example.com/abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz</a>
         <img width="1400" height="60" alt="Wide sample" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='60'%3E%3Crect width='1400' height='60' fill='teal'/%3E%3C/svg%3E">
-        <pre>long_code_line_abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz</pre>
+        <pre class="markdown-code language-text"><code class="language-text">long_code_line_abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz<span class="token string">_synthetic_string</span></code></pre>
         <table style="width:1200px"><tbody><tr><td>Wide synthetic table</td><td>Second column</td></tr></tbody></table>
         <div class="katex-display"><span style="display:inline-block;width:1200px;white-space:nowrap">Synthetic wide formula: x + y + z = 42</span></div>
       </div>
@@ -105,7 +121,14 @@ document.querySelector('#article-100 a.reply').addEventListener('click', event =
   const textarea = document.createElement('textarea');
   textarea.name = 'replyBody';
   textarea.setAttribute('aria-label', 'Odpověď');
-  editor.append(textarea);
+  const wrapper = document.createElement('div');
+  wrapper.className = 'form';
+  const fieldset = document.createElement('fieldset');
+  const field = document.createElement('div');
+  field.append(textarea);
+  fieldset.append(field);
+  wrapper.append(fieldset);
+  editor.append(wrapper);
   actions.append(editor);
 });
 document.querySelector('.expbutton .hd').addEventListener('click', event => {

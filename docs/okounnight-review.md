@@ -59,3 +59,13 @@ automatically submitted. The earlier review's statement about unchanged UI appli
 to that review commit, not this candidate. Live testing is deferred by request;
 the favourites drawer, post-state restyling and synchronous preference cache
 remain outside this pass.
+
+## Subsequent 0.2.5 live pass
+
+The owner later authorized phone testing and a test post. The installed-build
+audit corrected the welcome sibling structure and native `.col` image/paragraph
+rules, Prism dark-code contrast, and the inline reply `div.form` gutter. Native
+highlighting is now preserved; ignored fades follow the reader palette without
+automatic expansion. See the [validation log](validation.md) for actual phone
+results and the remaining native KaTeX/ignored-state coverage boundary. The
+favourites drawer and synchronous preference cache remain deferred.

@@ -263,13 +263,20 @@
     tools.querySelectorAll(globalThis.Okounguts.selectors.welcome).forEach(welcome => {
       if (welcome.classList.contains('kiwoun-welcome')) return;
       const selectors = globalThis.Okounguts.selectors;
-      const content = welcome.querySelector(selectors.welcomeWrapper) || welcome.querySelector(selectors.welcomeContent);
+      const content = welcome.querySelector(selectors.welcomeContent);
       if (!content) return;
       welcome.classList.add('kiwoun-welcome');
+      // Native .col also flattens paragraphs and hides images. Use expanded
+      // presentation locally; only native events/forms persist account state.
+      welcome.classList.remove('col');
+      welcome.classList.add('exp');
       // Reading/selecting the description must not bubble into the native
       // welcome toggle, which can persist its collapsed state on the server.
       // Target handlers and normal anchor navigation still run.
       content.addEventListener('click', event => event.stopPropagation());
+      // The ellipsis wrapper may be an empty sibling, not a content ancestor.
+      const ellipsis = welcome.querySelector(selectors.welcomeWrapper);
+      if (ellipsis && !ellipsis.contains(content)) ellipsis.addEventListener('click', event => event.stopPropagation());
       welcome.addEventListener('click', event => {
         if (event.target === welcome) event.stopImmediatePropagation();
       }, true);

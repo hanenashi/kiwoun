@@ -117,7 +117,7 @@ class ExtensionTests(unittest.TestCase):
     def test_welcome_expands_locally_and_preserves_native_content_actions(self):
         self.open_disclosures_for('#welcome-last')
         self.assertTrue(self.page.locator('#welcome-last').is_visible())
-        geometry = self.page.locator('.welcome .elipsisWrapper').evaluate("""node => ({
+        geometry = self.page.locator('.welcome > .content').evaluate("""node => ({
             height: node.clientHeight, full: node.scrollHeight,
             whitespace: getComputedStyle(node).whiteSpace
         })""")
@@ -131,20 +131,65 @@ class ExtensionTests(unittest.TestCase):
         self.assertTrue(self.page.url.endswith('#welcome-last'))
         self.assertEqual(self.page.evaluate('window.fixtureWelcomeClicks'), 0)
         self.assertEqual(self.page.evaluate('window.fixtureSubmits'), 0)
-        self.assertTrue(self.page.locator('.welcome').evaluate("node => node.classList.contains('col')"))
-        self.assertTrue(self.page.locator('.welcome form.expcol button').is_hidden())
+        self.assertTrue(self.page.locator('.welcome').evaluate("node => node.classList.contains('exp') && !node.classList.contains('col')"))
+        self.assertTrue(self.page.locator('img[alt="Welcome sample"]').is_visible())
+        self.assertEqual(self.page.locator('.welcome p').first.evaluate('node => getComputedStyle(node).display'), 'block')
+        self.assertTrue(self.page.locator('.welcome form.expcol input[type=submit]').is_hidden())
         self.page.locator('#kiwoun-board-tools > summary').click()
         self.assertTrue(self.page.locator('#welcome-last').is_hidden())
         self.page.locator('#kiwoun-board-tools > summary').click()
         self.page.locator('.kiwoun-fold-welcome-native > summary').click()
         self.assertEqual(self.page.evaluate('window.fixtureWelcomeClicks'), 0)
-        self.page.locator('.welcome form.expcol button').click()
+        self.page.locator('.welcome form.expcol input[type=submit]').click()
         self.assertEqual(self.page.evaluate('window.fixtureSubmits'), 1,
                          'Native state control remains available only after explicit disclosure/action')
         self.assertEqual(self.page.locator('form form').count(), 0)
         self.page.locator('.kiwoun-fold-welcome-native > summary').click()
         self.page.locator('#welcome-last').scroll_into_view_if_needed()
         self.page.screenshot(path='/tmp/kiwoun-welcome-390.png', full_page=False)
+
+    def test_native_highlight_and_ignored_reveal_survive_both_themes(self):
+        self.page.locator('#article-101').evaluate("""post => {
+            post.classList.add('hilited', 'ignored');
+            const content = post.querySelector('.content');
+            content.innerHTML = '<div class="ignored-body">' + 'Synthetic clamped paragraph. '.repeat(50) + '</div><div class="ignored-expand"><a href="#">Reveal</a></div>';
+            content.querySelector('.ignored-expand a').addEventListener('click', event => {
+                event.preventDefault(); post.classList.add('expanded');
+            });
+        }""")
+        for theme in ('light', 'dark'):
+            self.open_settings()
+            self.page.locator('#kiwoun-theme').select_option(theme)
+            self.page.locator('#kiwoun-close').click()
+            metrics = self.page.locator('#article-101').evaluate("""post => ({
+                outline: getComputedStyle(post).outlineStyle,
+                outlineWidth: getComputedStyle(post).outlineWidth,
+                clamp: getComputedStyle(post.querySelector('.ignored-body')).maxHeight,
+                gradient: getComputedStyle(post.querySelector('.ignored-body'), '::after').backgroundImage,
+                background: getComputedStyle(document.body).backgroundColor,
+                gutter: getComputedStyle(post.querySelector('.ignored-expand')).paddingLeft
+            })""")
+            self.assertEqual(metrics['outline'], 'solid')
+            self.assertEqual(metrics['outlineWidth'], '2px')
+            self.assertEqual(metrics['clamp'], '66px', 'Do not reveal ignored posts automatically')
+            self.assertIn(metrics['background'], metrics['gradient'])
+            self.assertEqual(metrics['gutter'], '0px')
+            code = self.page.locator('#article-100 pre').evaluate("""pre => ({
+                text: getComputedStyle(pre.querySelector('code')).color,
+                token: getComputedStyle(pre.querySelector('.token')).color,
+                expected: getComputedStyle(document.body).color,
+                background: getComputedStyle(pre).backgroundColor,
+                gutter: getComputedStyle(pre, '::before').backgroundColor,
+                shadow: getComputedStyle(pre.querySelector('code')).textShadow
+            })""")
+            self.assertEqual(code['text'], code['expected'])
+            self.assertEqual(code['token'], code['expected'])
+            self.assertEqual(code['background'], code['gutter'])
+            self.assertEqual(code['shadow'], 'none')
+        self.page.locator('#article-101 .ignored-expand a').click()
+        self.assertTrue(self.page.locator('#article-101').evaluate("post => post.classList.contains('expanded')"))
+        self.assertEqual(self.page.locator('#article-101 .ignored-body').evaluate('node => getComputedStyle(node).maxHeight'), 'none')
+        self.assertEqual(self.page.evaluate('window.fixtureSubmits'), 0)
 
     def test_wide_math_code_and_tables_scroll_inside_the_column(self):
         for width in (320, 390, 412, 1280):

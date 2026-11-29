@@ -1,6 +1,19 @@
 # Changelog
 
-## Unreleased — 0.2.4 candidate
+## 0.2.5 — 2026-11-29
+
+- Correct welcome handling for native empty ellipsis wrappers beside content.
+  Expand presentation locally so paragraphs and images are no longer collapsed;
+  description clicks send no native state request. Keep original controls reachable.
+- Restore highlighted-post outlines and theme-aware ignored-post fades without
+  revealing ignored content automatically. Improve club-info heading contrast.
+- Fix native Prism code, token, gutter and language-label contrast in dark mode.
+- Remove legacy padding from native inline reply `div.form` wrappers.
+- Include the 0.2.4 candidate's helpers and wide-formula handling.
+- Installed and tested in Pixel/Kiwi 137; one explicitly authorized native test
+  post succeeded. 27 automated checks pass. See the validation log for limits.
+
+## 0.2.4 — unpublished candidate
 
 - Show the full native welcome description inside local club tools despite
   saved collapsed/ellipsis styling. Keep native state controls in a separate fold.

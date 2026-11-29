@@ -4,18 +4,18 @@ A small browser extension for reading **classic www.okoun.cz in Kiwi**, in
 portrait orientation. One readable column, quieter page controls, and bundled
 styles that do not wait for GitHub downloads or image loading.
 
-Current prerelease: **[0.2.3](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.3)**.
+Current prerelease: **[0.2.5](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.5)**.
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
 
-The **0.2.4 candidate** in source adds full local welcome expansion and
-keyboard-accessible scrolling for wide formulas, plus Okounguts 0.2.0 inventory
-additions from the [Okoun Night review](docs/okounnight-review.md).
-The published ZIP remains 0.2.3; live testing of the candidate is deferred.
+Version 0.2.5 includes local welcome expansion, readable native code in dark mode,
+full-width native replies and visible post highlighting. It also includes the
+Okounguts 0.2.0 inventory additions and wide-formula handling from the
+[Okoun Night review](docs/okounnight-review.md). The 0.2.4 candidate was not published.
 
 ## Install on Kiwi
 
-1. Download **[kiwoun-0.2.3.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.3/kiwoun-0.2.3.zip)**.
+1. Download **[kiwoun-0.2.5.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.5/kiwoun-0.2.5.zip)**.
    This repository is private, so GitHub downloads require access to it.
 2. In Kiwi open **Extensions** (`chrome://extensions`) and enable **Developer mode**.
 3. Choose **+ (from .zip/.crx/.user.js)** and select the ZIP. That label was
@@ -27,13 +27,13 @@ The published ZIP remains 0.2.3; live testing of the candidate is deferred.
    Keep Kiwi's **Desktop site** off.
 
 The latest ZIP was also copied to the owner's Pixel at
-`Download/kiwoun-0.2.3.zip` and its SHA-256 matched the release artifact.
+`Download/kiwoun-0.2.5.zip` and its SHA-256 matched the release artifact.
 
 ## Reading and writing
 
 Post text defaults to 18 px with 1.5 line spacing. Images fit the column; wide
-code and tables scroll within their own region. The 0.2.4 candidate also adds
-focusable, labelled scroll regions for wide KaTeX formulas.
+code and tables scroll within their own region. Wide KaTeX displays, when supplied
+by the site, receive focusable, labelled scroll regions too.
 
 - The club toolbar provides a native favourites link, club title, compose pencil
   and **⋮** menu.
@@ -45,10 +45,12 @@ focusable, labelled scroll regions for wide KaTeX formulas.
   Send, Preview and installed OPUc controls keep their native behavior.
 - Navigation, account controls, club information/search and paging are inside
   toolbar overflow. Moderator selection is revealed through an explicit local mode.
-- In the 0.2.4 candidate, **O klubu a hledání** reveals the full welcome text
+- **O klubu a hledání** reveals the full welcome text
   even when Okoun saved it as collapsed. Reading or clicking its content does
   not activate the native welcome toggle. Its original form remains reachable
   under **Původní nastavení záhlaví** for an explicit native action.
+- Native highlighted posts keep a visible outline. Ignored posts keep their
+  native clamp/reveal behavior with a fade matching the current theme.
 
 Open the toolbar's **⋮**, then **Čtení**, for reading preferences. Text sizes are
 16, 18, 20 and 22 px; appearance can be light, dark, or follow the device. These
@@ -81,18 +83,19 @@ live CSS previews last only until navigation and do not install an update.
 
 ## Current verification
 
-**26 automated checks pass**: seven dictionary checks and nineteen tests with the
+**27 automated checks pass**: seven dictionary checks and twenty tests with the
 actual extension loaded in isolated Chromium 145. They include native-form POST
 navigation to `/postArticle.do`, composer/reply draft retention, form ownership,
-saved preferences, early rendering and 320/390/412/1280 px layout checks. Candidate
-checks include unclipped welcome content, preserved native links/actions, and
-keyboard/overflow behavior for wide formulas. No live test was run for 0.2.4.
+saved preferences, early rendering and 320/390/412/1280 px layout checks. They also
+cover welcome expansion, native Prism styles, ignored/highlighted posts and
+keyboard/overflow behavior for wide formulas.
 
-The actual Pixel/Kiwi composer was inspected and its styling previewed with the
-draft node and focus retained. Shizuku screenshots then exposed the post-result
-routing bug while the owner was on the go. The final 0.2.3 posting-result fix is
-verified in the isolated browser; final-build physical verification remains
-pending. See the dated [validation log](docs/validation.md) for exact boundaries.
+Version 0.2.5 was installed in the actual Pixel/Kiwi 137 and checked at a 374 px
+portrait viewport over authenticated Wireless ADB/CDP. One owner-authorized test
+post succeeded at `/postArticle.do`; the compact layout remained intact. Welcome
+reading sent no state-change request. Native composer/reply checks and code
+readability are detailed in the [validation log](docs/validation.md). Native
+KaTeX rendering and real ignored-post state remain outside live coverage.
 
 ## Loading behavior
 
@@ -141,7 +144,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes the candidate `dist/kiwoun-0.2.4.zip`, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.2.5.zip`, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

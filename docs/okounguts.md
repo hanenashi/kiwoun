@@ -47,11 +47,11 @@ This is additional reference evidence, not a new live DOM audit.
 | Hook | Evidence / confidence |
 | --- | --- |
 | Welcome-local `form.expcol` | Corroborates the earlier live `.welcome.expcol.col` inventory. Native activation can persist state; returning the node does not activate it. |
-| Welcome `.elipsisWrapper` | Already observed live. Candidate styling removes its collapsed height/overflow while preserving native classes. |
+| Welcome `.elipsisWrapper` | Pixel audit found an empty sibling of `.content`, not its parent. 0.2.5 guards the content independently and uses local `.exp` presentation; no native state request is sent. |
 | `.main .col > .search > form`, inputs `searchedStrings`, `searchedUsers` | Already live verified; now exposed through `boardToolsParts()`. |
 | Favourite rows `div.item`, `a.name[href^='/boards/']`, `b a[href^='/boards/']`, `.date`, `.descr`, checkbox | Detailed row hooks from the reference; known form/action and h3/item grouping were previously live verified. New row details remain reference-only. |
-| Post `.hilited`, `.ignored`, `.ignored-body` | Reference-only native states; synthetic helper checks do not verify live ignored/highlight behavior. |
-| Direct post child `.title` | Reference CSS styles `.title`; direct-child assumption is deliberately conservative and awaits live confirmation. It excludes unrelated titles nested in body HTML. |
+| Post `.hilited`, `.ignored`, `.ignored-body` | Native hash highlighting verified on Pixel; ignored-state CSS and reveal handler read from native sources, with synthetic behavior checks. No real ignore preference was changed. |
+| Direct post child `.title` | Verified as a direct `div.title` on Pixel, including the authorized test post. Excludes unrelated titles nested in body HTML. |
 
 Only native forms/rows are returned; the archive's custom drawer and generated
 controls are not native selectors. No background fetching or source importing
@@ -76,7 +76,7 @@ post was required. No captured private HTML or screenshot belongs in this repo.
 | Board title | `body.board .main h2` | Heading contains native board link. |
 | Board context | `.main .ctx` | Administrators and supporting board information. |
 | Board settings | `body.board .main .settings` | Availability depends on account/board. |
-| Welcome | `body.board .welcome` | `.welcome.expcol.col` observed; contains `form.expcol.ico` and `.elipsisWrapper > .content`. |
+| Welcome | `body.board .welcome` | `.welcome.expcol.col` observed; contains `form.expcol.ico`. Pixel recheck found `.elipsisWrapper` and `.content` as siblings; do not assume wrapper ancestry. |
 | Posts | `div.item[id^='article-']` | Scope by ID prefix; generic `.item` also means board rows and other objects. |
 | Unread posts | `div.item.new[id^='article-']` | Verified on a longer board; `.o-first` is separate and does not mean unread. |
 | Avatar | `.ico.user` within a post | Contains an `.ico-wrapper`, link, and image. |

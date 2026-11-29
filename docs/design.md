@@ -10,6 +10,11 @@ outside the first release.
 The owner approved the Bokounapp reading hierarchy with small headline avatars:
 one compact club toolbar, then post headlines and full-width native content.
 
+Version 0.2.5 preserves native post highlighting and ignored-content disclosure.
+Native code, gutters and labels follow the reader palette. Club welcome text is
+expanded locally inside the existing board-tools disclosure, with original state
+controls in a separate fold; opening the reading UI never persists welcome state.
+
 ```text
 ‹  Club name                         ✎  ⋮
 ────────────────────────────────────────

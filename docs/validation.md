@@ -1,5 +1,59 @@
 # Validation log
 
+## 0.2.5 — installed Pixel/Kiwi and authorized post, 2026-11-29
+
+The owner reauthorized live testing and posting in `nepotrebny_pokus` after
+joining Wi-Fi. Reconnected the already-paired Pixel through Overture's Wireless
+ADB helper. Verified CDP identity as `com.kiwibrowser.browser`, Kiwi/Chromium 137,
+before accessing page targets. Kept the existing user tab intact and created a
+dedicated native test-board tab. Imported the ZIP through Kiwi's actual Extensions
+file picker; the stable extension ID retained one enabled Kiwoun, version 0.2.5.
+
+Live inspection found three gaps in the earlier synthetic constraints:
+
+1. The welcome's ellipsis wrapper was empty and beside `.content`. Guarding only
+   that wrapper did not guard description clicks. Native `.col` also flattened
+   paragraphs and hid images. 0.2.5 guards the actual content and uses local
+   `.exp` presentation; native forms/handlers are retained separately.
+2. Native Prism CSS gave code black text, a pale gutter and a dark language label
+   on Kiwoun's dark background. Scoped overrides now use the reader palette.
+3. Native inline Reply uses a padded `div.form`, not a form element. Resetting
+   that wrapper increased the actual editor from about 270 px to the full 351 px
+   post width, preserving the unsent test string. The final ZIP verifies this
+   without a temporary preview stylesheet.
+
+Observed installed-build results at a **374 px portrait layout viewport**:
+
+| Flow | Evidence |
+| --- | --- |
+| Welcome reading | Actual description height and scroll height both 1676 px; images no longer hidden by collapse rules. Clicking content/ellipsis generated **zero** welcome-state requests. Original control form remains in its own fold. |
+| Native post | One clearly labelled test post, `article-1074846897`, submitted once with Markdown format. Observed exactly **one** POST to `/postArticle.do`; verified the new post and retained action URL, compact toolbar, subject, headline and direct-parent actions. No refresh or retry. |
+| Wide native code | About 351 px viewport over 2278 px content, with successful local horizontal scrolling; document width stayed 374 px. |
+| Native KaTeX | The sample's dollar-delimited expression remained text; no `.katex-display` was generated. Formula-region behavior remains covered by fixtures, not claimed live verified. |
+| Native highlight | A subsequent normal GET to the board with the test-post fragment activated native `.hilited`; the theme-coloured outline remained visible. |
+| Final code contrast | Code text matched the reader text colour; code and gutter matched the dark surface; language label used muted readable text. |
+| Main composer | Settled native toggle opened the editor at about 351 px, matching the form; focus reached the original textarea. |
+| Native inline reply | Original actions stayed a direct post child; editor width matched the 351 px post, and our unsent test string stayed visible after closing the menu. Cleared only that exact test string and closed the reply using its native control. No reply submit. |
+| Runtime | Follow-up composer/reply/highlight checks observed zero page exceptions and zero additional article/message/welcome writes. |
+
+An initial immediate composer measurement happened before native expansion was
+ready and returned zero width. The follow-up waited for native initialization and
+verified the actual visible, focused editor. An extremely early compose tap before
+Okoun's native handlers initialize remains outside the supported interaction proof.
+No account ignore/moderation preference was changed to manufacture post states.
+Ignored-post behavior is checked against native CSS/handler source and synthetic
+reveal fixtures; highlighted state is live verified.
+
+`npm test`: **27 pass** (seven Node dictionary checks, twenty isolated Chromium
+145 checks). Fixtures now reproduce sibling welcome markup, hidden native submit
+controls, collapsed children, Prism defaults, and the native reply wrapper.
+`npm run package` and `git diff --check` pass. Pixel screenshots and CDP reports
+stay in `/tmp`; no private text, profile data or screenshots enter Git.
+
+The final ZIP was reimported and checked from a fresh normal board GET. The
+dedicated test tab remains at the test post; the earlier user tab is preserved.
+Phone auto-rotation is restored and test debugging forwards are removed after QA.
+
 ## 0.2.4 candidate — local welcome and wide math, 2026-11-29
 
 At the owner's request, live testing is deferred. No gateway or phone connection,
@@ -242,14 +296,16 @@ nodes. Native share controls remain available.
 
 ## Remaining coverage
 
-- Installing/updating the ZIP in Kiwi and persisting settings across Kiwi restarts
-  still require an on-device install check. Chromium's actual extension loading
-  and storage persistence are covered by automated tests.
+- ZIP installation/update is verified in actual Kiwi through 0.2.5. Persistence
+  across a full Kiwi restart still needs a physical check; automated Chromium
+  tests cover storage and reload persistence.
 - Android software-keyboard/composer behavior, address-bar resizing, accessibility
   text scaling and every alternate native screen are not yet comprehensively
   tested.
 - Anonymous direct HTTP inspection returned 403. Login hooks are based on the
   gateway's known native form selectors; anonymous live browser layout is not
   claimed verified.
-- Posting, deleting, logging out and other real account actions were not executed.
-  Tests verify structure, reachability and form ownership rather than a live write.
+- One owner-authorized native post is verified above. Deleting, logging out,
+  changing ignore/moderation preferences and other account mutations were not
+  executed. Fixtures cover structure, reachability and form ownership for those
+  controls, not server-side outcomes.

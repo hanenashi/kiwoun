@@ -135,9 +135,25 @@ div.item[id^="article-"] > .content { display: flow-root; clear: both !important
 .kiwoun-welcome .elipsisWrapper::after { display: none !important; }
 .kiwoun-welcome > .kiwoun-fold-welcome-native { clear: both; }
 .kiwoun-fold-welcome-native > form.expcol { position: static !important; float: none !important; width: auto !important; height: auto !important; margin: 0 !important; background: transparent !important; }
+.kiwoun-fold-welcome-native > form.expcol input { visibility: visible !important; }
+#kiwoun-board-tools h3 { color: var(--kiwoun-text) !important; font: 600 1rem/1.4 system-ui, sans-serif !important; }
+/* Keep native state meaning visible without changing its expand/reveal logic. */
+div.item[id^="article-"].hilited { outline: 2px solid var(--kiwoun-link); outline-offset: -2px; }
+div.item[id^="article-"] { scroll-margin-top: 60px; }
+div.item[id^="article-"].ignored .ignored-body::after { background: linear-gradient(transparent, var(--kiwoun-bg)) !important; }
+div.item[id^="article-"] :is(.ignored-expand, .held-expand) { padding-left: 0 !important; }
+div.item[id^="article-"] .ignored-label { color: var(--kiwoun-muted) !important; border-color: var(--kiwoun-border) !important; }
 .kiwoun-math-scroll-region { max-width: 100%; min-width: 0; overflow-x: auto; margin: .5rem 0; }
 .kiwoun-math-scroll-region > .katex-display { width: max-content; min-width: 100%; max-width: none; margin: 0; overflow: visible; }
 .kiwoun-table-scroll:focus-visible, .kiwoun-math-scroll-region:focus-visible { outline: 2px solid var(--kiwoun-link); outline-offset: 2px; }
+/* Native Prism styles otherwise leave code and labels black in dark mode. */
+html[data-kiwoun] .content pre.markdown-code { background: var(--kiwoun-surface) !important; text-shadow: none !important; }
+html[data-kiwoun] .content pre.markdown-code code,
+html[data-kiwoun] .content pre.markdown-code .token { color: var(--kiwoun-text) !important; background: transparent !important; text-shadow: none !important; }
+html[data-kiwoun] .content pre.markdown-code::before { color: var(--kiwoun-muted) !important; background: var(--kiwoun-surface) !important; border-color: var(--kiwoun-border) !important; }
+html[data-kiwoun] .content pre.markdown-code::after { color: var(--kiwoun-muted) !important; }
+html[data-kiwoun] .content pre.markdown-code .token:is(comment, prolog, doctype, cdata) { color: var(--kiwoun-muted) !important; font-style: italic; }
+html[data-kiwoun] .content pre.markdown-code .token:is(keyword, boolean, number) { color: var(--kiwoun-link) !important; font-weight: 600; }
 .content blockquote { max-width: 100% !important; margin: .5rem 0 !important; padding: .25rem .65rem !important; border-left: 3px solid var(--kiwoun-border) !important; color: var(--kiwoun-muted) !important; }
 .nobr { white-space: normal !important; }
 /* Native forms are styled, never replaced or automatically submitted. */
@@ -160,7 +176,7 @@ button, input[type="submit"], .yui-button button { min-height: 2.45rem !importan
   font: inherit !important;
 }
 :is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content > .ico.user { display: none !important; }
-:is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content :is(form, fieldset, fieldset > div) {
+:is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content :is(form, .form, fieldset, fieldset > div) {
   position: static !important;
   float: none !important;
   width: 100% !important;
