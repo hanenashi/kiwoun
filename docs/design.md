@@ -20,6 +20,13 @@ Search fields have visible labels and retain their native form/values. The penci
 opens the original main composer even before native toggle handlers are ready,
 using only its existing local disclosure state; subsequent native toggles work.
 
+Version 0.2.7 puts **Čtení** first in toolbar overflow, followed by club search,
+club information and available paging. Native site navigation and signed-in
+account information are collapsed under **Navigace Okounu** and **Účet**, with
+their original links/forms retained. Signed-out login controls remain visible
+inside overflow. The closed-section menu should fit a short portrait screen
+without scrolling; expanded sections may scroll within the menu panel.
+
 ```text
 ‹  Club name                         ✎  ⋮
 ────────────────────────────────────────

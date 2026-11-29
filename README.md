@@ -4,19 +4,21 @@ A small browser extension for reading **classic www.okoun.cz in Kiwi**, in
 portrait orientation. One readable column, quieter page controls, and bundled
 styles that do not wait for GitHub downloads or image loading.
 
-Current prerelease: **[0.2.6](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.6)**.
+Current prerelease: **[0.2.7](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.7)**.
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
 
-Version 0.2.6 adds early composer opening and a separate labelled club-search
-disclosure. It retains local welcome expansion, readable native code in dark mode,
+Version 0.2.7 makes the overflow menu compact: reading settings and club tools
+come first, with native site navigation and account controls in disclosures.
+It retains early composer opening, labelled club search, local welcome expansion,
+readable native code in dark mode,
 full-width replies and visible post highlighting, with the Okounguts inventory
 and wide-formula handling from the
 [Okoun Night review](docs/okounnight-review.md). The 0.2.4 candidate was not published.
 
 ## Install on Kiwi
 
-1. Download **[kiwoun-0.2.6.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.6/kiwoun-0.2.6.zip)**.
+1. Download **[kiwoun-0.2.7.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.7/kiwoun-0.2.7.zip)**.
    This repository is private, so GitHub downloads require access to it.
 2. In Kiwi open **Extensions** (`chrome://extensions`) and enable **Developer mode**.
 3. Choose **+ (from .zip/.crx/.user.js)** and select the ZIP. That label was
@@ -28,7 +30,7 @@ and wide-formula handling from the
    Keep Kiwi's **Desktop site** off.
 
 The latest ZIP was also copied to the owner's Pixel at
-`Download/kiwoun-0.2.6.zip` and its SHA-256 matched the release artifact.
+`Download/kiwoun-0.2.7.zip` and its SHA-256 matched the release artifact.
 
 ## Reading and writing
 
@@ -49,6 +51,9 @@ by the site, receive focusable, labelled scroll regions too.
   no hash jump or automatic submission is needed.
 - Navigation, account controls, club information/search and paging are inside
   toolbar overflow. Moderator selection is revealed through an explicit local mode.
+- **Čtení** is first in that menu. **Navigace Okounu** contains the native site
+  links and global club search; **Účet** holds signed-in account controls. Native
+  login fields remain visible in overflow when signed out.
 - **Hledat v klubu** opens native club search, focuses the text field and labels
   text/optional-author inputs. Query values survive closing the menu. Global
   club-directory search remains in the native navigation.
@@ -90,7 +95,7 @@ live CSS previews last only until navigation and do not install an update.
 
 ## Current verification
 
-**29 automated checks pass**: seven dictionary checks and twenty-two tests with the
+**31 automated checks pass**: seven dictionary checks and twenty-four tests with the
 actual extension loaded in isolated Chromium 145. They include native-form POST
 navigation to `/postArticle.do`, composer/reply draft retention, form ownership,
 saved preferences, early rendering and 320/390/412/1280 px layout checks. They also
@@ -101,6 +106,12 @@ The delayed-handler regression starts a draft before native toggle binding,
 attaches that handler later, then checks close/reopen, the same form node, retained
 text and zero submissions. Search tests cover labels, focus, native form ownership,
 query retention and narrow widths.
+
+Version 0.2.7 was installed in the actual Pixel/Kiwi 137. Its closed-section menu
+fit without scrolling at 269 px high in a 374 px portrait viewport. Native global
+search/account nodes were retained, disclosure reopening preserved query text,
+and reading settings opened with focus. No account writes occurred. Synthetic
+checks also cover anonymous login visibility and the menu at 320 × 640 px.
 
 Version 0.2.6 was installed in Pixel/Kiwi 137 at a 374 px portrait viewport.
 Its native search GET found the existing test post; the original composer and
@@ -160,7 +171,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.2.6.zip`, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.2.7.zip`, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

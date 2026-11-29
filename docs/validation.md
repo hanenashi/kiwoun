@@ -1,5 +1,42 @@
 # Validation log
 
+## 0.2.7 — compact overflow, 2026-11-29
+
+`npm test`: **31 pass** (seven Node checks, twenty-four isolated Chromium 145
+checks). The new compact-menu check uses a 320 × 640 px viewport, verifies that
+closed sections fit without scrolling, then opens native navigation/account
+controls, retains a typed directory query and the original form nodes, and opens
+reading settings without submitting a form. An anonymous fixture verifies that
+login fields remain visible inside overflow with their native form owner. No
+live account was logged out or changed to manufacture that state.
+
+Reconnected Pixel after Wireless ADB changed ports; verified the expected Android
+device and `com.kiwibrowser.browser` before reading targets. Installed the ZIP
+through Kiwi's actual file picker and retained one enabled Kiwoun 0.2.7 under its
+stable ID. Used a fresh dedicated test-board tab, preserving earlier tabs/drafts.
+
+Installed-build results at a 374 px portrait viewport:
+
+- Default overflow panel client height and scroll height were both **269 px**.
+  Global directory search and signed-in account details were collapsed; reading
+  settings and club search were immediately reachable. Document width was 374 px.
+- Native directory search retained its original node/form and temporary query
+  across disclosure close/reopen. Cleared only that exact test string afterward.
+- Account/logout nodes retained identity. Opened disclosures only; no logout,
+  login, native form submission or account preference change was performed.
+- Reading settings opened with focus on its original dialog title. Closed it
+  without changing the owner's stored appearance/size preferences.
+- Observed zero page exceptions and zero article/message/welcome/favourite/
+  moderation/login/logout POSTs. No additional test post was needed.
+
+Browser plugin unavailable; used the existing Playwright setup for fixtures and
+verified Kiwi CDP for installed-build checks. Visually inspected both screenshots
+outside Git. `npm run package` and `git diff --check` pass. Anonymous behavior is
+fixture-only; existing native KaTeX/ignored-state coverage limits remain.
+
+After QA, temporary picker XML and debugging forwards are removed, auto-rotation
+is restored, and the dedicated tab shows the compact menu. Earlier tabs are kept.
+
 ## 0.2.6 — early composer and native club search, 2026-11-29
 
 `npm test`: **29 pass** (seven Node checks, twenty-two isolated Chromium 145

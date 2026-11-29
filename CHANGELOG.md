@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.7 — 2026-11-29
+
+- Compact toolbar overflow with reading settings first, then club tools, native
+  navigation/account disclosures and explicit moderation controls.
+- Preserve original site search, links, account and logout nodes/handlers. Native
+  login fields stay visible in overflow for signed-out pages.
+- Remove redundant native search-button wrapper borders inside navigation.
+- 31 automated checks pass, including compact-menu and anonymous form coverage.
+  Installed Kiwi checks verify a 269 px menu without scrolling, preserved query
+  text and native controls, and focused reading settings with no account writes.
+
 ## 0.2.6 — 2026-11-29
 
 - Open the existing main composer when tapped before native toggle handlers bind,

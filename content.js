@@ -237,8 +237,13 @@
     toolbar.append(overflow);
     (document.getElementById('body') || document.body).prepend(toolbar);
     document.documentElement.dataset.kiwounBoard = 'true';
-    // Original header, search, account and logout controls remain real native nodes.
-    panel.append(nativeHeader);
+    // Put the reading control first; original native forms stay together in
+    // compact disclosures below the board tools, with their handlers intact.
+    const reader = document.getElementById('kiwoun-root');
+    if (reader) panel.append(reader);
+    fold(nativeHeader.querySelector(globalThis.Okounguts.selectors.menu), 'Navigace Okounu', 'navigation');
+    const user = nativeHeader.querySelector(globalThis.Okounguts.selectors.user);
+    if (user && !user.querySelector(globalThis.Okounguts.selectors.loginPassword)) fold(user, 'Účet', 'account');
     const tools = element('details', { id: 'kiwoun-board-tools', className: 'kiwoun-fold' });
     tools.dataset.kiwounFold = 'board';
     tools.append(element('summary', {}, 'O klubu'));
@@ -262,7 +267,7 @@
       // This changes local presentation only; checked state and server data are untouched.
       overflow.open = false;
     });
-    panel.append(moderate);
+    panel.append(nativeHeader, moderate);
     overflow.addEventListener('toggle', () => { if (overflow.open) closeMenus(overflow); });
   }
 
