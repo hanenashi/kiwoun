@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Reviewed the owner-provided Okoun Night 0.5.0 archive and recorded useful
+  presentation ideas, native hooks and verification limits.
+- Expanded the read-only Okounguts API to 0.2.0 with local board tools,
+  favourites row parts and highlighted/ignored/title post hooks.
+- Added synthetic real-DOM coverage for scoped selectors, unchanged markup and
+  field privacy. No visual or installed-extension changes in this review.
+
 ## 0.2.3 — 2026-11-29
 
 - Recognize native board content after posting at `/postArticle.do` and other

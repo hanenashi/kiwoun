@@ -8,6 +8,10 @@ Current prerelease: **[0.2.3](https://github.com/hanenashi/kiwoun/releases/tag/v
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
 
+Unreleased source includes Okounguts 0.2.0 inventory additions from the
+[Okoun Night review](docs/okounnight-review.md). The published ZIP remains 0.2.3;
+this review adds no visual changes or background requests.
+
 ## Install on Kiwi
 
 1. Download **[kiwoun-0.2.3.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.3/kiwoun-0.2.3.zip)**.
@@ -71,7 +75,7 @@ live CSS previews last only until navigation and do not install an update.
 
 ## Current verification
 
-**23 automated checks pass**: seven dictionary checks and sixteen tests with the
+**24 automated checks pass**: seven dictionary checks and seventeen tests with the
 actual extension loaded in isolated Chromium 145. They include native-form POST
 navigation to `/postArticle.do`, composer/reply draft retention, form ownership,
 saved preferences, early rendering and 320/390/412/1280 px layout checks.
@@ -108,6 +112,7 @@ settings automatically. Reading preferences stay in this browser.
 | [Okounguts notes](docs/okounguts.md) | Verified selectors, routes and native behavior |
 | [Reading design](docs/design.md) | Approved layout and native-behavior constraints |
 | [Operations](docs/operations.md) | Gateway, physical-phone and on-the-go QA |
+| [Okoun Night review](docs/okounnight-review.md) | Reference tweaks, native hooks and adoption decisions |
 | [Validation log](docs/validation.md) | Dated evidence and unverified flows |
 | `tests/` | Authored fixtures and isolated browser checks |
 

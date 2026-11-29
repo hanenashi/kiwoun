@@ -17,6 +17,10 @@
     boardSettings: "body.board .main .settings",
     welcome: "body.board .welcome",
     welcomeContent: "body.board .welcome .content",
+    welcomeToggleForm: "form.expcol",
+    boardSearch: ".main .col > .search > form",
+    boardSearchWords: "input[name='searchedStrings']",
+    boardSearchAuthors: "input[name='searchedUsers']",
     listing: ".listing",
     posts: "div.item[id^='article-']",
     unreadPosts: "div.item.new[id^='article-']",
@@ -25,6 +29,8 @@
     postAuthor: ".meta span.user",
     postDate: ".meta a.date.link",
     postBody: ".content",
+    postTitle: ":scope > .title",
+    postIgnoredBody: ".ignored-body",
     postActions: ".actions",
     postReply: ".actions a.reply",
     postParent: ".actions a.prev",
@@ -32,6 +38,12 @@
     pagerLinks: ".pager a[href]",
     boardLinks: "a[href^='/boards/']",
     favoritesForm: "body.myboards form[action='/markFavouriteBoards.do']",
+    favoriteRows: "div.item",
+    favoriteBoard: "a.name[href^='/boards/']",
+    favoriteUnread: "b a[href^='/boards/']",
+    favoriteDate: ".date",
+    favoriteDescription: ".descr",
+    favoriteSelection: "input[type='checkbox']",
     composer: "#article-form-main",
     composerBody: "textarea[name='body']",
     composerTitle: "input[name='title']",
@@ -89,11 +101,15 @@
       element: post,
       id: /^article-(\d+)$/.exec(post.id)?.[1] || null,
       unread: post.classList.contains("new"),
+      highlighted: post.classList.contains("hilited"),
+      ignored: post.classList.contains("ignored"),
       avatar: one(selectors.postAvatar, post),
       meta: one(selectors.postMeta, post),
       author: one(selectors.postAuthor, post),
       date: one(selectors.postDate, post),
       body: one(selectors.postBody, post),
+      title: one(selectors.postTitle, post),
+      ignoredBody: one(selectors.postIgnoredBody, post),
       actions: one(selectors.postActions, post),
       reply: one(selectors.postReply, post),
       parent: one(selectors.postParent, post),
@@ -144,6 +160,40 @@
     };
   }
 
+  function boardToolsParts(scope = document) {
+    const welcome = one(selectors.welcome, scope);
+    const search = one(selectors.boardSearch, scope);
+    return {
+      welcome,
+      welcomeToggleForm: welcome ? one(selectors.welcomeToggleForm, welcome) : null,
+      search,
+      words: search ? one(selectors.boardSearchWords, search) : null,
+      authors: search ? one(selectors.boardSearchAuthors, search) : null,
+    };
+  }
+
+  function favoriteParts(row) {
+    if (!row?.matches(selectors.favoriteRows)) return null;
+    const board = one(selectors.favoriteBoard, row);
+    if (!board) return null;
+    return {
+      element: row, board,
+      unread: one(selectors.favoriteUnread, row),
+      date: one(selectors.favoriteDate, row),
+      description: one(selectors.favoriteDescription, row),
+      selection: one(selectors.favoriteSelection, row),
+    };
+  }
+
+  function favoritesParts(scope = document) {
+    const form = scope?.matches?.(selectors.favoritesForm) ? scope : one(selectors.favoritesForm, scope);
+    return {
+      form,
+      groups: form ? all("h3", form) : [],
+      rows: form ? all(selectors.favoriteRows, form).map(favoriteParts).filter(Boolean) : [],
+    };
+  }
+
   function pageParts(scope = document) {
     return {
       header: one(selectors.header, scope),
@@ -174,7 +224,7 @@
     const parts = pageParts(scope);
     // Deliberately return only structure, never page text, form values or URLs.
     return {
-      version: "0.1.0",
+      version: "0.2.0",
       route: route().type,
       readyState: document.readyState,
       present: Object.fromEntries([
@@ -194,7 +244,8 @@
   }
 
   globalThis.Okounguts = Object.freeze({
-    version: "0.1.0", selectors, route, pageParts, allPosts, unreadPosts,
+    version: "0.2.0", selectors, route, pageParts, allPosts, unreadPosts,
     postParts, composerParts, loginParts, messagesParts, searchParts, inspect,
+    boardToolsParts, favoritesParts, favoriteParts,
   });
 })();

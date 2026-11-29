@@ -14,7 +14,14 @@ isolated world. The frozen `globalThis.Okounguts` object exposes:
 - `pageParts(scope?)`: DOM nodes for major regions and lists of posts/pagers.
 - `allPosts(scope?)`, `unreadPosts(scope?)`.
 - `postParts(post)`: element, numeric ID string, unread state, avatar, meta,
-  author, date, body, actions, reply, and parent link.
+  author, date, body, title, actions, reply, parent link, highlighted/ignored
+  flags, and ignored-body node.
+- `boardToolsParts(scope?)`: welcome, native welcome toggle form, local search
+  form and words/authors fields; no values or account mutations.
+- `favoritesParts(scope?)`: native favourites form, `h3` groups and qualifying
+  row parts. Accepts the form itself as its scope as well as a document.
+- `favoriteParts(row)`: original row, board/unread links, date, description and
+  checkbox nodes, or null for an unrelated item. Does not parse text/counts.
 - `composerParts(scope?)`: native form, body, title, format, submit, preview,
   and structural `ready` flag. Does not read field values.
 - `loginParts(scope?)`: login form and field references only; never field values.
@@ -28,6 +35,26 @@ collect form values, fetch content, or change account state. Element-returning
 helpers stay within the content script; do not serialize nodes or private text
 into reports. The global belongs to the extension's isolated world, so the
 normal page console cannot necessarily see it without selecting that world.
+
+The helper API is version 0.2.0, independently of the extension release version.
+
+## Okoun Night inventory additions
+
+The owner-provided Okoun Night 0.5.0 archive was statically reviewed on
+2026-11-29. See [review and adoption decisions](okounnight-review.md).
+This is additional reference evidence, not a new live DOM audit.
+
+| Hook | Evidence / confidence |
+| --- | --- |
+| Welcome-local `form.expcol` | Corroborates the earlier live `.welcome.expcol.col` inventory. Native activation can persist state; returning the node does not activate it. |
+| `.main .col > .search > form`, inputs `searchedStrings`, `searchedUsers` | Already live verified; now exposed through `boardToolsParts()`. |
+| Favourite rows `div.item`, `a.name[href^='/boards/']`, `b a[href^='/boards/']`, `.date`, `.descr`, checkbox | Detailed row hooks from the reference; known form/action and h3/item grouping were previously live verified. New row details remain reference-only. |
+| Post `.hilited`, `.ignored`, `.ignored-body` | Reference-only native states; synthetic helper checks do not verify live ignored/highlight behavior. |
+| Direct post child `.title` | Reference CSS styles `.title`; direct-child assumption is deliberately conservative and awaits live confirmation. It excludes unrelated titles nested in body HTML. |
+
+Only native forms/rows are returned; the archive's custom drawer and generated
+controls are not native selectors. No background fetching or source importing
+is part of Okounguts.
 
 ## Verified surfaces, 2026-11-29
 

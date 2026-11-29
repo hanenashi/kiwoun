@@ -340,6 +340,57 @@ class ExtensionTests(unittest.TestCase):
         self.assertNotIn("Fixture writer", inspection)
         self.assertNotIn("Test board", inspection)
 
+    def test_dictionary_maps_native_tools_and_favorites_without_mutating_them(self):
+        self.page.add_script_tag(path=str(ROOT / "okounguts.js"))
+        result = self.page.evaluate("""() => {
+            const guts = window.Okounguts;
+            const doc = new DOMParser().parseFromString(`
+              <body class="board myboards">
+              <div class="head"><form class="search"><input name="keyword"></form></div>
+              <div class="main"><div class="col"><div class="search"><form id="local">
+                <input name="searchedStrings"><input name="searchedUsers"></form></div></div></div>
+              <div class="welcome expcol col"><form class="expcol"><button>Toggle</button></form></div>
+              <div class="item" id="article-42"><h3 class="title">Subject</h3>
+                <div class="content"><span class="title">Unrelated nested title</span></div>
+                <div class="ignored-body"></div><div class="actions"><a class="reply">Reply</a></div></div>
+              <div class="item"><a class="name" href="/boards/outside">Outside</a></div>
+              <form action="/markFavouriteBoards.do"><h3>Group</h3>
+                <div class="item"><a class="name" href="/boards/fixture">Club</a>
+                  <b><a href="/boards/fixture?unread">3</a></b><span class="date">Date</span>
+                  <p class="descr">Description</p><input type="checkbox" name="boardId"></div>
+                <div class="item">Not a club row</div></form></body>`, 'text/html');
+            doc.querySelector('#article-42').classList.add('hilited', 'ignored');
+            for (const input of doc.querySelectorAll('input')) {
+                Object.defineProperty(input, 'value', {get() {throw Error('Must not read values');}});
+            }
+            const before = doc.documentElement.outerHTML;
+            const tools = guts.boardToolsParts(doc);
+            const favs = guts.favoritesParts(doc);
+            const row = favs.rows[0];
+            const post = guts.postParts(doc.querySelector('#article-42'));
+            return {
+                localSearch: tools.search.id === 'local' && !!tools.words && !!tools.authors,
+                nativeWelcomeForm: tools.welcomeToggleForm === doc.querySelector('.welcome form'),
+                rowCount: favs.rows.length, groupCount: favs.groups.length,
+                distinctUnread: row.board !== row.unread && row.unread.parentElement.tagName === 'B',
+                rowFields: !!row.date && !!row.description && !!row.selection,
+                formScope: guts.favoritesParts(favs.form).rows.length,
+                invalidRow: guts.favoriteParts(doc.querySelector('#article-42')),
+                state: [post.unread, post.highlighted, post.ignored],
+                directTitle: post.title === doc.querySelector('#article-42 > .title'),
+                ignoredBody: !!post.ignoredBody,
+                unchanged: before === doc.documentElement.outerHTML,
+                empty: guts.favoritesParts(new DOMParser().parseFromString('', 'text/html')).rows.length
+            };
+        }""")
+        self.assertEqual(result, {
+            "localSearch": True, "nativeWelcomeForm": True,
+            "rowCount": 1, "groupCount": 1, "distinctUnread": True,
+            "rowFields": True, "formScope": 1, "invalidRow": None,
+            "state": [False, True, True], "directTitle": True,
+            "ignoredBody": True, "unchanged": True, "empty": 0,
+        })
+
     def test_early_styling_does_not_wait_for_slow_resources(self):
         page = self.context.new_page()
         try:

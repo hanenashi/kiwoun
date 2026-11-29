@@ -1,5 +1,21 @@
 # Validation log
 
+## Unreleased — Okoun Night inventory, 2026-11-29
+
+Statically reviewed the owner-provided Okoun Night 0.5.0 ZIP from Pixel Downloads.
+It was not installed or executed. [Review notes](okounnight-review.md) retain
+provenance and separate prior live observations from reference-only hooks.
+
+`npm test`: **24 pass** (seven Node checks and seventeen isolated Chromium
+checks). The added real-DOM regression covers local versus global search,
+welcome form identity, favourites form scoping, distinct board/unread links,
+highlighted/ignored states, direct subject selection, missing regions, and
+unchanged markup. Field getters throw if helper code tries to read their values.
+`npm run package` and `git diff --check` pass.
+
+No fresh live markup verification or physical-phone UI test is claimed. No phone
+extension, GitHub release artifact, live account state, or visual styling changed.
+
 ## 0.2.3 — native posting result, 2026-11-29
 
 Shizuku screenshots of the owner’s current Kiwi page confirmed that native
