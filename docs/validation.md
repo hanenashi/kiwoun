@@ -1,5 +1,34 @@
 # Validation log
 
+## 0.2.2 — actual open composer, 2026-11-29
+
+Inspected the owner’s current Kiwi test-board tab directly. The main composer
+was open and focused; it retained a native orange surface, 50 px avatar and
+67 px form gutter. Its editor was only about 268 px wide inside a 374 px
+viewport. The previous synthetic composer did not represent these constraints.
+
+The CSS fix was previewed in that same live tab without reloading, changing
+field values, submitting anything or replacing native controls. Measurements:
+
+- viewport/document: 374/374 px; form/editor: approximately 351/351 px;
+- composer background: transparent; duplicate composer avatar hidden;
+- title and textarea share the full reading-column alignment;
+- Send, Preview and the installed OPUc control fit within the viewport;
+- focus and the draft textarea node were retained;
+- SVG toolbar and post icons replace inconsistent font glyphs;
+- native Markdown paragraph padding and outer margins were reset.
+
+The before/after live screenshots were visually inspected for field alignment,
+surface, gutters, native controls, icon consistency and post spacing. Temporary
+preview styling remains in the current tab; reload requires the packaged update.
+The existing draft was not read or modified.
+
+`npm test`: **21 checks** cover the original flows plus a native-like orange
+composer/avatar/gutter/YUI-wrapper fixture and Markdown padding. Composer
+geometry is checked at 320/390/412 px with drafts preserved and zero submissions.
+The main/reply handler, form ownership and preferences tests remain in place.
+The ZIP is packaged as 0.2.2, keeping the stable 0.2.1 manifest identity.
+
 ## 0.2.1 — post-first reading layout
 
 The accepted reference is the Bokounapp hierarchy recorded in [design.md](design.md):

@@ -54,12 +54,14 @@ h4 { font-size: 1rem !important; }
 .main { margin-top: 0 !important; padding: .4rem .65rem !important; }
 .main .main { padding: 0 !important; }
 .main .col, .main .listing, .main .list, .main .list-and-pagers-wrapper, .listing > form { margin-block: 0 !important; padding-block: 0 !important; }
+.listing .articles { border: 0 !important; }
 .main .main > br[class^="clr-"], form[name="markArticlesForm"] > br[class^="clr-"] { display: none !important; }
 #adwrapper-lb, #adwrapper-bs, #adwrapper-sb { display: none !important; }
 /* The only permanent board chrome is one compact club toolbar. */
 #kiwoun-toolbar { display: flex; align-items: center; gap: 4px; position: sticky; top: 0; z-index: 10000; width: 100%; min-width: 0; min-height: 48px; height: 48px; padding: 2px 6px; border-bottom: 1px solid var(--kiwoun-border); background: var(--kiwoun-surface); color: var(--kiwoun-text); }
 #kiwoun-back, #kiwoun-compose, #kiwoun-overflow > summary { display: flex !important; align-items: center; justify-content: center; flex: 0 0 40px; width: 40px !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important; color: var(--kiwoun-link) !important; border: 0 !important; border-radius: 5px; background: transparent !important; text-decoration: none !important; font: 24px/1 system-ui, sans-serif !important; cursor: pointer; }
 #kiwoun-back { font-size: 32px !important; }
+.kiwoun-icon { display: block; width: 20px; height: 20px; flex: 0 0 20px; pointer-events: none; }
 #kiwoun-compose[hidden] { display: none !important; }
 #kiwoun-toolbar .kiwoun-club-title { position: static !important; float: none !important; display: block !important; flex: 1 1 auto; min-width: 0; width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; font: 600 16px/1.3 system-ui, sans-serif !important; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; }
 #kiwoun-toolbar .kiwoun-club-title a { color: var(--kiwoun-text) !important; background: none !important; text-decoration: none !important; white-space: nowrap !important; }
@@ -103,6 +105,9 @@ div.item[id^="article-"] > .kiwoun-post-description { margin: 8px 0 !important; 
 div.item[id^="article-"] > .title { position: static !important; clear: both !important; width: 100% !important; max-width: 100% !important; margin: 0 0 4px !important; padding: 0 !important; font: 600 1rem/1.4 system-ui, sans-serif !important; color: var(--kiwoun-text) !important; overflow-wrap: anywhere; }
 div.item[id^="article-"] > .content { display: flow-root; clear: both !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; font-family: inherit !important; font-size: 1rem !important; line-height: 1.5 !important; color: var(--kiwoun-text) !important; overflow-wrap: anywhere !important; word-break: normal !important; }
 .item .content p { margin: .5em 0 !important; }
+.item > .content > .markdown > p { padding: 0 !important; }
+.item > .content > .markdown > :first-child { margin-top: 0 !important; }
+.item > .content > .markdown > :last-child { margin-bottom: 0 !important; }
 .item .content font { font-size: inherit !important; }
 .item .content > :first-child { margin-top: 0 !important; }
 .item .content > :last-child { margin-bottom: 0 !important; }
@@ -126,6 +131,40 @@ input[type="checkbox"], input[type="radio"] { width: 1.15rem; height: 1.15rem; v
 button, input[type="submit"], .yui-button button { min-height: 2.45rem !important; padding: .35rem .6rem !important; color: var(--kiwoun-link) !important; background: var(--kiwoun-surface) !important; border: 1px solid var(--kiwoun-border) !important; border-radius: .3rem !important; cursor: pointer; line-height: 1.3 !important; }
 .yui-button { max-width: 100%; background: none !important; border: 0 !important; }
 .post.content, .createForm, .boardForm, fieldset { max-width: 100% !important; min-width: 0 !important; width: auto !important; }
+/* Native main/reply composers carry their own orange surface and avatar gutter. */
+:is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content {
+  width: 100% !important;
+  margin: 0 0 10px !important;
+  padding: 10px 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--kiwoun-border) !important;
+  background: transparent !important;
+  color: var(--kiwoun-text) !important;
+  font: inherit !important;
+}
+:is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content > .ico.user { display: none !important; }
+:is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content :is(form, fieldset, fieldset > div) {
+  position: static !important;
+  float: none !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+:is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content fieldset > div { display: grid; gap: 8px; }
+:is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content fieldset br { display: none; }
+:is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content :is(input.title, textarea) { width: 100% !important; margin: 0 !important; }
+:is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content textarea { height: min(10rem, 40dvh) !important; min-height: 8rem; resize: vertical; }
+:is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content textarea:focus-visible { outline-width: 1px !important; outline-offset: 1px; }
+:is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; margin: 8px 0 0 !important; padding: 0 !important; }
+:is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content .tools > div { flex: 1 1 100%; margin: 0 !important; padding: 0 !important; }
+:is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content .yui-button,
+:is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content .yui-button > span { float: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+:is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content button { min-height: 40px !important; font-size: 16px !important; font-weight: 500 !important; }
+:is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content button.submit:not([name="previewFlag"]) { background: var(--kiwoun-accent) !important; color: var(--kiwoun-bg) !important; }
 /* Compact native header is retained inside overflow, and directly on non-board pages. */
 .head { position: relative !important; display: flex !important; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; width: auto !important; min-width: 0 !important; height: auto !important; margin: 0 !important; padding: .4rem !important; background: var(--kiwoun-surface) !important; color: var(--kiwoun-text) !important; border: 0 !important; font-size: .85rem !important; }
 .head > .nav { display: contents !important; }

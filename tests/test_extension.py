@@ -237,6 +237,34 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(editor.count(), 0)
         self.assertEqual(self.page.evaluate("window.fixtureReplyClicks"), 2)
 
+    def test_native_composer_has_no_avatar_gutter_and_wraps_tools(self):
+        self.page.locator("#kiwoun-compose").click()
+        editor = self.page.locator("#article-form-main textarea")
+        editor.fill("A draft preserved while resizing the native composer")
+        for width in (320, 390, 412):
+            with self.subTest(width=width):
+                self.page.set_viewport_size({"width": width, "height": 844})
+                form = self.page.locator("#article-form-main").bounding_box()
+                field = editor.bounding_box()
+                self.assertAlmostEqual(field["x"], form["x"], delta=1)
+                self.assertGreaterEqual(field["width"], form["width"] - 1)
+                self.assertTrue(self.page.locator(".kiwoun-native-composer .post.content > .ico.user").is_hidden())
+                self.assertNotEqual(self.page.locator(".kiwoun-native-composer .post.content").evaluate(
+                    "node => getComputedStyle(node).backgroundColor"), "rgb(255, 193, 128)")
+                self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"), width + 1)
+                for button in self.page.locator("#article-form-main button").all():
+                    rect = button.bounding_box()
+                    self.assertGreaterEqual(rect["x"], 0)
+                    self.assertLessEqual(rect["x"] + rect["width"], width + 1)
+        self.assertEqual(editor.input_value(), "A draft preserved while resizing the native composer")
+        self.assertEqual(self.page.evaluate("window.fixtureSubmits"), 0)
+
+    def test_native_markdown_edges_do_not_add_blank_space(self):
+        content = self.page.locator("#article-101 > .content").bounding_box()
+        paragraph = self.page.locator("#article-101 .markdown > p").bounding_box()
+        self.assertAlmostEqual(content["y"], paragraph["y"], delta=1)
+        self.assertAlmostEqual(content["height"], paragraph["height"], delta=1)
+
     def test_long_title_author_and_missing_avatar_at_narrow_width(self):
         self.page.set_viewport_size({"width": 320, "height": 844})
         self.page.locator("#kiwoun-club-title").evaluate("node => node.textContent = 'A very long synthetic club title '.repeat(6)")

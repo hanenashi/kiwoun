@@ -18,6 +18,13 @@
     .pager-top { position: absolute; right: 0; top: 0; }
     textarea { width: 600px; }
     .expbutton .post { display: none; }
+    .markdown p { padding-top: .6em; }
+    .post.content { background: #ffc180; border: 1px solid #b85f00; padding: 7px; }
+    .post.content > .ico.user { float: left; width: 50px; height: 50px; }
+    .post.content form { padding: 0 14px 0 67px; }
+    .post.content .tools { margin: 7px 0; text-align: right; }
+    .post.content .yui-button > span { border-inline: 1px solid #777; }
+    .post.content textarea { width: 320px; height: 200px; }
     br.clr-l, br.clr-r { clear: both; }
   </style>
 </head>
@@ -37,7 +44,17 @@
   <div class="col"><div class="search"><form action="/boards/nepotrebny_pokus" method="get"><input class="text" name="searchedStrings" aria-label="Hledat v klubu"><input class="text authors" name="searchedUsers" aria-label="Autor"><button type="submit">Hledat v klubu</button></form></div></div>
   <div class="welcome expcol exp"><div class="content">Synthetic board description, not copied from a real account.</div></div>
   <div class="pager-top"><div class="pager"><ul><li><a href="?f=20">Starší</a></li><li><a href="?f=0">Nejnovější</a></li></ul></div></div>
-  <div class="expbutton"><div class="hd"><a href="#article-form-main">Přispět</a></div><div class="post content"><form id="article-form-main" action="/postArticle.do" method="post"><fieldset><input name="title" type="text" aria-label="Titulek"><textarea name="body" id="post-body" aria-label="Příspěvek"></textarea><select name="bodyType" aria-label="Formát"><option value="text">Text</option><option value="html">HTML</option></select><button type="submit" name="previewFlag" value="1">Náhled</button><button type="submit">Odeslat</button></fieldset></form></div></div>
+  <div class="expbutton"><div class="hd"><a href="#article-form-main">Přispět</a></div><div class="post content">
+    <div class="ico user" aria-label="Composer avatar"><span>Avatar</span></div>
+    <form id="article-form-main" action="/postArticle.do" method="post">
+      <fieldset><div><input class="text title long" name="title" type="text" aria-label="Titulek"><br><textarea name="body" id="post-body" aria-label="Příspěvek"></textarea></div></fieldset>
+      <div class="tools"><div><select name="bodyType" aria-label="Formát"><option value="text">Text</option><option value="html">HTML</option></select></div>
+        <span class="yui-button yui-submit-button"><span><button class="submit" type="submit">Odeslat příspěvek</button></span></span>
+        <span class="yui-button yui-submit-button"><span><button class="submit" type="submit" name="previewFlag" value="1">Náhled</button></span></span>
+        <span class="yui-button"><span><button class="opuc-main-btn" type="button">OPUc</button></span></span>
+      </div>
+    </form>
+  </div></div>
   <form name="markArticlesForm" action="/markArticles.do" method="post"><span class="yui-button yui-submit-button delete"><button type="submit">Smazat vybrané</button></span>
   <br class="clr-r"><div class="list-and-pagers-wrapper"><div class="room"><div class="list posted-item-list articles">
     <div class="item new o-first" id="article-100"><div class="ico user"><img width="40" height="40" alt="Avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='teal'/%3E%3C/svg%3E"></div>
@@ -50,7 +67,7 @@
       </div>
       <div class="actions"><a class="reply" href="?replyTo=100">Odpovědět</a></div>
     </div>
-    <div class="item old" id="article-101"><div class="ico user"></div><div class="meta"><span class="user"><a href="/users/second">Second writer</a></span> <a class="date link" href="?p=101">Yesterday</a></div><div class="content">Another self-authored test paragraph.</div><div class="actions"><a class="reply" href="?replyTo=101">Odpovědět</a></div></div>
+    <div class="item old" id="article-101"><div class="ico user"></div><div class="meta"><span class="user"><a href="/users/second">Second writer</a></span> <a class="date link" href="?p=101">Yesterday</a></div><div class="content"><div class="markdown"><p>Another self-authored test paragraph.</p></div></div><div class="actions"><a class="reply" href="?replyTo=101">Odpovědět</a></div></div>
   </div></div></div><span class="yui-button yui-submit-button delete"><button type="submit">Smazat vybrané</button></span></form>
 </div></div></div>
 <div class="footer"><a href="/">Domů</a></div>

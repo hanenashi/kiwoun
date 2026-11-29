@@ -64,6 +64,36 @@
     return node;
   }
 
+  function icon(kind) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.classList.add('kiwoun-icon');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    if (kind === 'menu') {
+      for (const cy of [5, 12, 19]) {
+        const dot = document.createElementNS(ns, 'circle');
+        dot.setAttribute('cx', '12');
+        dot.setAttribute('cy', String(cy));
+        dot.setAttribute('r', '1');
+        svg.append(dot);
+      }
+    } else {
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', kind === 'back'
+        ? 'M14 6l-6 6 6 6'
+        : 'M14.5 4.5l5 5M4 20l4.5-1 11-11a3.5 3.5 0 0 0-5-5l-11 11L4 20z');
+      svg.append(path);
+    }
+    return svg;
+  }
+
   function makeSelect(id, labelText, options) {
     const label = element('label', { htmlFor: id }, labelText);
     const select = element('select', { id });
@@ -176,21 +206,23 @@
       favorites.id = 'kiwoun-back';
       favorites.title = favorites.textContent.trim() || 'Oblíbené kluby';
       favorites.setAttribute('aria-label', 'Zpět na oblíbené kluby');
-      favorites.textContent = '‹';
+      favorites.replaceChildren(icon('back'));
       toolbar.append(favorites);
     }
     title.id ||= 'kiwoun-club-title';
     title.classList.add('kiwoun-club-title');
     title.title = title.textContent.trim();
     toolbar.append(title);
-    const compose = element('button', { id: 'kiwoun-compose', type: 'button' }, '✎');
+    const compose = element('button', { id: 'kiwoun-compose', type: 'button' });
+    compose.append(icon('compose'));
     compose.title = 'Napsat příspěvek';
     compose.setAttribute('aria-label', 'Napsat příspěvek');
     compose.addEventListener('click', openComposer);
     compose.hidden = !nativeComposer().body;
     toolbar.append(compose);
     const overflow = element('details', { id: 'kiwoun-overflow' });
-    const summary = element('summary', {}, '⋮');
+    const summary = element('summary');
+    summary.append(icon('menu'));
     summary.setAttribute('aria-label', 'Menu klubu a Okounu');
     summary.title = 'Menu klubu a Okounu';
     const panel = element('div', { id: 'kiwoun-overflow-panel' });
@@ -278,7 +310,8 @@
       if (actions) {
         const menu = element('details', { className: 'kiwoun-post-menu' });
         menu.dataset.kiwounFold = 'post-actions';
-        const summary = element('summary', {}, '⋮');
+        const summary = element('summary');
+        summary.append(icon('menu'));
         summary.setAttribute('aria-label', 'Akce příspěvku');
         summary.title = 'Akce příspěvku';
         actions.id ||= `kiwoun-actions-${post.id}`;

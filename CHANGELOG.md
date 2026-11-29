@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.2 — 2026-11-29
+
+Verified against the owner’s actual open Kiwi composer.
+
+- Neutral composer surface with full-width fields and no legacy avatar gutter.
+- Compact wrapping native format, send, preview and OPUc controls.
+- Consistent SVG toolbar/post icons.
+- Removed native Markdown paragraph padding at post edges.
+- Regression fixtures now reproduce native composer and Markdown constraints.
+
 ## 0.2.1 — 2026-11-29
 
 Post-first reading layout inspired by Bokounapp.
