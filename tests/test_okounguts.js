@@ -48,6 +48,20 @@ test('route separates messages/search/my-boards from ordinary favorites', () => 
   ]) assert.equal(guts.route({ pathname, search: '' }).type, type);
 });
 
+test('native action responses are recognized by board structure without rewriting their URL', () => {
+  const document = scope({ one: { '#article-form-main': scope() } });
+  document.body = scope({ classes: ['board'] });
+  const location = { pathname: '/postArticle.do', search: '' };
+  const guts = load(document, location);
+  assert.equal(guts.route().type, 'board');
+  assert.equal(guts.route().boardId, null, 'Do not invent a board id from an action URL');
+  assert.equal(location.pathname, '/postArticle.do');
+  assert.equal(load().route(location).type, 'other', 'The action URL alone is insufficient');
+  const noBoardContent = scope();
+  noBoardContent.body = scope({ classes: ['board'] });
+  assert.equal(load(noBoardContent, location).route().type, 'other');
+});
+
 test('post helpers stay within the supplied scope and exclude non-post items', () => {
   const guts = load();
   const body = scope();

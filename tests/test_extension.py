@@ -237,6 +237,41 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(editor.count(), 0)
         self.assertEqual(self.page.evaluate("window.fixtureReplyClicks"), 2)
 
+    def test_post_navigation_keeps_compact_board_at_native_action_url(self):
+        action = "https://www.okoun.cz/postArticle.do"
+        submitted = []
+        # Both the form and its POST destination are fulfilled from authored HTML.
+        # No live network request or real account write can leave this context.
+        posting_fixture = FIXTURE.replace(
+            "event.preventDefault(); window.fixtureSubmits++;",
+            "window.fixtureSubmits++;")
+        result_fixture = FIXTURE.replace(
+            '<div class="main"><div class="yui-g">',
+            '<div id="fixture-post-status" role="status">Fictional post accepted.</div>'
+            '<div class="main"><div class="yui-g">', 1)
+        self.page.route(TARGET, lambda route: route.fulfill(
+            status=200, content_type="text/html; charset=utf-8", body=posting_fixture))
+        def result(route):
+            submitted.append(route.request.method)
+            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=result_fixture)
+        self.page.route(action, result)
+        self.page.goto(TARGET)
+        self.page.locator("#kiwoun-compose").click()
+        self.page.locator("#article-form-main textarea").fill("A fictional post for an isolated fixture")
+        with self.page.expect_navigation(url=action):
+            self.page.locator('#article-form-main button.submit:not([name="previewFlag"])').click()
+        self.page.locator("#kiwoun-toolbar").wait_for()
+        self.assertEqual(submitted, ["POST"])
+        self.assertEqual(self.page.url, action, "Do not redirect or repeat the native result")
+        self.assertTrue(self.page.locator("#fixture-post-status").is_visible())
+        self.assertTrue(self.page.locator("#kiwoun-compose").is_visible())
+        self.assertEqual(self.page.locator("#article-100 .kiwoun-post-header").count(), 1)
+        self.assertAlmostEqual(self.page.locator("#article-100 .ico img").bounding_box()["width"], 28, delta=1)
+        self.assertTrue(self.page.locator("#article-100 .actions").is_hidden())
+        self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"), 391)
+        self.assertEqual(self.page.locator("form form").count(), 0)
+        self.page.screenshot(path="/tmp/kiwoun-post-result-fixture.png", full_page=False)
+
     def test_native_composer_has_no_avatar_gutter_and_wraps_tools(self):
         self.page.locator("#kiwoun-compose").click()
         editor = self.page.locator("#article-form-main textarea")

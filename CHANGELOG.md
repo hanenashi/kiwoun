@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.3 — 2026-11-29
+
+- Recognize native board content after posting at `/postArticle.do` and other
+  action-response URLs, preserving the compact toolbar and post headlines.
+- Keep the result URL and native messages intact; no redirect or resubmission.
+- Added an isolated real-form POST navigation regression test.
+
 ## 0.2.2 — 2026-11-29
 
 Verified against the owner’s actual open Kiwi composer.

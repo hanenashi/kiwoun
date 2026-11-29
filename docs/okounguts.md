@@ -158,3 +158,16 @@ and counts were retained; no message text or private fields were recorded.
 `tests/test_okounguts.js` checks route recognition, scoped post identification,
 board/message composer separation, and that diagnostics never read credentials
 or private content. Browser fixture tests exercise actual DOM selector behavior.
+
+## Board responses at action URLs
+
+On 2026-11-29 a Shizuku screenshot showed a complete native club remaining at
+`/postArticle.do` after the owner posted. Route recognition now falls back to
+`body.board` plus the known main composer or article selector. The classification
+keeps the response and any native messages in place. It does not assume every
+`.do` path is a board, redirect, or retry a write. `boardId` can remain null on
+these responses; native title/navigation links are reused by the toolbar.
+
+The structure is based on the earlier live classic DOM inventory and is checked
+through an isolated native-form POST regression. The current cellular screenshot
+route could not inspect that phone response’s DOM directly.

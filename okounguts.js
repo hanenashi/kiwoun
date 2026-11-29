@@ -70,6 +70,10 @@
     else if (path === "/active-users") type = "active-users";
     else if (path === "/searchBoards.do" || path === "/search.jsp") type = "search";
     else if (path === "/topic.jsp") type = "topic";
+    // Native actions can render a complete board while retaining their .do URL.
+    // Keep that response in place, including any validation/confirmation messages.
+    else if (document.body?.classList.contains("board") &&
+      (one(selectors.composer) || one(selectors.posts))) type = "board";
     // Body classes distinguish some older endpoints; names are fallbacks only.
     else if (document.body?.classList.contains("myboards")) type = "favorites";
     else if (document.body?.classList.contains("msgbox")) type = "messages";

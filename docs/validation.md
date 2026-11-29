@@ -1,5 +1,31 @@
 # Validation log
 
+## 0.2.3 — native posting result, 2026-11-29
+
+Shizuku screenshots of the owner’s current Kiwi page confirmed that native
+posting had left a rendered club at `/postArticle.do`. The header and controls
+fell back to the generic layout, and post metadata lost its compact headline.
+The extension had previously classified boards only from `/boards/...` URLs.
+
+Okounguts now recognizes the previously mapped native `body.board` structure
+with a main composer or article nodes at other action-response URLs. This is
+read-only classification. It does not rewrite the URL, redirect, click anything,
+read draft values or resubmit a form. The board id remains nullable when it
+cannot be derived from a canonical board URL. Native result messages remain.
+
+`npm test`: **23 pass** (seven Node checks and sixteen loaded-extension Chromium
+checks). The new browser regression follows an actual isolated fixture form
+POST to `/postArticle.do`, verifies one POST, preserves its result URL and
+message, and checks toolbar, 28 px avatars, hidden action menus and no overflow.
+Both request and response are fulfilled from synthetic HTML; no live write occurs.
+
+The actual phone page was not reloaded, resubmitted or navigated away from.
+Final-build physical verification on that POST response remains pending because
+the on-the-go Shizuku route supplies screen captures without Kiwi DOM/CDP access.
+The synthetic POST-result screenshot was visually inspected. To leave a real
+POST result, use its native club-title link for a normal board navigation rather
+than refreshing the form response.
+
 ## 0.2.2 — actual open composer, 2026-11-29
 
 Inspected the owner’s current Kiwi test-board tab directly. The main composer

@@ -4,13 +4,13 @@ A small browser extension for reading **classic www.okoun.cz in Kiwi**, in
 portrait orientation. One readable column, quieter page controls, and bundled
 styles that do not wait for GitHub downloads or image loading.
 
-This is an early 0.2.2 release. It builds on the useful parts of cssokoun's mobile
+This is an early 0.2.3 release. It builds on the useful parts of cssokoun's mobile
 theme, with a dedicated native DOM dictionary instead of a remote theme loader.
 Kapybara and Babeta are outside its scope.
 
 ## Install on Kiwi
 
-1. Download `kiwoun-0.2.2.zip` from this repository's
+1. Download `kiwoun-0.2.3.zip` from this repository's
    [releases](https://github.com/hanenashi/kiwoun/releases).
 2. In Kiwi open `chrome://extensions` and enable **Developer mode**.
 3. Choose **Load unpacked** / the ZIP import control and select the ZIP. The
@@ -85,7 +85,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.2.2.zip`, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.2.3.zip`, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.
