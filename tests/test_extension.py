@@ -78,6 +78,7 @@ class ExtensionTests(unittest.TestCase):
         self.page = self.context.new_page()
         self.errors = []
         self.page.on("pageerror", lambda error: self.errors.append(str(error)))
+        self.page.on("console", lambda message: self.errors.append(message.text) if message.type == "error" else None)
         self.page.goto(TARGET)
         self.page.locator("#kiwoun-toggle").wait_for(state="attached")
         self.open_settings()
@@ -112,6 +113,68 @@ class ExtensionTests(unittest.TestCase):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.screenshot(path="/tmp/kiwoun-fixture-390.png", full_page=True)
         self.page.screenshot(path="/tmp/kiwoun-preview.png", full_page=False)
+
+    def test_welcome_expands_locally_and_preserves_native_content_actions(self):
+        self.open_disclosures_for('#welcome-last')
+        self.assertTrue(self.page.locator('#welcome-last').is_visible())
+        geometry = self.page.locator('.welcome .elipsisWrapper').evaluate("""node => ({
+            height: node.clientHeight, full: node.scrollHeight,
+            whitespace: getComputedStyle(node).whiteSpace
+        })""")
+        self.assertGreater(geometry['height'], 22)
+        self.assertGreaterEqual(geometry['height'], geometry['full'] - 1)
+        self.assertEqual(geometry['whitespace'], 'normal')
+        self.page.locator('#welcome-last').click(position={"x": 3, "y": 3})
+        self.page.locator('#welcome-button').click()
+        self.assertEqual(self.page.evaluate('window.fixtureWelcomeActions'), 1)
+        self.page.locator('#welcome-link').click()
+        self.assertTrue(self.page.url.endswith('#welcome-last'))
+        self.assertEqual(self.page.evaluate('window.fixtureWelcomeClicks'), 0)
+        self.assertEqual(self.page.evaluate('window.fixtureSubmits'), 0)
+        self.assertTrue(self.page.locator('.welcome').evaluate("node => node.classList.contains('col')"))
+        self.assertTrue(self.page.locator('.welcome form.expcol button').is_hidden())
+        self.page.locator('#kiwoun-board-tools > summary').click()
+        self.assertTrue(self.page.locator('#welcome-last').is_hidden())
+        self.page.locator('#kiwoun-board-tools > summary').click()
+        self.page.locator('.kiwoun-fold-welcome-native > summary').click()
+        self.assertEqual(self.page.evaluate('window.fixtureWelcomeClicks'), 0)
+        self.page.locator('.welcome form.expcol button').click()
+        self.assertEqual(self.page.evaluate('window.fixtureSubmits'), 1,
+                         'Native state control remains available only after explicit disclosure/action')
+        self.assertEqual(self.page.locator('form form').count(), 0)
+        self.page.locator('.kiwoun-fold-welcome-native > summary').click()
+        self.page.locator('#welcome-last').scroll_into_view_if_needed()
+        self.page.screenshot(path='/tmp/kiwoun-welcome-390.png', full_page=False)
+
+    def test_wide_math_code_and_tables_scroll_inside_the_column(self):
+        for width in (320, 390, 412, 1280):
+            self.page.set_viewport_size({"width": width, "height": 844})
+            for selector in ('.kiwoun-math-scroll-region', '.kiwoun-table-scroll', '#article-100 pre'):
+                metrics = self.page.locator(selector).first.evaluate("""node => {
+                    node.scrollLeft = 80;
+                    return {width: node.clientWidth, full: node.scrollWidth, left: node.scrollLeft};
+                }""")
+                self.assertGreater(metrics['full'], metrics['width'], (width, selector, metrics))
+                self.assertGreater(metrics['left'], 0, (width, selector, metrics))
+            self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'), width + 1)
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        region = self.page.locator('.kiwoun-math-scroll-region')
+        region.evaluate('node => node.scrollLeft = 0')
+        region.focus()
+        self.page.keyboard.press('ArrowRight')
+        self.page.wait_for_function("document.querySelector('.kiwoun-math-scroll-region').scrollLeft > 0")
+        self.assertEqual(region.get_attribute('role'), 'region')
+        self.assertEqual(self.page.locator('.kiwoun-math-scroll-region .kiwoun-math-scroll-region').count(), 0)
+        self.page.screenshot(path='/tmp/kiwoun-wide-content-390.png', full_page=False)
+        self.page.locator('#article-101 > .content').evaluate("""node => {
+            const formula = document.createElement('div');
+            formula.className = 'katex-display';
+            formula.innerHTML = '<span style="display:inline-block;width:1400px">Later formula</span>';
+            node.append(formula);
+        }""")
+        self.page.locator('#article-101 .kiwoun-math-scroll-region').wait_for()
+        self.assertEqual(self.page.locator('.kiwoun-math-scroll-region').count(), 2)
+        self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'), 391)
 
     def test_preferences_survive_page_reload_and_reset(self):
         self.open_settings()

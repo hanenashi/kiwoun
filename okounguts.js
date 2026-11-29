@@ -18,6 +18,7 @@
     welcome: "body.board .welcome",
     welcomeContent: "body.board .welcome .content",
     welcomeToggleForm: "form.expcol",
+    welcomeWrapper: ".elipsisWrapper",
     boardSearch: ".main .col > .search > form",
     boardSearchWords: "input[name='searchedStrings']",
     boardSearchAuthors: "input[name='searchedUsers']",

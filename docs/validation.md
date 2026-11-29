@@ -1,5 +1,37 @@
 # Validation log
 
+## 0.2.4 candidate — local welcome and wide math, 2026-11-29
+
+At the owner's request, live testing is deferred. No gateway or phone connection,
+navigation, refresh, installation, or account action was used for this pass.
+Browser plugin not available; used the existing isolated Playwright/Chromium 145
+extension setup with synthetic responses at the normal test-board URL.
+
+`npm test`: **26 pass** (seven Node checks, nineteen Chromium checks). The fixture
+now reproduces a collapsed native welcome with an ellipsis wrapper, native form,
+content button/link handlers, and a wide formula. Checks establish:
+
+- Opening club tools reveals the final description paragraph without clipping,
+  leaves native `.col` intact, and performs no native state action.
+- Text clicks, native content buttons and normal fragment links do not bubble
+  into the simulated welcome toggle. Explicitly opening the native-control fold
+  and pressing its button still submits the synthetic native form.
+- Wide formulas, code and tables actually scroll within their regions at
+  320/390/412/1280 px, with no document overflow. The math region supports
+  keyboard scrolling and formulas inserted later receive one wrapper.
+- Existing post-result, draft, reply, settings and form-ownership regressions
+  pass. Page and console errors are checked; none were observed.
+
+Fixture screenshots at 390 px were visually inspected outside Git. This covers
+synthetic layout and event boundaries, not the real native site's registration
+order, delegated content handlers, KaTeX variants, or physical Kiwi interaction.
+The welcome content boundary intentionally stops click bubbling; callbacks
+delegated outside that region need live testing, while target handlers and default
+anchor behavior are covered. Native forms and original content nodes are retained.
+
+`npm run package` builds `dist/kiwoun-0.2.4.zip`. This is a test candidate; the
+published 0.2.3 release and the phone's installed extension are unchanged.
+
 ## Unreleased — Okoun Night inventory, 2026-11-29
 
 Statically reviewed the owner-provided Okoun Night 0.5.0 ZIP from Pixel Downloads.

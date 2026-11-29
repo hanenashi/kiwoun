@@ -8,9 +8,10 @@ Current prerelease: **[0.2.3](https://github.com/hanenashi/kiwoun/releases/tag/v
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
 
-Unreleased source includes Okounguts 0.2.0 inventory additions from the
-[Okoun Night review](docs/okounnight-review.md). The published ZIP remains 0.2.3;
-this review adds no visual changes or background requests.
+The **0.2.4 candidate** in source adds full local welcome expansion and
+keyboard-accessible scrolling for wide formulas, plus Okounguts 0.2.0 inventory
+additions from the [Okoun Night review](docs/okounnight-review.md).
+The published ZIP remains 0.2.3; live testing of the candidate is deferred.
 
 ## Install on Kiwi
 
@@ -31,7 +32,8 @@ The latest ZIP was also copied to the owner's Pixel at
 ## Reading and writing
 
 Post text defaults to 18 px with 1.5 line spacing. Images fit the column; wide
-code and tables scroll within their own region.
+code and tables scroll within their own region. The 0.2.4 candidate also adds
+focusable, labelled scroll regions for wide KaTeX formulas.
 
 - The club toolbar provides a native favourites link, club title, compose pencil
   and **⋮** menu.
@@ -43,6 +45,10 @@ code and tables scroll within their own region.
   Send, Preview and installed OPUc controls keep their native behavior.
 - Navigation, account controls, club information/search and paging are inside
   toolbar overflow. Moderator selection is revealed through an explicit local mode.
+- In the 0.2.4 candidate, **O klubu a hledání** reveals the full welcome text
+  even when Okoun saved it as collapsed. Reading or clicking its content does
+  not activate the native welcome toggle. Its original form remains reachable
+  under **Původní nastavení záhlaví** for an explicit native action.
 
 Open the toolbar's **⋮**, then **Čtení**, for reading preferences. Text sizes are
 16, 18, 20 and 22 px; appearance can be light, dark, or follow the device. These
@@ -75,10 +81,12 @@ live CSS previews last only until navigation and do not install an update.
 
 ## Current verification
 
-**24 automated checks pass**: seven dictionary checks and seventeen tests with the
+**26 automated checks pass**: seven dictionary checks and nineteen tests with the
 actual extension loaded in isolated Chromium 145. They include native-form POST
 navigation to `/postArticle.do`, composer/reply draft retention, form ownership,
-saved preferences, early rendering and 320/390/412/1280 px layout checks.
+saved preferences, early rendering and 320/390/412/1280 px layout checks. Candidate
+checks include unclipped welcome content, preserved native links/actions, and
+keyboard/overflow behavior for wide formulas. No live test was run for 0.2.4.
 
 The actual Pixel/Kiwi composer was inspected and its styling previewed with the
 draft node and focus retained. Shizuku screenshots then exposed the post-result
@@ -133,7 +141,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.2.3.zip`, containing only manifest-listed
+`npm run package` writes the candidate `dist/kiwoun-0.2.4.zip`, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

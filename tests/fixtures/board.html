@@ -26,6 +26,9 @@
     .post.content .yui-button > span { border-inline: 1px solid #777; }
     .post.content textarea { width: 320px; height: 200px; }
     br.clr-l, br.clr-r { clear: both; }
+    .welcome.col .elipsisWrapper { height: 22px; max-height: 22px; overflow: hidden; white-space: nowrap; }
+    .welcome.col .elipsisWrapper > .content { height: 22px; white-space: nowrap; }
+    .welcome form.expcol { float: right; width: 20px; height: 20px; }
   </style>
 </head>
 <body class="board"><div id="body">
@@ -42,7 +45,12 @@
   <h2><a href="/boards/nepotrebny_pokus">Test board</a></h2>
   <br class="clr-l"><div class="settings"><a href="/boardSettings.do?boardId=synthetic">Nastavení klubu</a> <a href="/boardStatistics.do?boardId=synthetic">Statistiky</a></div>
   <div class="col"><div class="search"><form action="/boards/nepotrebny_pokus" method="get"><input class="text" name="searchedStrings" aria-label="Hledat v klubu"><input class="text authors" name="searchedUsers" aria-label="Autor"><button type="submit">Hledat v klubu</button></form></div></div>
-  <div class="welcome expcol exp"><div class="content">Synthetic board description, not copied from a real account.</div></div>
+  <div class="welcome expcol col">
+    <form class="expcol ico" action="/api/markWelcomeMsg.do" method="post"><button type="submit">Původní přepínač</button></form>
+    <div class="elipsisWrapper"><div class="content"><p>Synthetic board description, not copied from a real account.</p>
+      <p id="welcome-last">Last description paragraph with a <a id="welcome-link" href="#welcome-last">native link</a> and <button type="button" id="welcome-button">Native content action</button>.</p>
+    </div></div>
+  </div>
   <div class="pager-top"><div class="pager"><ul><li><a href="?f=20">Starší</a></li><li><a href="?f=0">Nejnovější</a></li></ul></div></div>
   <div class="expbutton"><div class="hd"><a href="#article-form-main">Přispět</a></div><div class="post content">
     <div class="ico user" aria-label="Composer avatar"><span>Avatar</span></div>
@@ -64,6 +72,7 @@
         <img width="1400" height="60" alt="Wide sample" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='60'%3E%3Crect width='1400' height='60' fill='teal'/%3E%3C/svg%3E">
         <pre>long_code_line_abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz</pre>
         <table style="width:1200px"><tbody><tr><td>Wide synthetic table</td><td>Second column</td></tr></tbody></table>
+        <div class="katex-display"><span style="display:inline-block;width:1200px;white-space:nowrap">Synthetic wide formula: x + y + z = 42</span></div>
       </div>
       <div class="actions"><a class="reply" href="?replyTo=100">Odpovědět</a></div>
     </div>
@@ -76,6 +85,10 @@
 window.fixtureComposeClicks = 0;
 window.fixtureSubmits = 0;
 window.fixtureReplyClicks = 0;
+window.fixtureWelcomeClicks = 0;
+window.fixtureWelcomeActions = 0;
+document.querySelector('.welcome').addEventListener('click', () => window.fixtureWelcomeClicks++);
+document.querySelector('#welcome-button').addEventListener('click', () => window.fixtureWelcomeActions++);
 document.addEventListener('submit', event => { event.preventDefault(); window.fixtureSubmits++; });
 document.querySelector('#article-100 a.reply').addEventListener('click', event => {
   event.preventDefault();

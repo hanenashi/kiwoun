@@ -260,6 +260,29 @@
     document.querySelectorAll('.main .ctx, .main .welcome, body.board .main .settings, .main .col > .search').forEach(node => {
       if (!tools.contains(node)) tools.append(node);
     });
+    tools.querySelectorAll(globalThis.Okounguts.selectors.welcome).forEach(welcome => {
+      if (welcome.classList.contains('kiwoun-welcome')) return;
+      const selectors = globalThis.Okounguts.selectors;
+      const content = welcome.querySelector(selectors.welcomeWrapper) || welcome.querySelector(selectors.welcomeContent);
+      if (!content) return;
+      welcome.classList.add('kiwoun-welcome');
+      // Reading/selecting the description must not bubble into the native
+      // welcome toggle, which can persist its collapsed state on the server.
+      // Target handlers and normal anchor navigation still run.
+      content.addEventListener('click', event => event.stopPropagation());
+      welcome.addEventListener('click', event => {
+        if (event.target === welcome) event.stopImmediatePropagation();
+      }, true);
+      const nativeForm = welcome.querySelector(selectors.welcomeToggleForm);
+      if (nativeForm) {
+        const controls = element('details', { className: 'kiwoun-fold kiwoun-fold-welcome-native' });
+        const summary = element('summary', {}, 'Původní nastavení záhlaví');
+        summary.addEventListener('click', event => event.stopPropagation());
+        controls.append(summary);
+        welcome.append(controls);
+        controls.append(nativeForm);
+      }
+    });
     if (pagerTools) {
       document.querySelectorAll('.pager').forEach(pager => {
         if (!pagerTools.contains(pager) && !pager.querySelector('form, input, select, textarea, button')) pagerTools.append(pager);
@@ -351,13 +374,23 @@
           const user = document.querySelector('.head .user');
           if (user && !user.querySelector('input[type="password"]')) fold(user, 'Účet', 'account');
         }
-        document.querySelectorAll('.item .content table').forEach(table => {
+        document.querySelectorAll('.item .content table, .kiwoun-welcome .content table').forEach(table => {
           if (table.parentElement?.classList.contains('kiwoun-table-scroll')) return;
           const wrapper = element('div', { className: 'kiwoun-table-scroll', tabIndex: 0 });
           wrapper.setAttribute('role', 'region');
           wrapper.setAttribute('aria-label', 'Tabulka, posouvání do stran');
           table.before(wrapper);
           wrapper.append(table);
+        });
+        document.querySelectorAll('.item .content .katex-display, .kiwoun-welcome .content .katex-display').forEach(math => {
+          if (math.parentElement?.classList.contains('kiwoun-math-scroll-region')) return;
+          // A wrapper keeps renderer-owned math markup/attributes intact and
+          // provides a keyboard-focusable scroll region like wide tables.
+          const wrapper = element('div', { className: 'kiwoun-math-scroll-region', tabIndex: 0 });
+          wrapper.setAttribute('role', 'region');
+          wrapper.setAttribute('aria-label', 'Vzorec, posouvání do stran');
+          math.before(wrapper);
+          wrapper.append(math);
         });
       }
     } finally {

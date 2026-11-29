@@ -47,6 +47,7 @@ This is additional reference evidence, not a new live DOM audit.
 | Hook | Evidence / confidence |
 | --- | --- |
 | Welcome-local `form.expcol` | Corroborates the earlier live `.welcome.expcol.col` inventory. Native activation can persist state; returning the node does not activate it. |
+| Welcome `.elipsisWrapper` | Already observed live. Candidate styling removes its collapsed height/overflow while preserving native classes. |
 | `.main .col > .search > form`, inputs `searchedStrings`, `searchedUsers` | Already live verified; now exposed through `boardToolsParts()`. |
 | Favourite rows `div.item`, `a.name[href^='/boards/']`, `b a[href^='/boards/']`, `.date`, `.descr`, checkbox | Detailed row hooks from the reference; known form/action and h3/item grouping were previously live verified. New row details remain reference-only. |
 | Post `.hilited`, `.ignored`, `.ignored-body` | Reference-only native states; synthetic helper checks do not verify live ignored/highlight behavior. |

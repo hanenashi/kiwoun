@@ -121,6 +121,23 @@ div.item[id^="article-"] > .content { display: flow-root; clear: both !important
 .kiwoun-table-scroll { max-width: 100%; min-width: 0; overflow-x: auto; margin: .5rem 0; }
 .content table { max-width: 100%; border-collapse: collapse; }
 .kiwoun-table-scroll table { max-width: none; }
+/* The surrounding local disclosure owns welcome visibility, including when
+   native .col/ellipsis constraints would otherwise clip the description. */
+#kiwoun-board-tools .kiwoun-welcome,
+#kiwoun-board-tools .kiwoun-welcome .elipsisWrapper,
+#kiwoun-board-tools .kiwoun-welcome > .content,
+#kiwoun-board-tools .kiwoun-welcome .elipsisWrapper > .content {
+  position: static !important; display: block !important; width: auto !important;
+  height: auto !important; min-height: 0 !important; max-height: none !important;
+  overflow: visible !important; white-space: normal !important; text-overflow: clip !important;
+  -webkit-line-clamp: unset !important;
+}
+.kiwoun-welcome .elipsisWrapper::after { display: none !important; }
+.kiwoun-welcome > .kiwoun-fold-welcome-native { clear: both; }
+.kiwoun-fold-welcome-native > form.expcol { position: static !important; float: none !important; width: auto !important; height: auto !important; margin: 0 !important; background: transparent !important; }
+.kiwoun-math-scroll-region { max-width: 100%; min-width: 0; overflow-x: auto; margin: .5rem 0; }
+.kiwoun-math-scroll-region > .katex-display { width: max-content; min-width: 100%; max-width: none; margin: 0; overflow: visible; }
+.kiwoun-table-scroll:focus-visible, .kiwoun-math-scroll-region:focus-visible { outline: 2px solid var(--kiwoun-link); outline-offset: 2px; }
 .content blockquote { max-width: 100% !important; margin: .5rem 0 !important; padding: .25rem .65rem !important; border-left: 3px solid var(--kiwoun-border) !important; color: var(--kiwoun-muted) !important; }
 .nobr { white-space: normal !important; }
 /* Native forms are styled, never replaced or automatically submitted. */

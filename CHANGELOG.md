@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## Unreleased — 0.2.4 candidate
+
+- Show the full native welcome description inside local club tools despite
+  saved collapsed/ellipsis styling. Keep native state controls in a separate fold.
+- Stop description clicks from bubbling into the native welcome state toggle;
+  target handlers and default links remain active. Native classes stay intact.
+- Add labelled, focusable scroll wrappers for wide KaTeX formulas, including
+  dynamically inserted content. Apply table wrappers to welcome content too.
+- Verified against synthetic Chromium fixtures; live testing deferred.
 
 - Reviewed the owner-provided Okoun Night 0.5.0 archive and recorded useful
   presentation ideas, native hooks and verification limits.

@@ -49,3 +49,13 @@ No Kiwoun UI, requests, storage permissions, or installed phone extension change
 in this review. The extension release remains 0.2.3; helper additions are in
 unreleased source. A sensible next visual pass is welcome expansion and wide math,
 followed by post-state coverage; the favourites drawer can follow separately.
+
+## Subsequent 0.2.4 candidate
+
+The next source pass implements local full welcome expansion and wide formula
+scroll regions, tested with synthetic fixtures only. Native welcome state controls
+remain available behind a separate disclosure; the original form is never
+automatically submitted. The earlier review's statement about unchanged UI applies
+to that review commit, not this candidate. Live testing is deferred by request;
+the favourites drawer, post-state restyling and synchronous preference cache
+remain outside this pass.
