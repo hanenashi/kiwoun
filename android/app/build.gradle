@@ -1,0 +1,51 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application' version '9.2.1'
+}
+
+def extensionManifest = rootProject.file('../manifest.json')
+def extension = new JsonSlurper().parse(extensionManifest)
+def readerAssets = extension.content_scripts.collectMany { it.js + it.css }.unique()
+def generatedAssets = layout.buildDirectory.dir('generated/readerAssets')
+
+android {
+    namespace = 'dev.hanenashi.kiwoun'
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
+    defaultConfig {
+        applicationId = 'dev.hanenashi.kiwoun'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = extension.version + '-android.1'
+        ndk { abiFilters += 'arm64-v8a' }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    packaging.jniLibs.useLegacyPackaging = true
+    sourceSets.main.assets.srcDir(generatedAssets.get().asFile)
+}
+
+tasks.register('bundleReader', Sync) {
+    from(rootProject.file('..')) {
+        include readerAssets
+    }
+    into(generatedAssets.map { it.dir('web_extensions/kiwoun') })
+    inputs.file(extensionManifest)
+    doLast {
+        def manifest = new JsonSlurper().parse(extensionManifest)
+        manifest.remove('key')
+        manifest.browser_specific_settings = [gecko: [id: 'kiwoun@hanenashi.dev']]
+        new File(destinationDir, 'manifest.json').text = JsonOutput.prettyPrint(JsonOutput.toJson(manifest)) + '\n'
+    }
+}
+
+tasks.named('preBuild') { dependsOn 'bundleReader' }
+
+dependencies {
+    implementation 'androidx.activity:activity:1.13.0'
+    implementation 'org.mozilla.geckoview:geckoview-arm64-v8a:161.0.20261118180411'
+}

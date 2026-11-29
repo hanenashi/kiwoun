@@ -16,6 +16,9 @@ full-width replies and visible post highlighting, with the Okounguts inventory
 and wide-formula handling from the
 [Okoun Night review](docs/okounnight-review.md). The 0.2.4 candidate was not published.
 
+The standalone Android preview bundles the same reader in GeckoView. See the
+[Android build and testing notes](docs/android.md).
+
 ## Install on Kiwi
 
 1. Download **[kiwoun-0.2.7.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.7/kiwoun-0.2.7.zip)**.
