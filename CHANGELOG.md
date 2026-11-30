@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.9
+
+- Focus the oldest unread post on the loaded club page. The existing reading
+  preference still controls the jump.
+
 ## 0.2.8
 
 - Open favourite clubs from a compact drawer with native board and unread links.

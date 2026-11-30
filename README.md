@@ -4,12 +4,12 @@ A small browser extension for reading **classic www.okoun.cz in Kiwi**, in
 portrait orientation. One readable column, quieter page controls, and bundled
 styles that do not wait for GitHub downloads or image loading.
 
-Current prerelease: **[0.2.8](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.8)**.
+Current prerelease: **[0.2.9](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.9)**.
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
 
-Version 0.2.8 adds a favourites drawer, an optional jump to the newest unread
-post on club entry, and a live font-size slider as the first reading control.
+Version 0.2.9 adds a favourites drawer, an optional jump to the oldest unread
+post on the current club page, and a live font-size slider as the first reading control.
 It retains early composer opening, labelled club search, local welcome expansion,
 readable native code in dark mode,
 full-width replies and visible post highlighting, with the Okounguts inventory
@@ -21,7 +21,7 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 
 ## Install on Kiwi
 
-1. Download **[kiwoun-0.2.8.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.8/kiwoun-0.2.8.zip)**.
+1. Download **[kiwoun-0.2.9.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.9/kiwoun-0.2.9.zip)**.
    This repository is private, so GitHub downloads require access to it.
 2. In Kiwi open **Extensions** (`chrome://extensions`) and enable **Developer mode**.
 3. Choose **+ (from .zip/.crx/.user.js)** and select the ZIP. That label was
@@ -32,8 +32,7 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 5. Finish or preserve any unsent draft, then open a normal Okoun club URL.
    Keep Kiwi's **Desktop site** off.
 
-The latest ZIP was also copied to the owner's Pixel at
-`Download/kiwoun-0.2.8.zip` and its SHA-256 matched the release artifact.
+The 0.2.9 ZIP and APK are ready for the next device check.
 
 ## Reading and writing
 
@@ -70,7 +69,7 @@ by the site, receive focusable, labelled scroll regions too.
 
 Open the toolbar's **⋮**, then **Čtení**. The font-size slider previews changes
 while you drag. Enter an exact size in the adjacent field, from 12 to 36 px.
-The newest-unread jump is on by default for a normal club entry. Turn it off
+The oldest-unread jump is on by default for a normal club entry. Turn it off
 there to keep the site's default position. Explicit post links, paging,
 search, history/reload and native action results keep their own position.
 Appearance can be light, dark, or follow the device. These
@@ -179,7 +178,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.2.8.zip`, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.2.9.zip`, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

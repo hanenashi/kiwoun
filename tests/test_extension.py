@@ -248,26 +248,26 @@ class ExtensionTests(unittest.TestCase):
         self.assertTrue(self.page.locator("#kiwoun-settings").is_hidden())
         self.assertEqual(self.page.locator("#kiwoun-toggle").get_attribute("aria-expanded"), "false")
 
-    def test_board_entry_focuses_newest_unread_and_respects_reading_preference(self):
-        fixture = FIXTURE.replace('class="item old" id="article-101"', 'class="item new" id="article-101"')
+    def test_board_entry_focuses_oldest_unread_and_respects_reading_preference(self):
+        fixture = FIXTURE.replace('class="item old" id="article-101"', 'class="item new" id="article-99"')
         destination = "https://www.okoun.cz/boards/synthetic_unread"
         for url in (destination, destination + "?page=2", destination + "?unread"):
             self.page.route(url, lambda route: route.fulfill(status=200, content_type="text/html", body=fixture))
         self.page.goto(destination + "?unread")
-        self.page.wait_for_function("document.activeElement.id === 'article-101'")
+        self.page.wait_for_function("document.activeElement.id === 'article-99'")
         self.page.goto(destination + "#article-100")
         self.page.locator("#kiwoun-toolbar").wait_for()
         self.assertEqual(self.page.evaluate("location.hash"), "#article-100")
-        self.assertNotEqual(self.page.evaluate("document.activeElement.id"), "article-101")
+        self.assertNotEqual(self.page.evaluate("document.activeElement.id"), "article-99")
         self.page.goto(destination + "?page=2")
         self.page.locator("#kiwoun-toolbar").wait_for()
-        self.assertNotEqual(self.page.evaluate("document.activeElement.id"), "article-101")
+        self.assertNotEqual(self.page.evaluate("document.activeElement.id"), "article-99")
         self.open_settings()
         self.page.locator("#kiwoun-jump-unread").uncheck()
         self.page.get_by_text("Uloženo v tomto prohlížeči.", exact=True).wait_for()
         self.page.goto(destination)
         self.page.locator("#kiwoun-toolbar").wait_for()
-        self.assertNotEqual(self.page.evaluate("document.activeElement.id"), "article-101")
+        self.assertNotEqual(self.page.evaluate("document.activeElement.id"), "article-99")
 
     def test_favorites_load_once_on_open_and_preserve_both_native_destinations(self):
         favorites = (ROOT / "tests/fixtures/favorites.html").read_text().replace(
@@ -280,7 +280,7 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(requests, [])
         self.page.locator("#kiwoun-back").click()
         panel = self.page.locator("#kiwoun-favorites-panel")
-        self.assertTrue(panel.locator('li a[href$="/boards/synthetic"]').is_visible())
+        panel.locator('li a[href$="/boards/synthetic"]').wait_for(state="visible")
         self.assertTrue(panel.locator('li a[href$="/boards/synthetic?unread"]').is_visible())
         self.assertTrue(panel.get_by_text("Všechny oblíbené kluby").is_visible())
         self.assertEqual(requests, ["GET"])

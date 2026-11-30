@@ -136,7 +136,7 @@
     fontRow.append(font, fontExact, element('span', {}, 'px'));
     const jump = element('input', { id: 'kiwoun-jump-unread', type: 'checkbox' });
     const jumpLabel = element('label', { htmlFor: jump.id, className: 'kiwoun-checkbox' });
-    jumpLabel.append(jump, ' Při otevření klubu přeskočit na nejnovější nepřečtený');
+    jumpLabel.append(jump, ' Při otevření klubu přeskočit na nejstarší nepřečtený');
     const theme = makeSelect('kiwoun-theme', 'Vzhled', [['light', 'Světlý'], ['dark', 'Tmavý'], ['system', 'Podle zařízení']]);
     const reset = element('button', { id: 'kiwoun-reset', type: 'button' }, 'Obnovit výchozí');
     const status = element('p', { id: 'kiwoun-status' });
@@ -570,19 +570,21 @@
     if (!settings.jumpToUnread || location.hash || (navigation && navigation.type !== 'navigate')
         || !/^\/boards\/[^/]+\/?$/.test(location.pathname)
         || [...query].some(([key, value]) => key !== 'unread' && !(key === 'new' && value === '1'))) return;
-    let newest;
-    let newestId = -1n;
+    let oldest;
+    let oldestId;
     for (const post of globalThis.Okounguts.unreadPosts()) {
       const id = /^article-(\d+)$/.exec(post.id)?.[1];
-      if (id && BigInt(id) > newestId) {
-        newest = post;
-        newestId = BigInt(id);
+      if (!id) continue;
+      const articleId = BigInt(id);
+      if (oldestId === undefined || articleId < oldestId) {
+        oldest = post;
+        oldestId = articleId;
       }
     }
-    if (!newest) return;
-    if (!newest.hasAttribute('tabindex')) newest.tabIndex = -1;
-    newest.focus({ preventScroll: true });
-    newest.scrollIntoView({ block: 'start', behavior: 'instant' });
+    if (!oldest) return;
+    if (!oldest.hasAttribute('tabindex')) oldest.tabIndex = -1;
+    oldest.focus({ preventScroll: true });
+    oldest.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
 
   function schedule() {

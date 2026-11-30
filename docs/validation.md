@@ -1,5 +1,12 @@
 # Validation log
 
+## 0.2.9 — oldest unread on entry
+
+The entry fixture places the oldest unread article after a newer unread article
+in the DOM and verifies that the oldest one receives focus. Direct post links,
+paging and the saved opt-out still take precedence. The Android APK builds
+and passes lint. The updated APK is staged locally for the next phone test.
+
 ## 0.2.8 — club switching, unread entry and font sizing
 
 33 automated checks passed. Fixtures verify one favourites GET on explicit open,
