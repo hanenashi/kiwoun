@@ -285,3 +285,123 @@ Avoid mixing a broad refactor with the menu rewrite or independent bug fixes.
 This review supports the existing direction: a better Okoun, not a
 reimplementation of Okoun. No runtime changes or independently reproduced
 device failures are claimed by this review.
+
+## Future GUI idea — spatial navigation (2026-12-01)
+
+Owner's idea: animate navigation from the favourites list into a club and
+back, and from a club into an isolated reply thread and back. The purpose is
+to preserve the reader's mental picture of where they came from, not merely
+to decorate page changes. This is a future experiment after the header/menu
+work, not a requirement for the next release.
+
+### Three spatial layers
+
+```text
+Oblíbené            →  Club timeline        →  Vlákno
+Favourite list         Selected club           Root and related replies
+                       ← Back                  ← Back
+```
+
+Entering a club brings a new opaque pane in from the right. Entering a thread
+does the same at the next level. Back reverses the movement, revealing the
+previous surface at its original position. The underlying surface could
+move slightly (e.g. 20–25% of its width) to convey depth while remaining
+recognizable. Avoid crossfading the whole page or resetting the toolbar
+unnecessarily. Start with roughly 220–280 ms and a gentle ease-out, then tune
+on the phone. Respect reduced-motion preferences; instant navigation must
+remain fully functional.
+
+The ChatGPT discussion included a three-pane interactive mockup with synthetic
+posts: tap Fotografie in Oblíbené, then Zobrazit vlákno in the club, then Back
+twice. The concept is useful as a behavioral reference, not production code.
+
+### State continuity is the real feature
+
+- Return from a club to the same favourite row, list scroll position, filter
+  and sort state, where applicable. Do not fetch the favourites list again
+  just to replay the transition.
+- Return from a thread to the exact originating post and viewport offset,
+  preserving expanded previews and any existing unsent draft where feasible.
+- Keep stable post/club identifiers and an offset as restoration anchors.
+  A screenshot or a pixel offset alone is not sufficient when content moves.
+- Direct links, unread jumps, search results, ordinary pagination, reloads
+  and external links must retain their existing semantics. Do not animate an
+  unrelated route as though it had a known parent.
+- Distinguish the favourites drawer (a temporary panel for quick switching)
+  from a genuine list-to-club navigation layer. Explore both entry paths;
+  closing a drawer is not the same operation as navigating Back. Preserve
+  actual browser history, and never invent a favourites history entry for
+  a club opened directly.
+
+### Isolated thread view
+
+Keep two distinct operations:
+
+| Action | Behavior |
+| --- | --- |
+| Tap the existing parent reference | Expand the loaded parent excerpt inline, as today. |
+| Zobrazit vlákno (Show thread) | Open a full-width, isolated conversation pane, sliding in from the right. |
+| Back from thread | Return to the same originating post in the club. |
+| Back from club entered via favourites | Return to the same favourites context. |
+
+The thread should contain its root and related replies, including branches
+where available, not unrelated conversations from the club. Preserve original
+post content, IDs, links and native actions where safely supported. Start by
+investigating classic Okoun's native thread routes and reply relationship
+semantics through Okounguts and the approved inspection workflow. Prefer a
+native thread page with Kiwoun styling over recreating a conversation engine.
+
+If native thread support is incomplete, label partial/local results honestly
+and retain a native navigation fallback. Do not claim that all replies are
+present merely because the currently loaded club window has been filtered.
+No speculative recursive requests, background crawling, automatic read-state
+changes or cloning live reply forms. Explicit thread entry may justify a
+bounded request only after verifying native read/visit effects and ownership.
+Decide thread order, focus on the selected reply, and root/branch presentation
+after inspecting actual native behavior.
+
+### Implementation avenues — investigate before choosing
+
+1. Prefer ordinary same-origin document navigation enhanced with the
+   cross-document View Transition API (CSS `@view-transition`, where supported).
+   Both eligible documents must opt in. Investigate direction detection,
+   transition timing, scroll restoration and interaction with the existing
+   document-start assets. Browser-generated transition snapshots are visual
+   aids, not retained live pages.
+2. If the available engines cannot do this reliably, keep native navigation
+   without animation. An explicitly scoped same-document thread pane might
+   later be appropriate if native thread data and form ownership make it safe.
+   Do not convert the whole site to a SPA, introduce a second hidden browser,
+   or fetch and replace arbitrary documents merely to obtain an animation.
+3. Compare with BokounApp's reader-pane experience (0.7.7–0.7.9, see
+   [BokounApp README](https://github.com/hanenashi/bokounapp/blob/main/README.md)):
+   prepare the destination before moving surfaces, keep geometry stable,
+   cancel stale transitions, and preserve the origin anchor. Borrow the
+   behavioral lessons, not the Kotlin/WebView implementation.
+
+Cross-document View Transition support varies by browser and engine version.
+The discussion noted a prospective Firefox 162 rollout in December 2026;
+this is not evidence that Kiwoun's current GeckoView or Kiwi build supports
+it. Verify the pinned Gecko runtime and actual Chromium/Kiwi targets before
+selecting a technique. Do not change the engine solely for animation without
+considering security updates and the rest of the app.
+
+### Navigation and safety checks
+
+Integrate this with the previously proposed Back hierarchy: system keyboard
+first, then active menu subview/drawer, then actual thread/club navigation,
+then background the app at the start of history. One Back event produces one
+transition. Keep explicit accessible Back controls where useful; defer
+interactive swipe-back gestures until basic navigation is stable.
+
+Test rapid taps, Back during a transition or slow load, request failures,
+long titles, unread/direct links, browser history restoration, keyboard and
+draft preservation, process recreation, reduced motion, and native
+`/postArticle.do` responses. Never replay a POST to animate or restore a page.
+Allow the browser to navigate normally whenever transition setup fails.
+Do not leave invisible interactive surfaces or trap focus in old content.
+
+Success means that favourites → club → thread → club → favourites feels like
+moving through a coherent space, with correct content and positions even
+when animations are disabled. No implementation or fresh compatibility
+test is claimed by this brainstorming entry.
