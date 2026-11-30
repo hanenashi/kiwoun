@@ -4,12 +4,12 @@ A small browser extension for reading **classic www.okoun.cz in Kiwi**, in
 portrait orientation. One readable column, quieter page controls, and bundled
 styles that do not wait for GitHub downloads or image loading.
 
-Current prerelease: **[0.2.9](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.9)**.
+Current prerelease: **[0.2.10](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.10)**.
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
 
-Version 0.2.9 adds a favourites drawer, an optional jump to the oldest unread
-post on the current club page, and a live font-size slider as the first reading control.
+Version 0.2.10 adds expandable reply previews for parents already loaded on the
+club page. The original parent link is available even if the preview is empty.
 It retains early composer opening, labelled club search, local welcome expansion,
 readable native code in dark mode,
 full-width replies and visible post highlighting, with the Okounguts inventory
@@ -21,7 +21,7 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 
 ## Install on Kiwi
 
-1. Download **[kiwoun-0.2.9.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.9/kiwoun-0.2.9.zip)**.
+1. Download **[kiwoun-0.2.10.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.10/kiwoun-0.2.10.zip)**.
    This repository is private, so GitHub downloads require access to it.
 2. In Kiwi open **Extensions** (`chrome://extensions`) and enable **Developer mode**.
 3. Choose **+ (from .zip/.crx/.user.js)** and select the ZIP. That label was
@@ -32,7 +32,7 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 5. Finish or preserve any unsent draft, then open a normal Okoun club URL.
    Keep Kiwi's **Desktop site** off.
 
-The 0.2.9 ZIP and APK are ready for the next device check.
+The 0.2.10 ZIP is for the Kiwi test pass.
 
 ## Reading and writing
 
@@ -102,7 +102,7 @@ live CSS previews last only until navigation and do not install an update.
 
 ## Current verification
 
-**33 automated checks pass**: seven dictionary checks and twenty-six tests with the
+**34 automated checks pass**: seven dictionary checks and twenty-seven tests with the
 actual extension loaded in isolated Chromium 145. They include native-form POST
 navigation to `/postArticle.do`, composer/reply draft retention, form ownership,
 saved preferences, early rendering and 320/390/412/1280 px layout checks. They also
@@ -178,7 +178,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.2.9.zip`, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.2.10.zip`, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

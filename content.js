@@ -479,6 +479,76 @@
     anchor.textContent = `${day}.${month}. ${String(hour).padStart(2, '0')}:${match[5]}`;
   }
 
+  function mountParentReference(post, nativeLink) {
+    if (!nativeLink) return;
+    let url;
+    try {
+      url = new URL(nativeLink.href, location.href);
+    } catch {
+      return;
+    }
+    if (url.origin !== location.origin || url.username || url.password
+        || !/^#article-\d+$/.test(url.hash) || url.hash.slice(1) === post.id
+        || (url.pathname !== location.pathname && !/^\/boards\/[^/]+\/?$/.test(url.pathname))) return;
+
+    const canonical = document.querySelector('#kiwoun-toolbar h2 a[href]');
+    const boardPath = canonical ? new URL(canonical.href).pathname : location.pathname;
+    const findParent = () => {
+      if (url.pathname.replace(/\/$/, '') !== boardPath.replace(/\/$/, '')
+          && url.pathname !== location.pathname) return null;
+      const target = document.getElementById(url.hash.slice(1));
+      const parts = globalThis.Okounguts.postParts(target);
+      if (!parts || parts.ignored || target.classList.contains('held-item')) return null;
+      return parts;
+    };
+    const original = () => element('a', {
+      href: url.href, className: 'kiwoun-parent-original',
+    }, 'Otevřít původní příspěvek');
+    const details = element('details', { className: 'kiwoun-parent' });
+    const summary = element('summary');
+    const icon = element('span', { className: 'kiwoun-parent-icon' }, '↳');
+    icon.setAttribute('aria-hidden', 'true');
+    const label = element('span', {}, 'Odpověď na příspěvek');
+    summary.append(icon, label);
+    const preview = element('div', { className: 'kiwoun-parent-preview' });
+    details.append(summary, preview);
+    post.querySelector(':scope > .actions').before(details);
+
+    function describe(parts) {
+      const author = parts?.author?.textContent.trim();
+      if (author) label.textContent = `Odpověď na: ${author}`;
+      const image = parts?.avatar?.querySelector('img');
+      if (!image?.complete || !image.naturalWidth || !image.naturalHeight || icon.firstElementChild) return;
+      // Paint an already downloaded avatar without creating another image request.
+      const canvas = element('canvas', { width: 48, height: 48 });
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const size = Math.min(image.naturalWidth, image.naturalHeight);
+      try {
+        ctx.drawImage(image, (image.naturalWidth - size) / 2, (image.naturalHeight - size) / 2,
+          size, size, 0, 0, 48, 48);
+        icon.replaceChildren(canvas);
+      } catch {
+        // Some avatar formats cannot be painted. Keep the reply marker.
+      }
+    }
+    describe(findParent());
+    details.addEventListener('toggle', () => {
+      preview.replaceChildren();
+      if (!details.open) return;
+      const parent = findParent();
+      describe(parent);
+      const body = parent?.element.querySelector(':scope > .content');
+      const text = body?.getClientRects().length ? body.innerText.trim() : '';
+      const title = parent?.title?.innerText.trim();
+      if (title) preview.append(element('strong', {}, title));
+      const excerpt = Array.from(text).slice(0, 700).join('');
+      preview.append(element('div', { className: 'kiwoun-parent-excerpt' },
+        excerpt ? excerpt + (excerpt.length < text.length ? '…' : '') : 'Textový náhled není k dispozici.'));
+      preview.append(original());
+    });
+  }
+
   function enhancePosts() {
     const posts = globalThis.Okounguts?.allPosts() || Array.from(document.querySelectorAll('div.item[id^="article-"]'));
     for (const post of posts) {
@@ -513,6 +583,7 @@
         }
         header.append(menu);
         menu.addEventListener('toggle', () => { if (menu.open) closeMenus(menu); });
+        mountParentReference(post, parts?.parent);
       }
     }
   }

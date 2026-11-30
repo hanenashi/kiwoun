@@ -116,8 +116,10 @@ post was required. No captured private HTML or screenshot belongs in this repo.
 | Favorite form | `body.myboards form[action='/markFavouriteBoards.do']` | Contains native controls and groups of `h3` plus `div.item`; do not auto-submit. |
 | Board link | `a[href^='/boards/']` | Shared discovery hook; qualify by region when changing layout. |
 
-`postParent` (`.actions a.prev`) is based on the existing classic styling
-contract; a parent reference was not explicitly exercised during this audit.
+`postParent` (a linked `a.prev` inside the direct post actions) follows the
+classic styling contract. Kiwoun resolves `#article-…` references against
+loaded posts on the same board and keeps the original link available. This
+behavior is fixture tested. An installed Kiwi test with native replies is pending.
 Reply composers, anonymous login behavior, moderator submission, profile pages,
 and alternate board view modes require further live verification before claiming
 complete coverage. The additional read-only search/messages observations below

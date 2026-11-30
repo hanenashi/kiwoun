@@ -1,5 +1,12 @@
 # Validation log
 
+## 0.2.10 — inline reply preview
+
+The Chromium fixture covers loaded and missing parents, full width at 320 px,
+unchanged URL and native actions, and zero requests when expanding or closing.
+The live test board returned no parent links. The gateway could not sign in for
+a broader markup check. Installed Kiwi verification is pending.
+
 ## 0.2.9 — oldest unread on entry
 
 The entry fixture places the oldest unread article after a newer unread article

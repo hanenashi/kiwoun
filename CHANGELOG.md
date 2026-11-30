@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.10
+
+- Expand a reply’s parent at full width when it is already on the page.
+  Keep the original link available and use an avatar from the loaded image.
+
 ## 0.2.9
 
 - Focus the oldest unread post on the loaded club page. The existing reading

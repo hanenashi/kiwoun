@@ -34,7 +34,7 @@
     postIgnoredBody: ".ignored-body",
     postActions: ".actions",
     postReply: ".actions a.reply",
-    postParent: ".actions a.prev",
+    postParent: ":scope > .actions a.prev[href]",
     pager: ".pager",
     pagerLinks: ".pager a[href]",
     boardLinks: "a[href^='/boards/']",

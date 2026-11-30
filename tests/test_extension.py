@@ -289,6 +289,42 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.page.url, TARGET)
         self.assertEqual(self.page.evaluate("document.activeElement.id"), "kiwoun-back")
 
+    def test_reply_parent_expands_in_place_and_preserves_native_actions(self):
+        fixture = FIXTURE.replace(
+            '<a class="reply" href="?replyTo=101">',
+            '<a class="prev" href="/boards/nepotrebny_pokus?f=2#article-100">Parent</a>'
+            '<a class="reply" href="?replyTo=101">')
+        fixture = fixture.replace(
+            '<a class="reply" href="?replyTo=100">',
+            '<a class="prev" href="#article-999">Missing parent</a>'
+            '<a class="reply" href="?replyTo=100">')
+        self.page.route(TARGET, lambda route: route.fulfill(status=200, content_type="text/html", body=fixture))
+        self.page.set_viewport_size({"width": 320, "height": 700})
+        self.page.goto(TARGET)
+        self.page.locator("#article-101 > .kiwoun-parent > summary").wait_for()
+        requests = []
+        self.page.on("request", lambda request: requests.append(request.url))
+        post = self.page.locator("#article-101")
+        preview = post.locator(".kiwoun-parent-preview")
+        self.assertTrue(preview.is_hidden())
+        post.get_by_text("Odpověď na: Fixture writer", exact=True).click()
+        preview.get_by_text("Synthetic post subject").wait_for()
+        self.assertIn("A readable post", preview.inner_text())
+        self.assertEqual(preview.locator("a").get_attribute("href"), TARGET + "?f=2#article-100")
+        self.assertEqual(post.locator(":scope > .actions a.prev").get_attribute("href"),
+                         "/boards/nepotrebny_pokus?f=2#article-100")
+        self.assertEqual(preview.locator("img, form, [id]").count(), 0)
+        self.assertAlmostEqual(preview.bounding_box()["width"], post.bounding_box()["width"], delta=1)
+        self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"), 321)
+        post.get_by_text("Odpověď na: Fixture writer", exact=True).click()
+        self.assertTrue(preview.is_hidden())
+        self.page.locator("#article-100 > .kiwoun-parent > summary").click()
+        missing = self.page.locator("#article-100 > .kiwoun-parent > .kiwoun-parent-preview")
+        missing.get_by_text("Textový náhled není k dispozici.").wait_for()
+        self.assertEqual(missing.locator("a").get_attribute("href"), TARGET + "#article-999")
+        self.assertEqual(requests, [])
+        self.assertEqual(self.page.url, TARGET)
+
     def test_early_compose_works_before_native_binding_and_keeps_later_toggle(self):
         self.page.goto(TARGET + '?fixtureDelayComposer=1#article-100')
         self.page.locator('#kiwoun-compose').wait_for()
