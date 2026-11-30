@@ -289,6 +289,55 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.page.url, TARGET)
         self.assertEqual(self.page.evaluate("document.activeElement.id"), "kiwoun-back")
 
+    def test_favorites_filter_and_czech_order_use_the_loaded_list(self):
+        clubs = [
+            ("chimera", "Chiméra"), ("caj", "Čaj"), ("jaro", "Jaro"),
+            ("cesta", "Cesta"), ("hrad", "Hrad"),
+        ]
+        rows = "".join(
+            f'<div class="item board"><a class="name" href="/boards/{slug}">{name}</a>'
+            f'<b><a href="/boards/{slug}?unread">2 nové</a></b></div>'
+            for slug, name in clubs
+        )
+        fixture = f'<body class="myboards"><form action="/markFavouriteBoards.do">{rows}</form>'
+        requests = []
+
+        def serve(route):
+            requests.append(route.request.method)
+            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=fixture)
+
+        self.page.route("**/favourites.jsp", serve)
+        self.page.set_viewport_size({"width": 320, "height": 700})
+        panel = self.page.locator("#kiwoun-favorites-panel")
+        names = panel.locator("li a:first-child")
+        order = panel.get_by_role("combobox", name="Řazení oblíbených klubů")
+        query = panel.get_by_role("searchbox", name="Filtrovat oblíbené kluby")
+        self.page.locator("#kiwoun-back").click()
+        order.wait_for()
+        self.assertEqual(names.all_text_contents(), [name for _, name in clubs])
+        order.select_option("alphabetical")
+        self.assertEqual(names.all_text_contents(), ["Cesta", "Čaj", "Hrad", "Chiméra", "Jaro"])
+        self.assertEqual(panel.evaluate("node => node.scrollWidth"), panel.evaluate("node => node.clientWidth"))
+        self.page.screenshot(path="/tmp/kiwoun-favourites-320.png")
+        query.fill("CAJ")
+        self.assertEqual(names.all_text_contents(), ["Čaj"])
+        self.assertTrue(panel.locator('a[href$="/boards/caj?unread"]').is_visible())
+        self.page.set_viewport_size({"width": 1280, "height": 800})
+        self.page.screenshot(path="/tmp/kiwoun-favourites-filtered-1280.png")
+        query.fill("zzzzz")
+        self.assertEqual(panel.get_by_role("status").inner_text(), "Žádné odpovídající kluby.")
+        self.assertEqual(names.count(), 0)
+        self.assertEqual(requests, ["GET"])
+        self.page.keyboard.press("Escape")
+        self.assertTrue(panel.is_hidden())
+        self.page.reload()
+        self.page.locator("#kiwoun-back").click()
+        order.wait_for()
+        self.assertEqual(query.input_value(), "")
+        self.assertEqual(order.input_value(), "alphabetical")
+        self.assertEqual(names.all_text_contents(), ["Cesta", "Čaj", "Hrad", "Chiméra", "Jaro"])
+        self.assertEqual(requests, ["GET", "GET"])
+
     def test_reply_parent_expands_in_place_and_preserves_native_actions(self):
         fixture = FIXTURE.replace(
             '<a class="reply" href="?replyTo=101">',

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.11
+
+- Filter the favourites drawer by club name, with or without accents.
+- Switch between Okoun's order and Czech alphabetical order. The selection
+  persists locally and both native club links and unread shortcuts stay available.
+
 ## 0.2.10
 
 - Expand a reply’s parent at full width when it is already on the page.

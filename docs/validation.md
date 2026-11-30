@@ -1,5 +1,13 @@
 # Validation log
 
+## 0.2.11 — favourites filtering and sorting
+
+- Isolated Chromium with a synthetic favourites response exercises the drawer
+  at 320 and 1280 CSS pixels. It covers Czech order including H → Ch → J,
+  accent-insensitive filtering, the no-match state, original unread links,
+  sort persistence across reload, and one GET per opening.
+- Live rendering with an installed Kiwi update is pending.
+
 ## 0.2.10 — inline reply preview
 
 The Chromium fixture covers loaded and missing parents, full width at 320 px,

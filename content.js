@@ -4,7 +4,7 @@
   if (globalThis.__kiwounLoaded) return;
   globalThis.__kiwounLoaded = true;
 
-  const DEFAULTS = Object.freeze({ fontSize: 18, theme: 'light', jumpToUnread: true });
+  const DEFAULTS = Object.freeze({ fontSize: 18, theme: 'light', jumpToUnread: true, sortFavorites: false });
   const MIN_FONT_SIZE = 12;
   const MAX_FONT_SIZE = 36;
   const THEMES = ['light', 'dark', 'system'];
@@ -22,6 +22,7 @@
         && value.fontSize <= MAX_FONT_SIZE ? value.fontSize : DEFAULTS.fontSize,
       theme: THEMES.includes(value?.theme) ? value.theme : DEFAULTS.theme,
       jumpToUnread: typeof value?.jumpToUnread === 'boolean' ? value.jumpToUnread : DEFAULTS.jumpToUnread,
+      sortFavorites: value?.sortFavorites === true,
     };
   }
 
@@ -206,19 +207,45 @@
     const fullPage = element('a', { href: anchor.href }, 'Všechny oblíbené kluby');
     const close = element('button', { type: 'button' }, 'Zavřít');
     heading.append(fullPage, close);
+    const tools = element('div', { className: 'kiwoun-favorites-tools', hidden: true });
+    const filter = element('input', { type: 'search', placeholder: 'Filtrovat kluby' });
+    filter.setAttribute('aria-label', 'Filtrovat oblíbené kluby');
+    const order = element('select');
+    order.setAttribute('aria-label', 'Řazení oblíbených klubů');
+    order.append(element('option', { value: 'native' }, 'Podle Okounu'),
+      element('option', { value: 'alphabetical' }, 'Abecedně'));
+    tools.append(filter, order);
     const status = element('p');
     status.setAttribute('role', 'status');
     const list = element('ul');
-    panel.append(heading, status, list);
+    panel.append(heading, tools, status, list);
     toolbar.append(panel);
     anchor.setAttribute('aria-controls', panel.id);
     anchor.setAttribute('aria-expanded', 'false');
     let active;
+    let entries = [];
+    const collator = new Intl.Collator('cs');
+    const searchKey = text => text.toLocaleLowerCase('cs').normalize('NFD').replace(/\p{M}/gu, '');
+    function renderFavorites() {
+      const query = searchKey(filter.value.trim());
+      const visible = entries.filter(entry => entry.key.includes(query));
+      if (order.value === 'alphabetical') visible.sort((a, b) => collator.compare(a.name, b.name));
+      list.replaceChildren(...visible.map(entry => entry.item));
+      status.textContent = visible.length ? '' : (entries.length ? 'Žádné odpovídající kluby.' : 'Žádné oblíbené kluby.');
+    }
+    filter.addEventListener('input', renderFavorites);
+    order.addEventListener('change', () => {
+      saveSettings({ ...settings, sortFavorites: order.value === 'alphabetical' });
+      renderFavorites();
+    });
     closeFavorites = (restoreFocus = false) => {
       if (panel.hidden) return;
       active?.abort();
       active = null;
       panel.hidden = true;
+      tools.hidden = true;
+      filter.value = '';
+      entries = [];
       list.replaceChildren();
       anchor.setAttribute('aria-expanded', 'false');
       if (restoreFocus) anchor.focus({ preventScroll: true });
@@ -270,9 +297,12 @@
             unread.setAttribute('aria-label', `Nepřečtené v klubu ${board.textContent}: ${unread.textContent}`);
             item.append(unread);
           }
-          list.append(item);
+          const name = board.textContent;
+          entries.push({ name, key: searchKey(name), item });
         }
-        status.textContent = list.childElementCount ? '' : 'Žádné oblíbené kluby.';
+        order.value = settings.sortFavorites ? 'alphabetical' : 'native';
+        tools.hidden = entries.length === 0;
+        renderFavorites();
       } catch {
         if (active === request) status.textContent = 'Seznam nelze načíst. Otevřete stránku oblíbených klubů.';
       } finally {
