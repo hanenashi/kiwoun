@@ -154,3 +154,134 @@ native search form ownership, menu Back/Escape focus, and an unsent main or
 inline reply draft. Include the bundled Android wrapper in the eventual check
 because it shares the same reader assets. Record fixture, desktop preview, and
 installed-device evidence separately. See [docs/operations.md](docs/operations.md).
+
+## ChatGPT cross-review — 2026-12-01
+
+This is a second perspective on the proposal above, not a replacement for it.
+The document is a shared brainstorming surface for the owner, ChatGPT, Codex
+CLI and the Codex app. Keep proposed decisions separate from implemented and
+device-verified behavior.
+
+### Prefer the unified toolbar
+
+Agree with **One menu** as the starting point. The homepage and club should
+feel like the same application, with route-specific actions rather than two
+unrelated headers:
+
+```text
+Home   Okoun                            [★] [⋯]
+Club   Club title                   [★] [✎] [⋯]
+```
+
+The star is more accurate than a back chevron: this is a destination switcher,
+not browser-history navigation. Keep genuine Back behavior separate. Defer
+the dedicated search button until daily use demonstrates a need.
+
+Suggested club menu order for discussion: Úvod Okounu, Hledat kluby,
+Hledat v klubu, Čtení (with current size), O klubu, Účet a zprávy, other
+native navigation and contextual moderation where available. Hide actions
+that genuinely do not apply to the route, without losing access to native
+functionality.
+
+### Separate reading and interface scale
+
+A reading size of 13 px must not shrink toolbar icons, touch targets, menu
+labels, or account controls to 13 px. Establish independent reader and UI
+typography variables. Keep the closed toolbar around 48 CSS px and main
+touch targets around 44 CSS px under normal scaling; allow growth with
+accessibility/font scaling. Do not impose a fixed height that clips labels
+or controls. Check long Czech club names, 320 px portrait, large reading text,
+and zoom independently. Avoid introducing another user-facing preference
+unless the default behavior proves insufficient.
+
+### Treat the menu as a temporary navigation surface
+
+Prefer a small explicit state machine over nested independent disclosures:
+closed, favourites, menu root, or a single selected menu subview. Give one
+coordinator responsibility for transitions, Escape, focus and dismissals.
+Opening a subview replaces the menu contents rather than stacking panels.
+Back from a subview returns to the menu root and restores focus to its row;
+Close dismisses to the toolbar trigger. Switching between the star and menu
+should never leave two panels open.
+
+Retain original native form nodes and handlers, including hidden fields and
+form ownership. Preserve entered search queries when changing views. Do not
+move or destroy active composer nodes. Where appropriate, use an accessible
+non-modal disclosure with explicit controls; if the surface is made modal,
+provide real modal focus and dismissal semantics. Keep the post list and
+scroll anchor stable beneath the panel, including while the keyboard opens.
+Avoid building an entire client-side router for this small feature.
+
+A future optional dot on the favourites star could indicate known unread
+activity. Only use already available, trustworthy activity metadata; no new
+network requests merely to paint the dot. Missing or stale information is
+not proof of zero unread posts.
+
+### Android Back and the Gecko wrapper
+
+The Android preview now makes native Back integration worth considering,
+without moving reader UI ownership into Java. Proposed priority when the
+keyboard/system has not already consumed Back:
+
+1. If a Kiwoun menu subview is open, return to its root.
+2. If a drawer or menu is open, dismiss it and restore focus.
+3. Otherwise, use Gecko browser history.
+4. At the beginning of history, background the app as today.
+
+This is proposed behavior, not a claim that the current wrapper implements
+it. Reuse the same web-side dismissal transition for Escape and Android Back.
+If host integration needs messaging, make it a narrowly scoped contract for
+the trusted built-in extension on classic Okoun origins only (e.g. handled
+or not handled). Do not expose a general-purpose JavaScript bridge. Resolve
+one Back event once, guard against stale/asynchronous responses across
+navigation, and retain normal history behavior when no panel is active.
+Do not dismiss, discard or submit a draft implicitly. Test keyboard-first
+behavior, post-submit responses, long history, process death and ordinary
+browser Back independently.
+
+### Keep growth under control — after the redesign
+
+BokounApp previously needed to split its oversized integration point.
+Kiwoun should learn from that without prematurely building a framework.
+After the menu behavior is stable, assess whether the shared scripts would
+benefit from a small responsibility-based split:
+
+| Candidate module | Responsibility |
+| --- | --- |
+| okounguts.js | Read-only native DOM dictionary; unchanged boundary |
+| content.js | Initialization and incremental enhancement coordination |
+| navigation.js | Shared toolbar, menu state and favourites |
+| reader.js | Post enhancements, references and reading-position behavior |
+| settings.js | Preferences, storage and settings UI |
+| styles.css | Shared visual system |
+
+These names are illustrative, not required files. Split only where it
+reduces coupling or makes regression tests easier. Keep script load order
+explicit, bundle locally, and verify both browser ZIP and Android-generated
+extension assets. No separate Android implementation of the same menu.
+Avoid mixing a broad refactor with the menu rewrite or independent bug fixes.
+
+### Review and collaboration checkpoints
+
+- Keep the original proposal's small independent late-post, Prism and UTF-8
+  fixes separate from the toolbar/menu redesign; reproduce source-review
+  findings with focused regression tests before declaring them resolved.
+- Establish menu state/focus tests (including one Escape per transition),
+  late-arriving native actions/parent links, retained search/draft nodes,
+  and unchanged native navigation before packaging a candidate.
+- Compare matching routes, sign-in state, CSS viewport and reading/UI scales
+  across desktop Chromium, Kiwi on Pixel and the standalone Gecko app.
+  Document actual results separately from synthetic fixtures.
+- Preserve no-polling, native account ownership, read-only Okounguts and
+  deliberate real-write authorization. See [ideas.md](ideas.md) for the
+  broader Android distribution and keepalive experiments; do not fold them
+  into this UI pass.
+- Use Git as the shared handoff: refresh the branch before editing, record
+  decisions and open questions in this document, keep changes focused and
+  record test/device evidence with the relevant commit. Avoid concurrent
+  edits to the same files and do not silently overwrite another agent's work.
+  The owner decides which ideas graduate into implementation.
+
+This review supports the existing direction: a better Okoun, not a
+reimplementation of Okoun. No runtime changes or independently reproduced
+device failures are claimed by this review.
