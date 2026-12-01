@@ -1,21 +1,22 @@
 # Kiwoun
 
-A small browser extension for reading **classic www.okoun.cz in Kiwi**, in
-portrait orientation. One readable column, quieter page controls, and bundled
-styles that do not wait for GitHub downloads or image loading.
+A browser extension for reading **classic www.okoun.cz**, with a readable
+mobile layout and responsive desktop controls. It keeps page navigation compact
+and bundles its styles locally, so it does not wait for GitHub downloads or
+image loading.
 
 Current prerelease: **[0.2.11](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.11)**.
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
 
 Version 0.2.11 adds filtering and optional Czech alphabetical order to the
-favourites drawer. Expandable reply previews show parents already loaded on the
-club page and keep the original parent link available.
-It retains early composer opening, labelled club search, local welcome expansion,
-readable native code in dark mode,
-full-width replies and visible post highlighting, with the Okounguts inventory
-and wide-formula handling from the
-[Okoun Night review](docs/okounnight-review.md). The 0.2.4 candidate was not published.
+favourites drawer. The current development source adds more sorting choices,
+unread counts and post highlighting, compact responsive navigation, expandable
+reply ancestry with bounded older-post lookup, and an isolated view of related
+posts already loaded on the page. It also preserves native reply/composer forms,
+club search, welcome expansion and readable code/formulas in dark mode. The
+[Okoun Night review](docs/okounnight-review.md) records the adopted native-DOM
+constraints. The 0.2.4 candidate was not published.
 
 The standalone Android preview bundles the same reader in GeckoView. See the
 [Android build and testing notes](docs/android.md).
@@ -129,12 +130,13 @@ live CSS previews last only until navigation and do not install an update.
 
 ## Current verification
 
-**35 automated checks pass**: seven dictionary checks and twenty-eight tests with the
-actual extension loaded in isolated Chromium 145. They include native-form POST
-navigation to `/postArticle.do`, composer/reply draft retention, form ownership,
-saved preferences, early rendering and 320/390/412/1280 px layout checks. They also
-cover welcome expansion, native Prism styles, ignored/highlighted posts and
-keyboard/overflow behavior for wide formulas.
+**42 automated checks pass**: 35 browser and manifest checks with the actual
+extension loaded in isolated Chromium 145, plus seven JavaScript checks. Coverage
+includes native-form POST navigation to `/postArticle.do`, composer/reply draft
+retention, form ownership, saved preferences, early rendering, and 320/390/412/1280 px
+layouts. It also covers welcome expansion, native Prism styles, ignored and
+highlighted posts, keyboard/overflow behavior for wide formulas, and the newer
+reader controls.
 
 The delayed-handler regression starts a draft before native toggle binding,
 attaches that handler later, then checks close/reopen, the same form node, retained
