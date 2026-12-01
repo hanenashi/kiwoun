@@ -35,19 +35,44 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 
 The 0.2.11 ZIP is for the Kiwi test pass.
 
-## Reading and writing
+The development source shares one toolbar and menu across home and club pages.
+**Hledat kluby**, **Hledat v klubu**, **Čtení**, and **Účet a zprávy** each open
+a view within the menu. Back or Escape returns one level and restores focus.
+The toolbar star opens the favourites drawer. On club pages, the yellow star
+in the toolbar menu is Okoun's add/remove favourite action for that club.
+On wide desktop windows the drawer docks on the left, and the reading column
+centres in the remaining space. The dock stays open when switching clubs until
+you close it. On mobile, favourites opens as a popup.
+Club pagers remain near the posts.
+On wider screens the panels align with their buttons and the homepage toolbar
+adds direct club search. Homepage directory sections can sit beside the
+discussion list when the native page provides the expected sections.
+
+On club pages, the avatar strip under a reply opens its ancestry in flat preview
+cards. For older posts, Kiwoun follows Okoun's direct links up to three times per
+search. You can search again up to a limit of 12 older-post requests per opening.
+An adjacent parent is marked with a dotted divider. Select a card's avatar to
+open the original post. **Zobrazit načtené vlákno** in the reply context isolates
+related posts already on the page. **Zpět do klubu** or Escape restores the club position. A compact pager
+shows the nearby page links first on narrow screens, with the other native
+destinations available in the page picker.
+
+## Reading and writing in 0.2.11
 
 Post text defaults to 18 px with 1.5 line spacing. Images fit the column; wide
 code and tables scroll within their own region. Wide KaTeX displays, when supplied
 by the site, receive focusable, labelled scroll regions too.
 
 - The favourites control opens a drawer with club links and separate unread
-  shortcuts. It loads when opened. Filter by club name, with or without Czech
-  accents. Switch between Okoun's order and Czech alphabetical order in the
-  drawer. Kiwoun remembers your order, and links the full favourites page at the top.
-- Each post has a 28 px avatar, author, compact date and **⋮** action menu. Native
+  shortcuts. Opening it loads the club list and refreshes counts from Okoun's
+  unread favourites page. Filter by club name, with or without Czech
+  accents. Use Okoun's order or Czech alphabetical order, with optional unread
+  clubs first in either mode, or sort by unread count from highest to lowest.
+  Kiwoun remembers your order and links the full favourites page at the top.
+- Unread posts use a brighter background. Each post has a 28 px avatar, author,
+  compact date and **⋮** action menu when replying is available. Native
   subjects, HTML, images and links use the full column below the headline.
-- Open the post menu for its native Reply and other available actions. An active
+- Open the post menu for **Odpovědět**. An active
   inline reply editor stays full width and remains visible when the menu closes.
 - The compose pencil opens Okoun's own composer. Its title, editor, format,
   Send, Preview and installed OPUc controls keep their native behavior.

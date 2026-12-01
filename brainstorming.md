@@ -405,3 +405,19 @@ Success means that favourites → club → thread → club → favourites feels 
 moving through a coherent space, with correct content and positions even
 when animations are disabled. No implementation or fresh compatibility
 test is claimed by this brainstorming entry.
+
+## Looking beyond the loaded thread
+
+[Fotki's page selection](https://github.com/hanenashi/fotki/blob/main/src/app.js#L434)
+and [GoToT's date search](https://github.com/hanenashi/gotot/blob/main/gotot.user.js#L278)
+are useful references for Classic Okoun's native pager. Both follow pager
+links and use the date in `f=YYYYMMDD-HHMMSS` to skip through history.
+Fotki caps the scan. GoToT compares each page's date range with the target,
+chooses a direction, and stops when visits repeat.
+
+For an unavailable parent, start by following its existing native link.
+If inline lookup proves worthwhile, try that one link on explicit request and
+confirm the exact article ID. For a future **Přejít na datum** action, follow
+native same-board links with a small request cap, cancellation and loop
+detection. Treat the site's cursors as opaque links and verify date and unread
+behavior before searching across multiple pages.
