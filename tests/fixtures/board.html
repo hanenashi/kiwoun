@@ -20,6 +20,7 @@
     .expbutton .post { display: none; }
     .markdown p { padding-top: .6em; }
     .post.content { background: #ffc180; border: 1px solid #b85f00; padding: 7px; }
+    .item .actions.replyForm a.reply { background: #ffc180 linear-gradient(orange, orange) no-repeat; border: 1px solid #b85f00; }
     .post.content > .ico.user { float: left; width: 50px; height: 50px; }
     .post.content form, .post.content .form { padding: 0 14px 0 67px; }
     .post.content .tools { margin: 7px 0; text-align: right; }
@@ -58,6 +59,10 @@
 <div class="yui-u ctx"><h3>Informace</h3><p>Secondary board information.</p><p>Správci: <a href="/users/moderator">Fixture moderator</a></p><ul><li><a href="/boardSettings.do?boardId=synthetic">Nastavení klubu</a></li></ul></div>
 <div class="yui-u yui-ge first main">
   <h2><a href="/boards/nepotrebny_pokus">Test board</a></h2>
+  <form name="markFavouriteBoardsForm" class="bmk" action="/markFavouriteBoards.do" method="post">
+    <input type="hidden" name="boardId" value="123">
+    <a href="javascript:document.markFavouriteBoardsForm.submit()" class="on" title="Vyřadit klub z oblíbených"><input type="submit" value="Vyřadit klub z oblíbených"></a>
+  </form>
   <br class="clr-l"><div class="settings"><a href="/boardSettings.do?boardId=synthetic">Nastavení klubu</a> <a href="/boardStatistics.do?boardId=synthetic">Statistiky</a></div>
   <div class="col"><div class="search"><form action="/boards/nepotrebny_pokus" method="get"><input class="text" name="searchedStrings" aria-label="Hledat v klubu"><input class="text authors" name="searchedUsers" aria-label="Autor"><button type="submit">Hledat v klubu</button></form></div></div>
   <div class="welcome expcol col">

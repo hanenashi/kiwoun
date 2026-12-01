@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 import subprocess
+import sys
 
 try:
     from playwright.sync_api import sync_playwright
@@ -41,7 +42,7 @@ class ManifestTests(unittest.TestCase):
             self.assertTrue((ROOT / name).is_file(), name)
 
     def test_archive_contains_only_extension_assets(self):
-        subprocess.run(["python3", "scripts/package.py"], cwd=ROOT, check=True,
+        subprocess.run([sys.executable, "scripts/package.py"], cwd=ROOT, check=True,
                        capture_output=True, text=True)
         version = json.loads((ROOT / "manifest.json").read_text())["version"]
         with ZipFile(ROOT / "dist" / f"kiwoun-{version}.zip") as archive:
@@ -83,7 +84,7 @@ class ExtensionTests(unittest.TestCase):
         self.page.locator("#kiwoun-toggle").wait_for(state="attached")
         self.open_settings()
         self.page.locator("#kiwoun-reset").click()
-        self.page.locator("#kiwoun-close").click()
+        self.page.locator("#kiwoun-menu-close").click()
         self.page.evaluate("document.querySelectorAll('details').forEach(node => node.open = false)")
 
     def open_settings(self):
@@ -135,9 +136,9 @@ class ExtensionTests(unittest.TestCase):
         self.assertTrue(self.page.locator('img[alt="Welcome sample"]').is_visible())
         self.assertEqual(self.page.locator('.welcome p').first.evaluate('node => getComputedStyle(node).display'), 'block')
         self.assertTrue(self.page.locator('.welcome form.expcol input[type=submit]').is_hidden())
-        self.page.locator('#kiwoun-board-tools > summary').click()
+        self.page.locator('#kiwoun-menu-back').click()
         self.assertTrue(self.page.locator('#welcome-last').is_hidden())
-        self.page.locator('#kiwoun-board-tools > summary').click()
+        self.page.locator('#kiwoun-board-tools-toggle').click()
         self.page.locator('.kiwoun-fold-welcome-native > summary').click()
         self.assertEqual(self.page.evaluate('window.fixtureWelcomeClicks'), 0)
         self.page.locator('.welcome form.expcol input[type=submit]').click()
@@ -160,19 +161,23 @@ class ExtensionTests(unittest.TestCase):
         for theme in ('light', 'dark'):
             self.open_settings()
             self.page.locator('#kiwoun-theme').select_option(theme)
-            self.page.locator('#kiwoun-close').click()
+            self.page.locator('#kiwoun-menu-close').click()
             metrics = self.page.locator('#article-101').evaluate("""post => ({
                 outline: getComputedStyle(post).outlineStyle,
                 outlineWidth: getComputedStyle(post).outlineWidth,
                 clamp: getComputedStyle(post.querySelector('.ignored-body')).maxHeight,
                 gradient: getComputedStyle(post.querySelector('.ignored-body'), '::after').backgroundImage,
                 background: getComputedStyle(document.body).backgroundColor,
+                unreadBackground: getComputedStyle(document.querySelector('#article-100')).backgroundColor,
+                unreadStripe: getComputedStyle(document.querySelector('#article-100 .kiwoun-post-header')).borderLeftWidth,
                 gutter: getComputedStyle(post.querySelector('.ignored-expand')).paddingLeft
             })""")
             self.assertEqual(metrics['outline'], 'solid')
             self.assertEqual(metrics['outlineWidth'], '2px')
             self.assertEqual(metrics['clamp'], '66px', 'Do not reveal ignored posts automatically')
             self.assertIn(metrics['background'], metrics['gradient'])
+            self.assertNotIn(metrics['unreadBackground'], (metrics['background'], 'rgba(0, 0, 0, 0)'))
+            self.assertEqual(metrics['unreadStripe'], '0px')
             self.assertEqual(metrics['gutter'], '0px')
             code = self.page.locator('#article-100 pre').evaluate("""pre => ({
                 text: getComputedStyle(pre.querySelector('code')).color,
@@ -247,6 +252,9 @@ class ExtensionTests(unittest.TestCase):
         self.page.keyboard.press("Escape")
         self.assertTrue(self.page.locator("#kiwoun-settings").is_hidden())
         self.assertEqual(self.page.locator("#kiwoun-toggle").get_attribute("aria-expanded"), "false")
+        self.assertTrue(self.page.locator("#kiwoun-toggle").evaluate("node => node === document.activeElement"))
+        self.page.keyboard.press("Escape")
+        self.assertTrue(self.page.locator("#kiwoun-overflow > summary").evaluate("node => node === document.activeElement"))
 
     def test_board_entry_focuses_oldest_unread_and_respects_reading_preference(self):
         fixture = FIXTURE.replace('class="item old" id="article-101"', 'class="item new" id="article-99"')
@@ -269,7 +277,7 @@ class ExtensionTests(unittest.TestCase):
         self.page.locator("#kiwoun-toolbar").wait_for()
         self.assertNotEqual(self.page.evaluate("document.activeElement.id"), "article-99")
 
-    def test_favorites_load_once_on_open_and_preserve_both_native_destinations(self):
+    def test_favorites_preserve_native_destinations_if_the_unread_page_is_unavailable(self):
         favorites = (ROOT / "tests/fixtures/favorites.html").read_text().replace(
             '</a></div></div><button', '</a><b><a href="/boards/synthetic?unread">2 nové</a></b></div></div><button')
         requests = []
@@ -277,36 +285,45 @@ class ExtensionTests(unittest.TestCase):
             requests.append(route.request.method)
             route.fulfill(status=200, content_type="text/html", body=favorites)
         self.page.route("**/favourites.jsp", serve)
+        self.page.route("**/fav/topics?unread", lambda route: route.fulfill(status=200, body="Unavailable"))
         self.assertEqual(requests, [])
         self.page.locator("#kiwoun-back").click()
         panel = self.page.locator("#kiwoun-favorites-panel")
         panel.locator('li a[href$="/boards/synthetic"]').wait_for(state="visible")
         self.assertTrue(panel.locator('li a[href$="/boards/synthetic?unread"]').is_visible())
         self.assertTrue(panel.get_by_text("Všechny oblíbené kluby").is_visible())
+        self.assertTrue(panel.get_by_text("Aktuální počty nových příspěvků se nepodařilo načíst.").is_visible())
         self.assertEqual(requests, ["GET"])
         self.page.keyboard.press("Escape")
         self.assertTrue(panel.is_hidden())
         self.assertEqual(self.page.url, TARGET)
         self.assertEqual(self.page.evaluate("document.activeElement.id"), "kiwoun-back")
 
-    def test_favorites_filter_and_czech_order_use_the_loaded_list(self):
+    def test_favorites_filter_and_all_sort_orders_use_the_loaded_list(self):
         clubs = [
-            ("chimera", "Chiméra"), ("caj", "Čaj"), ("jaro", "Jaro"),
-            ("cesta", "Cesta"), ("hrad", "Hrad"),
+            ("chimera", "Chiméra", "2 nové"), ("caj", "Čaj", "1 nový"), ("jaro", "Jaro", ""),
+            ("cesta", "Cesta", "1&#8239;234 nových"), ("hrad", "Hrad", "2 nové"),
+            ("breza", "Bříza", ""), ("les", "Les", "Nové"),
         ]
-        rows = "".join(
-            f'<div class="item board"><a class="name" href="/boards/{slug}">{name}</a>'
-            f'<b><a href="/boards/{slug}?unread">2 nové</a></b></div>'
-            for slug, name in clubs
-        )
-        fixture = f'<body class="myboards"><form action="/markFavouriteBoards.do">{rows}</form>'
+        rows = []
+        unread_rows = []
+        for slug, name, unread in clubs:
+            board = f'<a class="name" href="/boards/{slug}">{name}</a>'
+            stale = f'<b><a href="/boards/{slug}?unread">9 nových</a></b>' if slug in ("caj", "jaro") else ''
+            rows.append(f'<div class="item board">{board}{stale}</div>')
+            if unread:
+                destination = "" if slug == "caj" else "?unread"
+                shortcut = f'<strong><a href="/boards/{slug}{destination}">{unread}</a></strong>'
+                unread_rows.append(f'<div class="item board">{board}{shortcut}</div>')
+        fixture = '<body class="myboards"><form action="/markFavouriteBoards.do">{}</form>'
         requests = []
 
-        def serve(route):
-            requests.append(route.request.method)
-            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=fixture)
+        def serve(route, source, source_rows):
+            requests.append((source, route.request.method))
+            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=fixture.format("".join(source_rows)))
 
-        self.page.route("**/favourites.jsp", serve)
+        self.page.route("**/favourites.jsp", lambda route: serve(route, "all", rows))
+        self.page.route("**/fav/topics?unread", lambda route: serve(route, "unread", reversed(unread_rows)))
         self.page.set_viewport_size({"width": 320, "height": 700})
         panel = self.page.locator("#kiwoun-favorites-panel")
         names = panel.locator("li a:first-child")
@@ -314,29 +331,80 @@ class ExtensionTests(unittest.TestCase):
         query = panel.get_by_role("searchbox", name="Filtrovat oblíbené kluby")
         self.page.locator("#kiwoun-back").click()
         order.wait_for()
-        self.assertEqual(names.all_text_contents(), [name for _, name in clubs])
-        order.select_option("alphabetical")
-        self.assertEqual(names.all_text_contents(), ["Cesta", "Čaj", "Hrad", "Chiméra", "Jaro"])
+        native = [name for _, name, _ in clubs]
+        by_count = ["Cesta", "Chiméra", "Hrad", "Čaj", "Les", "Jaro", "Bříza"]
+        self.assertEqual(names.all_text_contents(), native)
+        one_new = panel.get_by_role("link", name="Nepřečtené v klubu Čaj: 1 nový")
+        self.assertEqual(one_new.get_attribute("href"), "https://www.okoun.cz/boards/caj")
+        self.assertEqual(panel.locator('a[href$="/boards/jaro?unread"]').count(), 0)
+        for mode, expected in (
+            ("alphabetical", ["Bříza", "Cesta", "Čaj", "Hrad", "Chiméra", "Jaro", "Les"]),
+            ("unread-native", ["Chiméra", "Čaj", "Cesta", "Hrad", "Les", "Jaro", "Bříza"]),
+            ("unread-alphabetical", ["Cesta", "Čaj", "Hrad", "Chiméra", "Les", "Bříza", "Jaro"]),
+            ("native", native),
+            ("unread-count", by_count),
+        ):
+            with self.subTest(mode=mode):
+                order.select_option(mode)
+                self.assertEqual(names.all_text_contents(), expected)
         self.assertEqual(panel.evaluate("node => node.scrollWidth"), panel.evaluate("node => node.clientWidth"))
         self.page.screenshot(path="/tmp/kiwoun-favourites-320.png")
         query.fill("CAJ")
         self.assertEqual(names.all_text_contents(), ["Čaj"])
-        self.assertTrue(panel.locator('a[href$="/boards/caj?unread"]').is_visible())
-        self.page.set_viewport_size({"width": 1280, "height": 800})
-        self.page.screenshot(path="/tmp/kiwoun-favourites-filtered-1280.png")
+        self.assertTrue(one_new.is_visible())
         query.fill("zzzzz")
         self.assertEqual(panel.get_by_role("status").inner_text(), "Žádné odpovídající kluby.")
         self.assertEqual(names.count(), 0)
-        self.assertEqual(requests, ["GET"])
+        self.assertCountEqual(requests, [("all", "GET"), ("unread", "GET")])
         self.page.keyboard.press("Escape")
         self.assertTrue(panel.is_hidden())
         self.page.reload()
         self.page.locator("#kiwoun-back").click()
         order.wait_for()
         self.assertEqual(query.input_value(), "")
-        self.assertEqual(order.input_value(), "alphabetical")
-        self.assertEqual(names.all_text_contents(), ["Cesta", "Čaj", "Hrad", "Chiméra", "Jaro"])
-        self.assertEqual(requests, ["GET", "GET"])
+        self.assertEqual(order.input_value(), "unread-count")
+        self.assertEqual(names.all_text_contents(), by_count)
+        self.assertCountEqual(requests, [("all", "GET"), ("unread", "GET")] * 2)
+
+    def test_desktop_favorites_dock_centers_the_board_and_stays_open_across_clubs(self):
+        favorite = 'https://www.okoun.cz/boards/another_club'
+        self.page.route('**/favourites.jsp', lambda route: route.fulfill(
+            status=200, content_type='text/html', body='''
+                <form action="/markFavouriteBoards.do"><div class="item">
+                <a class="name" href="/boards/another_club">Another club</a></div></form>'''))
+        self.page.route('**/fav/topics?unread', lambda route: route.fulfill(
+            status=200, content_type='text/html', body='<form action="/markFavouriteBoards.do"></form>'))
+        self.page.set_viewport_size({'width': 1280, 'height': 800})
+        star = self.page.locator('#kiwoun-back')
+        panel = self.page.locator('#kiwoun-favorites-panel')
+        star.click()
+        club = panel.get_by_role('link', name='Another club')
+        club.wait_for()
+        self.assertAlmostEqual(panel.bounding_box()['x'], 8, delta=2)
+        centers = self.page.evaluate('''() => {
+            const post = document.querySelector('#article-100').getBoundingClientRect();
+            const dock = document.querySelector('#kiwoun-favorites-panel').getBoundingClientRect();
+            return [post.left + post.width / 2, (dock.right + 8 + document.documentElement.clientWidth) / 2];
+        }''')
+        self.assertAlmostEqual(*centers, delta=2)
+        self.page.locator('#article-100 > .content').click(position={'x': 4, 'y': 4})
+        self.assertTrue(panel.is_visible())
+        self.page.screenshot(path='/tmp/kiwoun-favourites-docked-1280.png')
+        club.click()
+        self.page.wait_for_url(favorite)
+        club.wait_for()
+        self.assertEqual(star.get_attribute('aria-expanded'), 'true')
+        star.click()
+        self.assertTrue(panel.is_hidden())
+        self.page.reload()
+        star.wait_for()
+        self.assertTrue(panel.is_hidden())
+        self.page.set_viewport_size({'width': 390, 'height': 844})
+        star.click()
+        club.wait_for()
+        self.assertEqual(panel.evaluate('node => getComputedStyle(node).position'), 'absolute')
+        self.page.locator('#kiwoun-overflow > summary').click()
+        self.assertTrue(panel.is_hidden())
 
     def test_reply_parent_expands_in_place_and_preserves_native_actions(self):
         fixture = FIXTURE.replace(
@@ -356,16 +424,24 @@ class ExtensionTests(unittest.TestCase):
         post = self.page.locator("#article-101")
         preview = post.locator(".kiwoun-parent-preview")
         self.assertTrue(preview.is_hidden())
-        post.get_by_text("Odpověď na: Fixture writer", exact=True).click()
+        context = post.locator(".kiwoun-parent > summary")
+        self.assertEqual(context.get_attribute("aria-label"), "Kontext odpovědi na: Fixture writer")
+        context.click()
         preview.get_by_text("Synthetic post subject").wait_for()
         self.assertIn("A readable post", preview.inner_text())
-        self.assertEqual(preview.locator("a").get_attribute("href"), TARGET + "?f=2#article-100")
+        self.assertEqual(preview.locator('.kiwoun-parent-heading a .kiwoun-parent-icon').count(), 2)
+        self.assertEqual(preview.get_by_text('Otevřít původní příspěvek', exact=True).count(), 0)
+        preview.get_by_role("img", name="Wide sample").wait_for()
+        self.assertEqual(preview.locator("a").first.get_attribute("href"), TARGET + "?f=2#article-100")
+        self.assertEqual(preview.locator("a").nth(1).get_attribute("href"), TARGET + "#article-999")
+        self.assertEqual(post.locator("summary .kiwoun-parent-icon").count(), 2)
         self.assertEqual(post.locator(":scope > .actions a.prev").get_attribute("href"),
                          "/boards/nepotrebny_pokus?f=2#article-100")
         self.assertEqual(preview.locator("img, form, [id]").count(), 0)
-        self.assertAlmostEqual(preview.bounding_box()["width"], post.bounding_box()["width"], delta=1)
+        self.assertAlmostEqual(preview.bounding_box()["width"],
+                               post.locator(':scope > .content').bounding_box()["width"], delta=1)
         self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"), 321)
-        post.get_by_text("Odpověď na: Fixture writer", exact=True).click()
+        context.click()
         self.assertTrue(preview.is_hidden())
         self.page.locator("#article-100 > .kiwoun-parent > summary").click()
         missing = self.page.locator("#article-100 > .kiwoun-parent > .kiwoun-parent-preview")
@@ -373,6 +449,148 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(missing.locator("a").get_attribute("href"), TARGET + "#article-999")
         self.assertEqual(requests, [])
         self.assertEqual(self.page.url, TARGET)
+
+    def test_older_reply_preview_loads_in_confirmed_batches_and_stops_at_the_limit(self):
+        fixture = FIXTURE.replace(
+            '<a class="reply" href="?replyTo=101">',
+            '<a class="prev" href="?contextId=99#article-99">Older parent</a>'
+            '<a class="reply" href="?replyTo=101">')
+        self.page.route(TARGET, lambda route: route.fulfill(status=200, content_type="text/html", body=fixture))
+        requests = []
+
+        def older_post(route):
+            post_id = int(route.request.url.rsplit("=", 1)[-1])
+            requests.append((route.request.method, post_id))
+            body = f'''
+                <div class="item old" id="article-{post_id}">
+                  <div class="meta"><span class="user">Earlier fixture writer</span></div>
+                  <div class="content">Older text {post_id}<span hidden>Hidden fixture text</span></div>
+                  <div class="actions"><a class="prev" href="?contextId={post_id - 1}#article-{post_id - 1}">Older</a></div>
+                </div>'''
+            route.fulfill(status=200, content_type="text/html", body=body)
+
+        self.page.route(f"{TARGET}?contextId=*", older_post)
+        self.page.goto(TARGET)
+        context = self.page.locator("#article-101 > .kiwoun-parent > summary")
+        context.wait_for()
+        self.assertEqual(requests, [])
+        context.click()
+        preview = self.page.locator("#article-101 .kiwoun-parent-preview")
+        more = preview.get_by_role("button", name="Hledat další 3 příspěvky")
+        for count in (3, 6, 9):
+            more.wait_for()
+            self.assertEqual(requests, [("GET", post_id) for post_id in range(99, 99 - count, -1)])
+            more.click()
+        preview.get_by_text("Dosažen limit hledání starších příspěvků.").wait_for()
+        self.assertEqual(requests, [("GET", post_id) for post_id in range(99, 87, -1)])
+        self.assertEqual(preview.get_by_text("Older text 99", exact=True).count(), 1)
+        self.assertNotIn("Hidden fixture text", preview.inner_text())
+        self.assertEqual(preview.get_by_role("link").last.get_attribute("href"), TARGET + "?contextId=87#article-87")
+        self.assertEqual(more.count(), 0)
+        self.assertEqual(self.page.url, TARGET)
+
+    def test_older_reply_preview_stops_when_the_parent_chain_loops(self):
+        fixture = FIXTURE.replace(
+            '<a class="reply" href="?replyTo=101">',
+            '<a class="prev" href="?contextId=99#article-99">Older parent</a>'
+            '<a class="reply" href="?replyTo=101">')
+        self.page.route(TARGET, lambda route: route.fulfill(status=200, content_type="text/html", body=fixture))
+        self.page.route(f"{TARGET}?contextId=99", lambda route: route.fulfill(
+            status=200, content_type="text/html", body='''
+                <div class="item old" id="article-99"><div class="content">Older fixture text</div>
+                <div class="actions"><a class="prev" href="?contextId=101#article-101">Cycle</a></div></div>'''))
+        self.page.goto(TARGET)
+        self.page.locator("#article-101 > .kiwoun-parent > summary").click()
+        preview = self.page.locator("#article-101 .kiwoun-parent-preview")
+        preview.get_by_text("Older fixture text").wait_for()
+        self.assertEqual(preview.locator(".kiwoun-parent-card").count(), 1)
+        self.assertEqual(preview.get_by_role("button").count(), 0)
+
+    def test_image_only_parent_shows_a_thumbnail_instead_of_the_text_fallback(self):
+        fixture = FIXTURE.replace(
+            '<a class="reply" href="?replyTo=101">',
+            '<a class="prev" href="#article-100">Parent</a>'
+            '<a class="reply" href="?replyTo=101">')
+        self.page.route(TARGET, lambda route: route.fulfill(status=200, content_type="text/html", body=fixture))
+        self.page.goto(TARGET)
+        self.page.locator("#article-100 > .content").evaluate("body => body.replaceChildren(body.querySelector('img'))")
+        self.page.locator("#article-101 > .kiwoun-parent > summary").click()
+        preview = self.page.locator("#article-101 .kiwoun-parent-preview")
+        preview.get_by_role("img", name="Wide sample").wait_for()
+        self.assertEqual(preview.locator(".kiwoun-parent-excerpt").count(), 0)
+
+    def test_adjacent_reply_and_loaded_thread_keep_the_native_post_nodes(self):
+        parent = ('<a class="prev" href="#article-101">Parent</a>'
+                  '<a class="thread" href="?rootId=101#article-100">Vlákno</a>')
+        fixture = FIXTURE.replace('<a class="reply" href="?replyTo=100">', parent + '<a class="reply" href="?replyTo=100">')
+        unrelated = '<div class="item old" id="article-201"><div class="meta"><span class="user">Other</span></div><div class="content">Unrelated text</div></div>'
+        fixture = fixture.replace('</div></div></div><span class="yui-button yui-submit-button delete">',
+                                  unrelated + '</div></div></div><span class="yui-button yui-submit-button delete">', 1)
+        self.page.route(TARGET, lambda route: route.fulfill(status=200, content_type="text/html", body=fixture))
+        self.page.goto(TARGET)
+        post = self.page.locator("#article-100")
+        summary = post.locator(".kiwoun-parent > summary")
+        summary.wait_for()
+        self.assertEqual(post.evaluate("node => getComputedStyle(node).borderBottomStyle"), "dotted")
+        self.page.evaluate("window.unrelatedPost = document.querySelector('#article-201')")
+        self.page.evaluate("window.scrollTo(0, 180)")
+        summary.click()
+        self.assertEqual(post.get_by_role("link", name="Vlákno na Okounu").get_attribute("href"),
+                         TARGET + "?rootId=101#article-100")
+        thread_button = post.get_by_role("button", name="Zobrazit načtené vlákno")
+        thread_button.scroll_into_view_if_needed()
+        before = self.page.evaluate("window.scrollY")
+        requests = []
+        self.page.on("request", lambda request: requests.append(request.url))
+        thread_button.click()
+        self.assertTrue(self.page.locator("#kiwoun-thread-banner").is_visible())
+        self.assertTrue(self.page.locator("#article-201").is_hidden())
+        self.assertTrue(self.page.locator("#article-101").is_visible())
+        self.assertEqual(self.page.evaluate("document.activeElement.id"), "article-100")
+        self.page.get_by_role("button", name="Zpět do klubu").click()
+        self.assertTrue(self.page.locator("#article-201").is_visible())
+        self.assertTrue(self.page.evaluate("window.unrelatedPost === document.querySelector('#article-201')"))
+        self.assertEqual(self.page.evaluate("window.scrollY"), before)
+        self.assertEqual(requests, [])
+        self.assertEqual(self.page.url, TARGET)
+
+    def test_compact_pager_hides_only_an_equivalent_top_copy(self):
+        native = ('<div class="pager"><ul class="nav"><li><a href="?f=0">Nejnovější</a></li><li>Novější</li></ul>'
+                  '<ul class="nav"><li><b>1</b></li><li><a href="?f=20">2</a></li></ul>'
+                  '<ul class="nav"><li><a href="?f=20">Starší</a></li><li><a href="?f=90">Nejstarší</a></li></ul></div>')
+        old = '<div class="pager"><ul><li><a href="?f=20">Starší</a></li><li><a href="?f=0">Nejnovější</a></li></ul></div>'
+        fixture = FIXTURE.replace(old, native).replace('<div class="footer">', native + '<div class="footer">', 1)
+        # The native bottom pager is inside the main layout, alongside its list.
+        fixture = fixture.replace('</form>\n</div></div></div>\n' + native, '</form>' + native + '\n</div></div></div>\n')
+        self.page.route(TARGET, lambda route: route.fulfill(status=200, content_type="text/html", body=fixture))
+        self.page.set_viewport_size({"width": 320, "height": 700})
+        self.page.goto(TARGET)
+        self.page.locator(".kiwoun-pager-duplicate").wait_for(state="attached")
+        self.assertTrue(self.page.locator(".pager-top").is_hidden())
+        pager = self.page.locator(".pager").filter(visible=True)
+        self.assertEqual(pager.count(), 1)
+        choice = pager.get_by_role("button", name="Strana 1", exact=False)
+        oldest = pager.get_by_role("link", name="Nejstarší")
+        self.assertTrue(oldest.is_hidden())
+        self.assertTrue(pager.get_by_role("link", name="Starší", exact=True).is_visible())
+        choice.click()
+        self.assertEqual(oldest.get_attribute("href"), "?f=90")
+        self.assertTrue(oldest.is_visible())
+        oldest.focus()
+        self.page.keyboard.press("Escape")
+        self.assertTrue(choice.evaluate("node => node === document.activeElement"))
+        self.assertTrue(oldest.is_hidden())
+        self.page.set_viewport_size({"width": 1280, "height": 800})
+        self.assertTrue(choice.is_hidden())
+        self.assertTrue(oldest.is_visible())
+
+        self.page.evaluate("""() => {
+            const top = document.querySelector('.pager-top');
+            top.querySelector('a[href="?f=90"]').href = '?f=99';
+            top.append(document.createElement('span'));
+        }""")
+        self.page.locator(".pager-top").wait_for(state="visible")
+        self.assertEqual(self.page.locator(".pager").filter(visible=True).count(), 2)
 
     def test_early_compose_works_before_native_binding_and_keeps_later_toggle(self):
         self.page.goto(TARGET + '?fixtureDelayComposer=1#article-100')
@@ -397,9 +615,8 @@ class ExtensionTests(unittest.TestCase):
         self.assertTrue(self.page.locator('#kiwoun-board-search').is_hidden())
         self.page.locator('#kiwoun-overflow > summary').click()
         search = self.page.locator('#kiwoun-board-search')
-        self.assertTrue(search.is_visible())
-        self.assertTrue(search.locator('form').is_hidden())
-        search.locator('summary').click()
+        self.assertTrue(search.is_hidden())
+        self.page.locator('#kiwoun-board-search-toggle').click()
         words = search.locator('input[name=searchedStrings]')
         authors = search.locator('input[name=searchedUsers]')
         self.assertEqual(words.evaluate("node => node.labels[0].textContent"), 'Hledaný text')
@@ -414,7 +631,7 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.page.locator('#kiwoun-board-tools input[name=searchedStrings]').count(), 0)
         self.page.keyboard.press('Escape')
         self.assertTrue(search.is_hidden())
-        self.page.locator('#kiwoun-overflow > summary').click()
+        self.page.locator('#kiwoun-board-search-toggle').click()
         self.assertEqual(words.input_value(), 'synthetic phrase')
         self.assertEqual(authors.input_value(), 'SyntheticAuthor')
         for width in (320, 390, 412):
@@ -450,11 +667,23 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.page.evaluate("window.fixtureSubmits"), 0)
 
     def open_disclosures_for(self, selector):
+        if self.page.locator(selector).first.locator("xpath=ancestor::*[@id='kiwoun-board-tools']").count():
+            self.open_menu_row("O klubu")
         self.page.locator(selector).first.evaluate("""node => {
             for (let parent = node.parentElement; parent; parent = parent.parentElement) {
                 if (parent.tagName === 'DETAILS') parent.open = true;
             }
         }""")
+
+    def open_menu_row(self, label):
+        rows = self.page.locator("#kiwoun-menu-rows")
+        if not rows.is_visible():
+            back = self.page.locator("#kiwoun-menu-back")
+            if back.is_visible():
+                back.click()
+            else:
+                self.page.locator("#kiwoun-overflow > summary").click()
+        rows.get_by_role("button", name=label, exact=True).click()
 
     def test_board_reading_starts_directly_under_single_toolbar(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
@@ -479,17 +708,28 @@ class ExtensionTests(unittest.TestCase):
         self.assertGreaterEqual(subject.evaluate("node => parseFloat(getComputedStyle(node).fontSize)"), 18)
         self.assertTrue(self.page.locator("#article-100 .actions").is_hidden())
         self.assertTrue(self.page.locator("input[name=articleId]").is_hidden())
+        self.page.locator("#kiwoun-overflow > summary").click()
+        favorite = self.page.locator("#kiwoun-menu-rows").get_by_role("button", name="Vyřadit klub z oblíbených")
+        star = self.page.locator("#kiwoun-menu-rows .kiwoun-club-bookmark-star")
+        self.assertEqual(star.evaluate("node => getComputedStyle(node).fill"), "rgb(245, 188, 53)")
+        self.assertEqual(favorite.evaluate("node => node.form.getAttribute('action')"), "/markFavouriteBoards.do")
+        self.assertEqual(self.page.evaluate("window.fixtureSubmits"), 0)
+        favorite.click(position={"x": 14, "y": 22})
+        self.assertEqual(self.page.evaluate("window.fixtureSubmits"), 1)
 
     def test_overflow_preserves_navigation_account_tools_and_moderation(self):
         self.page.locator("#kiwoun-overflow > summary").click()
-        for selector in (
-            "a[href='/favourites.jsp']", "a[href='/favourites.jsp?new=1']",
-            "a[href='/messages.jsp']", ".head form.search button", "#logout-form button",
-            ".settings a", ".pager a", "#kiwoun-toggle",
+        for selector in ("a[href='/favourites.jsp']", ".pager a", "#kiwoun-toggle"):
+            self.assertTrue(self.page.locator(selector).first.is_visible(), selector)
+        for label, selectors in (
+            ("Hledat kluby", ("a[href='/favourites.jsp?new=1']", ".head form.search button")),
+            ("Účet a zprávy", ("a[href='/messages.jsp']", "#logout-form button")),
+            ("O klubu", (".settings a",)),
         ):
-            with self.subTest(selector=selector):
-                self.open_disclosures_for(selector)
+            self.open_menu_row(label)
+            for selector in selectors:
                 self.assertTrue(self.page.locator(selector).first.is_visible(), selector)
+        self.page.locator('#kiwoun-menu-back').click()
         self.open_disclosures_for("#kiwoun-moderation-toggle")
         self.page.locator("#kiwoun-moderation-toggle").click()
         self.assertTrue(self.page.locator("input[name=articleId]").is_visible())
@@ -504,26 +744,27 @@ class ExtensionTests(unittest.TestCase):
         self.page.evaluate("window.originalDirectorySearch = document.querySelector('.head input[name=keyword]'); window.originalLogout = document.querySelector('#logout-form')")
         self.page.locator('#kiwoun-overflow > summary').click()
         self.assertTrue(self.page.locator('#kiwoun-toggle').is_visible())
-        self.assertTrue(self.page.locator('#kiwoun-board-search > summary').is_visible())
-        self.assertTrue(self.page.locator('#kiwoun-board-tools > summary').is_visible())
+        self.assertTrue(self.page.locator('#kiwoun-board-search-toggle').is_visible())
+        self.assertTrue(self.page.locator('#kiwoun-board-tools-toggle').is_visible())
         self.assertTrue(self.page.locator('.head input[name=keyword]').is_hidden())
         self.assertTrue(self.page.locator('#logout-form button').is_hidden())
         metrics = self.page.locator('#kiwoun-overflow-panel').evaluate("node => ({height:node.clientHeight, full:node.scrollHeight})")
         self.assertGreaterEqual(metrics['height'], metrics['full'] - 1, 'Closed menu should fit without scrolling')
         self.page.screenshot(path='/tmp/kiwoun-compact-overflow-320.png', full_page=False)
-        self.page.locator('.head .kiwoun-fold-navigation > summary').click()
+        self.open_menu_row('Hledat kluby')
         directory = self.page.locator('.head input[name=keyword]')
         directory.fill('Synthetic directory query')
-        self.page.locator('.head .kiwoun-fold-navigation > summary').click()
-        self.page.locator('.head .kiwoun-fold-navigation > summary').click()
+        self.page.locator('#kiwoun-menu-back').click()
+        self.open_menu_row('Hledat kluby')
         self.assertEqual(directory.input_value(), 'Synthetic directory query')
-        self.page.locator('.head .kiwoun-fold-account > summary').click()
+        self.open_menu_row('Účet a zprávy')
         self.assertTrue(self.page.locator('#logout-form button').is_visible())
         self.assertEqual(self.page.locator('#logout-form button').evaluate('node => node.form.id'), 'logout-form')
         self.assertTrue(self.page.evaluate("window.originalDirectorySearch === document.querySelector('.head input[name=keyword]') && window.originalLogout === document.querySelector('#logout-form')"))
+        self.page.locator('#kiwoun-menu-back').click()
         self.page.locator('#kiwoun-toggle').click()
         self.assertTrue(self.page.locator('#kiwoun-settings').is_visible())
-        self.page.locator('#kiwoun-close').click()
+        self.page.locator('#kiwoun-menu-close').click()
         self.assertEqual(self.page.locator('form form').count(), 0)
         self.assertEqual(self.page.evaluate('window.fixtureSubmits'), 0)
 
@@ -533,33 +774,44 @@ class ExtensionTests(unittest.TestCase):
         anonymous = FIXTURE[:start] + '<div class="user"><form class="login" action="/login.do" method="post"><input name="login" aria-label="Login"><input name="password" type="password" aria-label="Password"><button class="submit" type="submit">Login</button></form></div>' + FIXTURE[end:]
         self.page.route(TARGET, lambda route: route.fulfill(status=200, content_type='text/html', body=anonymous))
         self.page.goto(TARGET)
-        self.page.locator('#kiwoun-overflow > summary').click()
+        self.open_menu_row('Přihlásit se')
         self.assertTrue(self.page.locator('.head input[name=password]').is_visible())
         self.assertTrue(self.page.locator('.head input[name=login]').is_visible())
         self.assertEqual(self.page.locator('.head input[name=password]').evaluate('node => node.form.getAttribute("action")'), '/login.do')
-        self.assertEqual(self.page.locator('.head .kiwoun-fold-account').count(), 0)
+        self.assertTrue(self.page.locator('.head form.search').is_hidden())
         self.assertEqual(self.page.locator('form form').count(), 0)
         self.assertEqual(self.page.evaluate('window.fixtureSubmits'), 0)
 
     def test_post_actions_are_discoverable_and_close_with_escape_or_outside(self):
         menu = self.page.locator("#article-100 .kiwoun-post-menu")
         menu.locator("summary").click()
-        self.assertTrue(self.page.locator("#article-100 a.reply").is_visible())
+        self.assertEqual(menu.get_by_role("button").count(), 1)
+        reply = menu.get_by_role("button", name="Odpovědět")
+        self.assertTrue(reply.is_visible())
+        self.assertGreater(reply.bounding_box()['width'], 80)
+        self.assertLess(reply.bounding_box()['height'], 65)
+        self.assertTrue(self.page.locator("#article-100 a.reply").is_hidden())
         self.page.keyboard.press("Escape")
         self.assertFalse(menu.evaluate("node => node.open"))
         menu.locator("summary").click()
         self.page.locator("#article-100 .content").click(position={"x": 5, "y": 5})
         self.assertFalse(menu.evaluate("node => node.open"))
         menu.locator("summary").click()
-        self.page.locator("#article-100 a.reply").click()
+        menu.get_by_role("button", name="Odpovědět").click()
         self.assertEqual(self.page.evaluate("window.fixtureReplyClicks"), 1)
         self.assertEqual(self.page.evaluate("window.fixtureSubmits"), 0)
 
     def test_native_inline_reply_stays_full_width_and_keeps_draft_outside_menu(self):
         self.page.locator("#article-100 .kiwoun-post-menu > summary").click()
-        self.page.locator("#article-100 a.reply").click()
+        self.page.locator("#article-100 .kiwoun-post-menu").get_by_role("button", name="Odpovědět").click()
         editor = self.page.locator("#article-100 .actions.replyForm .post.content textarea")
         editor.wait_for()
+        self.assertTrue(self.page.locator('#article-100 a.reply').evaluate('''link => {
+            const actual = getComputedStyle(link);
+            const other = getComputedStyle(document.querySelector('#kiwoun-compose'));
+            return actual.backgroundImage === 'none' && Number.parseFloat(actual.borderRadius) > 0
+                && actual.color === other.color;
+        }'''))
         editor.fill("An unsent native inline reply")
         post = self.page.locator("#article-100").bounding_box()
         self.assertGreaterEqual(editor.bounding_box()["width"], post["width"] - 40)
@@ -759,6 +1011,54 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.page.locator("form[action='/markFavouriteBoards.do'] input[type=checkbox]").count(), 1)
         self.assertEqual(self.page.locator("a.name").get_attribute("href"), "/boards/synthetic")
         self.assertFalse(self.page.locator("form[action='/markFavouriteBoards.do'] input[type=checkbox]").is_checked())
+
+    def test_home_toolbar_and_directory_reflow_with_one_search_form(self):
+        home = "https://www.okoun.cz/"
+        header = FIXTURE.split('<div class="head">', 1)[1].split('<div class="main">', 1)[0]
+        fixture = f"""<!doctype html><meta charset="utf-8"><title>Okoun homepage fixture</title>
+        <div id="body"><div class="head">{header}<main class="main">
+          <p id="welcome">Vítejte</p>
+          <section id="active"><h3>Aktuální diskuse</h3><a href="/boards/synthetic">Synthetic club</a></section>
+          <section id="recent"><h3>Nové kluby</h3><a href="/boards/new">New club</a></section>
+          <section id="topics"><h3>Témata</h3><a href="/topics">Topics</a></section>
+        </main></div>"""
+        self.page.route(home, lambda route: route.fulfill(status=200, content_type="text/html", body=fixture))
+        self.page.goto(home)
+        self.page.locator('#kiwoun-toolbar').wait_for()
+        self.open_settings()
+        font = self.page.locator("#kiwoun-font-exact")
+        font.fill("13")
+        font.press("Enter")
+        self.page.locator("#kiwoun-menu-close").click()
+        self.assertTrue(self.page.locator('#welcome').is_visible())
+        self.assertEqual(self.page.locator('#kiwoun-toolbar h1 a').get_attribute('href'), '/')
+        self.assertEqual(self.page.locator('#kiwoun-compose').count(), 0)
+        active = self.page.locator('#active')
+        recent = self.page.locator('#recent')
+        search = self.page.locator('.head form.search input')
+        desktop = self.page.locator('#kiwoun-desktop-search')
+        for width in (374, 768, 1280):
+            self.page.set_viewport_size({"width": width, "height": 800})
+            self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"), width)
+            self.assertLessEqual(self.page.locator('#kiwoun-toolbar').bounding_box()['height'], 50)
+            if width == 1280:
+                self.assertGreater(recent.bounding_box()['x'], active.bounding_box()['x'])
+            else:
+                self.assertGreater(recent.bounding_box()['y'], active.bounding_box()['y'])
+            self.assertEqual(desktop.is_visible(), width >= 700)
+        desktop.click()
+        self.assertTrue(search.evaluate('node => node === document.activeElement'))
+        search.fill('Synthetic club')
+        panel = self.page.locator('#kiwoun-overflow-panel').bounding_box()
+        button = desktop.bounding_box()
+        self.assertAlmostEqual(panel['x'] + panel['width'], button['x'] + button['width'], delta=2)
+        self.page.keyboard.press('Escape')
+        self.assertTrue(desktop.evaluate('node => node === document.activeElement'))
+        self.page.set_viewport_size({"width": 374, "height": 800})
+        self.open_menu_row("Hledat kluby")
+        self.assertEqual(search.input_value(), 'Synthetic club')
+        self.assertEqual(search.evaluate("node => node.form.getAttribute('action')"), "/search.jsp")
+        self.assertEqual(self.page.locator('.head form.search').count(), 1)
 
 
 if __name__ == "__main__":
