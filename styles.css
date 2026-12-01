@@ -1,13 +1,13 @@
 /* Bundled at document start: the page stays visible while resources load. */
 :root {
   --kiwoun-font-size: 18px;
-  --kiwoun-bg: #f5f3ee;
-  --kiwoun-surface: #fffefa;
+  --kiwoun-bg: #e1dfda;
+  --kiwoun-surface: #e1dfda;
   --kiwoun-text: #272b2b;
   --kiwoun-muted: #596364;
   --kiwoun-link: #125e70;
   --kiwoun-border: #d6d9d4;
-  --kiwoun-unread: color-mix(in srgb, var(--kiwoun-bg) 45%, var(--kiwoun-surface));
+  --kiwoun-unread: color-mix(in srgb, var(--kiwoun-bg) 70%, white 30%);
   --kiwoun-accent: #16705e;
   color-scheme: light;
   -webkit-text-size-adjust: 100% !important;
@@ -334,3 +334,7 @@ button, input[type="submit"], .yui-button button { min-height: 2.45rem !importan
 #kiwoun-favorites-panel p:empty { display: none; }
 #kiwoun-settings button { min-height: 44px !important; font-size: 16px !important; }
 #kiwoun-status { min-height: 1.5em; margin: 10px 0 0; font-size: 14px; color: var(--kiwoun-muted); }
+
+#kiwoun-toolbar {
+    background: color-mix(in srgb, var(--kiwoun-bg) 85%, white 15%);
+}
