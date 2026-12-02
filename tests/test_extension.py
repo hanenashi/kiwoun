@@ -1061,6 +1061,14 @@ class ExtensionTests(unittest.TestCase):
         self.page.set_viewport_size({"width": 320, "height": 844})
         self.page.locator("#kiwoun-club-title").evaluate("node => node.textContent = 'A very long synthetic club title '.repeat(6)")
         self.page.locator("#article-100 .meta .user").evaluate("node => node.textContent = 'LongSyntheticAuthorName'.repeat(8)")
+        status = self.page.locator("#article-100 .meta > .descr")
+        self.assertEqual(status.text_content(), "Fictional status phrase")
+        self.assertTrue(status.is_hidden())
+        self.assertTrue(self.page.locator("#article-100 .meta a.date").is_visible())
+        self.page.locator("#article-100 > .content").evaluate("""node => {
+            node.insertAdjacentHTML('beforeend', '<span class="descr">Post body description</span>');
+        }""")
+        self.assertTrue(self.page.get_by_text("Post body description", exact=True).is_visible())
         self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"), 321)
         self.assertLessEqual(self.page.locator("#kiwoun-toolbar").bounding_box()["height"], 50)
         self.assertLessEqual(self.page.locator("#article-100 .kiwoun-post-header").bounding_box()["height"], 48)

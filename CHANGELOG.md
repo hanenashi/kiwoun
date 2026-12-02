@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.17
+
+- Hide custom user descriptions in post headers to give authors and dates more room.
+
 ## 0.2.16
 
 - Remove underlines from club names and unread shortcuts in the favourites drawer.

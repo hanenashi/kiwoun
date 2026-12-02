@@ -1,5 +1,14 @@
 # Validation log
 
+## 0.2.17 — post header descriptions
+
+- The current live Kiwi tab showed custom text in the native `.meta > .descr`
+  span. Previewed the rule on that document without reloading. The span stopped
+  taking header space and author names and dates were visible at 374 CSS px.
+- Installed the ZIP and verified on a synthetic board in Kiwi 137 that the
+  description is hidden in the header and remains visible in the post body.
+  The Chromium suite also covers this at 320 CSS px.
+
 ## 0.2.16 — favourites link styling
 
 - On the Pixel in Kiwi 137 at 374 CSS px, verified the live favourites list
