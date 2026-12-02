@@ -539,14 +539,16 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(track.get_attribute("data-active"), "home")
         settings = panes.nth(0)
         self.assertEqual(settings.locator("#kiwoun-font-size").count(), 0)
-        self.assertTrue(self.page.locator(".kiwoun-pane-home-search input").is_visible())
+        home_header = panes.nth(1).locator(".kiwoun-home-header")
+        self.assertTrue(home_header.get_by_role("button", name="Kluby ›").is_visible())
+        self.assertTrue(home_header.locator("#kiwoun-overflow input[name=keyword]").is_hidden())
+        self.assertTrue(panes.nth(1).get_by_text("Aktuální diskuse", exact=True).is_hidden())
 
         def wait_active(name):
             self.page.wait_for_function("name => document.getElementById('kiwoun-track').dataset.active === name", arg=name, timeout=6000)
 
         self.assertEqual(panes.locator(":scope > header").count(), 0)
-        panes.nth(1).focus()
-        self.page.keyboard.press("ArrowLeft")
+        home_header.get_by_role("button", name="‹ Nastavení").click()
         wait_active("settings")
         self.assertTrue(settings.locator("#kiwoun-font-size").is_visible())
         self.page.keyboard.press("ArrowRight")

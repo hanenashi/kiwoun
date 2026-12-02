@@ -1,5 +1,9 @@
 # Validation log
 
+## 0.3.8-sliding.9 — Home navigation
+
+On Pixel Kiwi, checked the centered Home title and tapped both directions. Kluby still populated Aktuální after hiding the directory on Home. Opened club search through the menu and checked the native create-club link. Also opened Home from a club and tapped Kluby inside the embedded Home page.
+
 ## 0.3.7-sliding.8 — return to the originating post
 
 On Pixel Kiwi the thread-header avatar button returned to the visible, focused source post and preserved the club draft. Browser Back then reached Kluby. The Chromium fixture opens the same thread from two different posts and verifies each return without another club or thread request.

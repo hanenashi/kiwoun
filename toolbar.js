@@ -258,6 +258,14 @@
         });
         rows.append(moderate);
       }
+      if ((isBoard || isHome) && matchMedia('(max-width: 767px) and (pointer: coarse)').matches) {
+        // Keep local club actions together, then site navigation, preferences and account.
+        const createClub = navigation.querySelector('a[href="/create-board"]');
+        if (createClub) createClub.classList.add('kiwoun-menu-row');
+        for (const row of [home, site?.row, createClub, controls.toggle, accountView?.row]) {
+          if (row) rows.append(row);
+        }
+      }
       // Keep the native header intact, including uncommon navigation controls.
       if (!panel.contains(nativeHeader)) panel.append(nativeHeader);
       show(null, false);

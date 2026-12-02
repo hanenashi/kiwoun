@@ -628,15 +628,23 @@
     directory = readDirectory(root);
     for (const heading of root.querySelectorAll('.main h3')) {
       const name = Object.keys(directoryHeadings).find(key => directoryHeadings[key] === heading.textContent.trim());
-      if (!name || !directory[name] || !heading.nextElementSibling || (name !== 'topics' && !heading.nextElementSibling.matches('ul'))) continue;
+      if (!name || !directory[name]) continue;
+      heading.hidden = true;
       heading.nextElementSibling.hidden = true;
-      const button = node('button', heading.textContent.trim(), { type: 'button' });
-      button.addEventListener('click', () => {
-        if (isManagedFrame()) send('favorites', name);
-        else void go(FAVORITES).then(ok => { if (ok) selectMode(name); });
-      });
-      heading.replaceChildren(button);
     }
+    const toolbar = root.querySelector('#kiwoun-toolbar');
+    const title = toolbar?.querySelector('.kiwoun-toolbar-title');
+    const overflow = toolbar?.querySelector('#kiwoun-overflow');
+    if (!title || !overflow) return;
+    toolbar.classList.add('kiwoun-home-header');
+    const settings = node('button', '‹ Nastavení', { type: 'button' });
+    const clubs = node('button', 'Kluby ›', { type: 'button' });
+    settings.addEventListener('click', () => open(SETTINGS));
+    clubs.addEventListener('click', () => open(FAVORITES));
+    const right = node('div', '', { className: 'kiwoun-home-actions' });
+    title.before(settings);
+    title.after(right);
+    right.append(clubs, overflow);
   }
 
   function prepare(settings, controls, closeMenus, saveOrder) {
@@ -659,14 +667,7 @@
     slots[initial].content.replaceChildren(native);
     slots[initial].native = true;
     if (initial === CLUB) slots[CLUB].loadedHref = location.href;
-    if (initial === HOME) {
-      prepareHome(native);
-      const search = toolbar.querySelector(globalThis.Okounguts.selectors.search);
-      if (search) {
-        search.classList.add('kiwoun-pane-home-search');
-        native.querySelector(globalThis.Okounguts.selectors.outerMain)?.prepend(search);
-      }
-    }
+    if (initial === HOME) prepareHome(native);
     document.body.append(shell);
     document.documentElement.dataset.kiwounTrack = slots[initial].name;
     width = shell.clientWidth;
