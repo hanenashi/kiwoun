@@ -421,3 +421,35 @@ confirm the exact article ID. For a future **Přejít na datum** action, follow
 native same-board links with a small request cap, cancellation and loop
 detection. Treat the site's cursors as opaque links and verify date and unread
 behavior before searching across multiple pages.
+
+## Source review and next slice — 2026-12-02
+
+This follows the responsive reader and loaded-thread work through `3d155aa`.
+The palette pass gives unread posts a lighter surface across all appearances
+and adds a Classic Okoun palette to the same reader.
+
+| Finding | Follow-up |
+| --- | --- |
+| `content.js` is about 1,384 lines. Preferences, toolbar views, favourites requests, reply lookup and post enhancement all share the entry script. | Once navigation behavior has regression coverage, extract favourites or reply/thread behavior as a small bundled module. Keep Okounguts read-only and leave initialization in the entry script. |
+| Thread entry records raw `scrollY` and exit restores that pixel position. An image or expanded post can shift the timeline. | Save the originating post ID and its viewport offset. Restore that anchor and focus on exit, falling back to the saved scroll position if the post disappears. |
+| The thread's **Zpět do klubu** button and Escape already call `closeThread()`. | Keep one exit operation. Verify browser Back in Kiwi as part of navigation testing, then connect Android Back to that same operation when work returns to the wrapper. |
+| The desktop dock remembers its open flag, but each new document opens it with fresh list and unread requests. | Measure the cost before caching. Evaluate tab-scoped reuse of the list and keep unread freshness explicit. Invalidate on account changes and favourite mutations. |
+| If the unread-list request fails, a club with no shortcut in the full list falls through to zero even though its count is unknown. | Preserve unknown separately from confirmed zero. Keep any native shortcut available and ensure sorting and labels distinguish known unread, confirmed read, and unknown. |
+
+### Stabilize favourites → club → thread
+
+1. **Favourites.** Restore the filter, sort, and selected row when returning to
+   the favourites context that opened the club. Preserve the difference between
+   dismissing the toolbar drawer and returning through real browser history.
+   Cover a failed unread refresh before adding list reuse.
+2. **Club → loaded thread → club.** Land back on the same post at the same
+   viewport offset, with focus and the existing draft intact. Cover layout
+   shifts while the thread is open and repeated entry and exit.
+3. **Back in Kiwi.** Verify the visible Back control, Escape where available,
+   and browser Back on mobile. Direct post links and ordinary club navigation
+   must retain native history. Defer swipe, animation, and the wrapper bridge
+   until the return paths are reliable.
+
+Start with a single round-trip regression for these surfaces, then implement
+the thread anchor as the first behavior change. It fixes a visible reading
+problem without changing server requests or browser history.

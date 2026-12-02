@@ -9,7 +9,7 @@
   });
   const MIN_FONT_SIZE = 12;
   const MAX_FONT_SIZE = 36;
-  const THEMES = ['light', 'dark', 'system'];
+  const THEMES = [['light', 'Světlý'], ['dark', 'Tmavý'], ['system', 'Podle zařízení'], ['classic', 'Klasický Okoun']];
   const FAVORITE_ORDERS = [
     ['native', 'Podle Okounu'],
     ['alphabetical', 'Abecedně'],
@@ -34,7 +34,7 @@
     return {
       fontSize: Number.isInteger(value?.fontSize) && value.fontSize >= MIN_FONT_SIZE
         && value.fontSize <= MAX_FONT_SIZE ? value.fontSize : DEFAULTS.fontSize,
-      theme: THEMES.includes(value?.theme) ? value.theme : DEFAULTS.theme,
+      theme: THEMES.some(([name]) => name === value?.theme) ? value.theme : DEFAULTS.theme,
       jumpToUnread: typeof value?.jumpToUnread === 'boolean' ? value.jumpToUnread : DEFAULTS.jumpToUnread,
       sortFavorites: FAVORITE_ORDERS.some(([order]) => order === favoriteOrder) ? favoriteOrder : DEFAULTS.sortFavorites,
       desktopFavoritesOpen: value?.desktopFavoritesOpen === true,
@@ -157,7 +157,7 @@
     const jump = element('input', { id: 'kiwoun-jump-unread', type: 'checkbox' });
     const jumpLabel = element('label', { htmlFor: jump.id, className: 'kiwoun-checkbox' });
     jumpLabel.append(jump, ' Při otevření klubu přeskočit na nejstarší nepřečtený');
-    const theme = makeSelect('kiwoun-theme', 'Vzhled', [['light', 'Světlý'], ['dark', 'Tmavý'], ['system', 'Podle zařízení']]);
+    const theme = makeSelect('kiwoun-theme', 'Vzhled', THEMES);
     const reset = element('button', { id: 'kiwoun-reset', type: 'button' }, 'Obnovit výchozí');
     const status = element('p', { id: 'kiwoun-status' });
     status.setAttribute('role', 'status');

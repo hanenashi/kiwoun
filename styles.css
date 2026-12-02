@@ -1,13 +1,14 @@
 /* Bundled at document start: the page stays visible while resources load. */
 :root {
   --kiwoun-font-size: 18px;
-  --kiwoun-bg: #e1dfda;
-  --kiwoun-surface: #e1dfda;
-  --kiwoun-text: #272b2b;
-  --kiwoun-muted: #596364;
+  --kiwoun-bg: #eae8e3;
+  --kiwoun-surface: #faf8f4;
+  --kiwoun-toolbar-bg: #f2f0eb;
+  --kiwoun-text: #292b2b;
+  --kiwoun-muted: #555e60;
   --kiwoun-link: #125e70;
-  --kiwoun-border: #d6d9d4;
-  --kiwoun-unread: color-mix(in srgb, var(--kiwoun-bg) 70%, white 30%);
+  --kiwoun-border: #d5d2cb;
+  --kiwoun-unread: #fdfcf9;
   --kiwoun-accent: #16705e;
   color-scheme: light;
   -webkit-text-size-adjust: 100% !important;
@@ -15,33 +16,52 @@
   font-size: var(--kiwoun-font-size) !important;
 }
 :root[data-kiwoun-theme="dark"] {
-  --kiwoun-bg: #171b1b;
-  --kiwoun-surface: #202626;
-  --kiwoun-text: #e5e9e4;
-  --kiwoun-muted: #abb8b5;
-  --kiwoun-link: #8ed2db;
-  --kiwoun-border: #3b4745;
-  --kiwoun-accent: #8dd9bd;
+  --kiwoun-bg: #1b1d1e;
+  --kiwoun-surface: #262829;
+  --kiwoun-toolbar-bg: #222526;
+  --kiwoun-unread: #2a2e30;
+  --kiwoun-text: #e7e9e8;
+  --kiwoun-muted: #b2b9ba;
+  --kiwoun-link: #9dd0dd;
+  --kiwoun-border: #3b4143;
+  --kiwoun-accent: #9bd5c0;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-kiwoun-theme="system"] {
-    --kiwoun-bg: #171b1b;
-    --kiwoun-surface: #202626;
-    --kiwoun-text: #e5e9e4;
-    --kiwoun-muted: #abb8b5;
-    --kiwoun-link: #8ed2db;
-    --kiwoun-border: #3b4745;
-    --kiwoun-accent: #8dd9bd;
+    --kiwoun-bg: #1b1d1e;
+    --kiwoun-surface: #262829;
+    --kiwoun-toolbar-bg: #222526;
+    --kiwoun-unread: #2a2e30;
+    --kiwoun-text: #e7e9e8;
+    --kiwoun-muted: #b2b9ba;
+    --kiwoun-link: #9dd0dd;
+    --kiwoun-border: #3b4143;
+    --kiwoun-accent: #9bd5c0;
     color-scheme: dark;
   }
 }
+:root[data-kiwoun-theme="classic"] {
+  --kiwoun-frame: #80aaff;
+  --kiwoun-bg: #dfeaff;
+  --kiwoun-surface: #f4f7ff;
+  --kiwoun-toolbar-bg: #d2e1ff;
+  --kiwoun-unread: #fff;
+  --kiwoun-text: #252b36;
+  --kiwoun-muted: #475875;
+  --kiwoun-link: #039;
+  --kiwoun-border: #b6c8e6;
+  --kiwoun-accent: #954700;
+  --kiwoun-submit-bg: #ffc180;
+  --kiwoun-submit-text: #43260c;
+}
 /* The native HTML stays visible while the local assets and page parse. */
 *, *::before, *::after { box-sizing: border-box; }
-html, body { min-width: 0 !important; width: auto !important; max-width: 100% !important; background: var(--kiwoun-bg) !important; color: var(--kiwoun-text) !important; }
+html, body { min-width: 0 !important; width: auto !important; max-width: 100% !important; background: var(--kiwoun-frame, var(--kiwoun-bg)) !important; color: var(--kiwoun-text) !important; }
 body { margin: 0 !important; padding: 0 !important; font: 1rem/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }
 #body, #hasad-lb, #hasad-bs, #hasad-sb { width: auto !important; min-width: 0 !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; background: transparent !important; }
 #body { max-width: 48rem !important; margin-inline: auto !important; }
+:root[data-kiwoun-theme="classic"] #body { min-height: 100dvh; background: var(--kiwoun-bg) !important; }
 html:is([data-kiwoun-home], [data-kiwoun-board]) #body { max-width: 760px !important; }
 a { color: var(--kiwoun-link) !important; overflow-wrap: anywhere; }
 a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible, [tabindex="0"]:focus-visible { outline: 3px solid var(--kiwoun-accent) !important; outline-offset: 2px; }
@@ -57,7 +77,7 @@ h4 { font-size: 1rem !important; }
 .main .main > br[class^="clr-"], form[name="markArticlesForm"] > br[class^="clr-"] { display: none !important; }
 #adwrapper-lb, #adwrapper-bs, #adwrapper-sb { display: none !important; }
 /* The only permanent board chrome is one compact club toolbar. */
-#kiwoun-toolbar { display: flex; align-items: center; gap: 4px; position: sticky; top: 0; z-index: 10000; width: 100%; min-width: 0; min-height: 48px; height: 48px; padding: 2px 6px; border-bottom: 1px solid var(--kiwoun-border); background: var(--kiwoun-surface); color: var(--kiwoun-text); }
+#kiwoun-toolbar { display: flex; align-items: center; gap: 4px; position: sticky; top: 0; z-index: 10000; width: 100%; min-width: 0; min-height: 48px; height: 48px; padding: 2px 6px; border-bottom: 1px solid var(--kiwoun-border); background: var(--kiwoun-toolbar-bg); color: var(--kiwoun-text); }
 #kiwoun-back, #kiwoun-compose, #kiwoun-overflow > summary { display: flex !important; align-items: center; justify-content: center; flex: 0 0 44px; width: 44px !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important; color: var(--kiwoun-link) !important; border: 0 !important; border-radius: 5px; background: transparent !important; text-decoration: none !important; font: 24px/1 system-ui, sans-serif !important; cursor: pointer; }
 .kiwoun-icon { display: block; width: 20px; height: 20px; flex: 0 0 20px; pointer-events: none; }
 #kiwoun-toolbar [hidden] { display: none !important; }
@@ -272,7 +292,7 @@ button, input[type="submit"], .yui-button button { min-height: 2.45rem !importan
 :is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content .yui-button,
 :is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content .yui-button > span { float: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
 :is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content button { min-height: 40px !important; font-size: 16px !important; font-weight: 500 !important; }
-:is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content button.submit:not([name="previewFlag"]) { background: var(--kiwoun-accent) !important; color: var(--kiwoun-bg) !important; }
+:is(.kiwoun-native-composer, .kiwoun-post-actions.replyForm) .post.content button.submit:not([name="previewFlag"]) { background: var(--kiwoun-submit-bg, var(--kiwoun-accent)) !important; color: var(--kiwoun-submit-text, var(--kiwoun-bg)) !important; }
 /* Compact native header is retained inside overflow, and directly on non-board pages. */
 .head { position: relative !important; display: flex !important; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; width: auto !important; min-width: 0 !important; height: auto !important; margin: 0 !important; padding: .4rem !important; background: var(--kiwoun-surface) !important; color: var(--kiwoun-text) !important; border: 0 !important; font-size: .85rem !important; }
 .head > .nav { display: contents !important; }
@@ -334,7 +354,3 @@ button, input[type="submit"], .yui-button button { min-height: 2.45rem !importan
 #kiwoun-favorites-panel p:empty { display: none; }
 #kiwoun-settings button { min-height: 44px !important; font-size: 16px !important; }
 #kiwoun-status { min-height: 1.5em; margin: 10px 0 0; font-size: 14px; color: var(--kiwoun-muted); }
-
-#kiwoun-toolbar {
-    background: color-mix(in srgb, var(--kiwoun-bg) 85%, white 15%);
-}

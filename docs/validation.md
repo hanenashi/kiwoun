@@ -1,5 +1,17 @@
 # Validation log
 
+## 0.2.12 — reader palettes
+
+- The classic gateway reported the native blue frame, pale blue reading area,
+  deep blue links, and amber composer on the test board. The extension palette
+  adapts those colors to the compact layout.
+- Playwright verified that the unread surface has higher relative luminance
+  than the read post, page, and toolbar in all appearances, including both
+  device modes. Unread text and links meet 4.5:1 contrast in the fixture.
+- Reviewed 390 px screenshots for light, dark and Classic Okoun, and a 1280 px
+  Classic Okoun screenshot. The Classic theme survives reload. Installed Kiwi
+  rendering is pending.
+
 ## 0.2.11 — favourites filtering and sorting
 
 - Isolated Chromium with a synthetic favourites response exercises the drawer

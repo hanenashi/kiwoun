@@ -196,6 +196,61 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.page.locator('#article-101 .ignored-body').evaluate('node => getComputedStyle(node).maxHeight'), 'none')
         self.assertEqual(self.page.evaluate('window.fixtureSubmits'), 0)
 
+    def test_unread_background_is_lighter_in_every_appearance(self):
+        def luminance(color):
+            red, green, blue = (int(channel) / 255 for channel in color[4:-1].split(", "))
+            linear = [value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+                      for value in (red, green, blue)]
+            return sum(weight * value for weight, value in zip((0.2126, 0.7152, 0.0722), linear))
+
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        for theme, system in (
+            ("light", "light"), ("dark", "light"), ("system", "light"),
+            ("system", "dark"), ("classic", "dark"),
+        ):
+            with self.subTest(theme=theme, system=system):
+                self.page.emulate_media(color_scheme=system)
+                self.open_settings()
+                picker = self.page.locator("#kiwoun-theme")
+                if theme == "classic":
+                    picker.select_option(label="Klasický Okoun")
+                else:
+                    picker.select_option(theme)
+                self.page.locator("#kiwoun-menu-close").click()
+                colors = self.page.evaluate("""() => {
+                    const effectiveBackground = node => {
+                        for (let current = node; current; current = current.parentElement) {
+                            const color = getComputedStyle(current).backgroundColor;
+                            if (color !== 'rgba(0, 0, 0, 0)') return color;
+                        }
+                    };
+                    const unread = document.querySelector('#article-100');
+                    return {
+                        page: effectiveBackground(document.body),
+                        read: effectiveBackground(document.querySelector('#article-101')),
+                        unread: effectiveBackground(unread),
+                        toolbar: effectiveBackground(document.querySelector('#kiwoun-toolbar')),
+                        text: getComputedStyle(unread).color,
+                        link: getComputedStyle(unread.querySelector('.content a')).color,
+                    };
+                }""")
+
+                unread = luminance(colors["unread"])
+                for surface in ("page", "read", "toolbar"):
+                    self.assertGreater(unread, luminance(colors[surface]), colors)
+                for foreground in ("text", "link"):
+                    lighter, darker = sorted((unread, luminance(colors[foreground])), reverse=True)
+                    self.assertGreaterEqual((lighter + 0.05) / (darker + 0.05), 4.5, colors)
+                self.assertEqual(self.page.url, TARGET)
+                self.assertEqual(self.page.title(), "Kiwoun fixture — Test board")
+                if theme != "system":
+                    self.page.screenshot(path=f"/tmp/kiwoun-palette-{theme}-390.png")
+        self.page.set_viewport_size({"width": 1280, "height": 844})
+        self.page.reload()
+        self.page.wait_for_function("document.documentElement.dataset.kiwounTheme === 'classic'")
+        self.page.locator("#kiwoun-toolbar").wait_for()
+        self.page.screenshot(path="/tmp/kiwoun-palette-classic-1280.png")
+
     def test_wide_math_code_and_tables_scroll_inside_the_column(self):
         for width in (320, 390, 412, 1280):
             self.page.set_viewport_size({"width": width, "height": 844})

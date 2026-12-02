@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.12
+
+- Soften the light and dark palettes. Unread posts are lighter than the page in
+  every appearance, including both device modes.
+- Add **Klasický Okoun**, using the native blue frame, pale blue reading area,
+  deep blue links, and an amber submit button.
+- Include the responsive toolbar, desktop favourites dock, and reply ancestry
+  and loaded-thread controls from the current development branch.
+
 ## 0.2.11
 
 - Filter the favourites drawer by club name, with or without accents.
