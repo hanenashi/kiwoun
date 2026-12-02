@@ -512,6 +512,8 @@ class ExtensionTests(unittest.TestCase):
         directory = ('<section><h3>Aktuální diskuse</h3><ul><li><a href="/boards/active">Active club</a></li></ul></section>'
                      '<section><h3>Nové kluby</h3><ul><li><a href="/boards/new">New club</a></li></ul></section>'
                      '<section><h3>Témata</h3><div><a href="/topics/test">Test topic</a></div></section>')
+        extra = ''.join(f'<li><a href="/boards/test{i}">Test club {i}</a></li>' for i in range(80))
+        directory = directory.replace('</li></ul>', '</li>' + extra + '</ul>')
         home_fixture = FIXTURE.replace('class="board"', '', 1).replace('<div class="main">', '<div class="main">' + directory, 1)
         requests = []
         responses = {home: home_fixture, favorites: favorite_fixture, club: club_fixture, thread: club_fixture}
@@ -572,6 +574,17 @@ class ExtensionTests(unittest.TestCase):
         for label, title in [("Aktuální", "Active club"), ("Nové", "New club"), ("Témata", "Test topic")]:
             panes.nth(2).get_by_role("button", name=label, exact=True).click()
             self.assertTrue(panes.nth(2).get_by_role("link", name=title, exact=True).is_visible())
+        pane = panes.nth(2)
+        scroller = pane.locator(".kiwoun-track-content")
+        search = pane.get_by_role("searchbox")
+        for label, query, top in [("Aktuální", "Test", 650), ("Nové", "club", 287)]:
+            pane.get_by_role("button", name=label, exact=True).click()
+            search.fill(query)
+            scroller.evaluate("(node, top) => node.scrollTop = top", top)
+        for label, query, top in [("Aktuální", "Test", 650), ("Nové", "club", 287)]:
+            pane.get_by_role("button", name=label, exact=True).click()
+            self.assertEqual(search.input_value(), query)
+            self.assertEqual(scroller.evaluate("node => node.scrollTop"), top)
         self.assertEqual(requests, [home, favorites])
         panes.nth(2).get_by_role("button", name="Oblíbené", exact=True).click()
         order = panes.nth(2).get_by_role("combobox")

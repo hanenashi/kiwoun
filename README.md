@@ -11,7 +11,7 @@ slots on one horizontal track. Swipe between panes. Tap the avatar strip ending 
 into place before it loads its content. Čtení starts with the live font-size
 controls. Kluby has horizontally scrollable list tabs for favourites, active discussions, new clubs, recently visited clubs and the topic directory. Topic club lists load when selected. Favourites reuses the cached list and provides a refresh button.
 Its sort menu remembers your choice of Okoun order, Czech alphabetical order,
-unread first in either order, or highest unread count. Nedávné keeps visit order.
+unread first in either order, or highest unread count. Nedávné keeps visit order. The tab row stays visible while scrolling. Each list, including individual topics, remembers its filter and vertical position for the current page session.
 
 Selecting a club or native thread opens Okoun in its own slot. Returning
 to the club keeps the native page and its unsent draft in place. Browser
@@ -19,8 +19,8 @@ Back steps through the slots you visited. The address bar shows the outer
 document; Okoun's links and forms inside a slot retain their native targets.
 Short drags cancel and reduced motion keeps navigation instant.
 
-Experimental release **0.3.4-sliding.5**. The ZIP is
-[`kiwoun-0.3.4.zip`](https://github.com/hanenashi/kiwoun/releases/download/v0.3.4-sliding.5/kiwoun-0.3.4.zip).
+Experimental release **0.3.5-sliding.6**. The ZIP is
+[`kiwoun-0.3.5.zip`](https://github.com/hanenashi/kiwoun/releases/download/v0.3.5-sliding.6/kiwoun-0.3.5.zip).
 
 A browser extension for reading **classic www.okoun.cz**, with a readable
 mobile layout and responsive desktop controls. It keeps page navigation compact
@@ -292,7 +292,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.3.4.zip` on the sliding branch, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.3.5.zip` on the sliding branch, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

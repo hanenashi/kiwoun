@@ -1,5 +1,9 @@
 # Validation log
 
+## 0.3.5-sliding.6 — club list position
+
+On the Pixel in Kiwi, switching between Aktuální, Nové and Témata restored each filter and vertical offset. A topic’s club list retained its own filter separately from the topic index. A Chromium fixture also exercised two long filtered lists at different offsets.
+
 ## 0.3.4-sliding.5 — unified club lists
 
 - Installed in Pixel Kiwi. The native home page supplied 20 active discussions,

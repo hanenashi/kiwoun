@@ -18,9 +18,28 @@
   let selectedTopic, topicBack;
   const topicLists = new Map();
 
+  const listPositions = new Map();
+
+  function listKey(name, topic) {
+    return name === 'topics' && topic ? topic.url.href : name;
+  }
+
+  function showList(name, topic = selectedTopic) {
+    const previous = listKey(mode, selectedTopic);
+    const next = listKey(name, topic);
+    if (previous === next) return;
+    const pane = slots[FAVORITES].content;
+    listPositions.set(previous, { query: filter.value, top: pane.scrollTop });
+    mode = name;
+    selectedTopic = topic;
+    const saved = listPositions.get(next);
+    filter.value = saved?.query ?? '';
+    render();
+    pane.scrollTop = saved?.top ?? 0;
+  }
+
   async function openTopic(item) {
-    selectedTopic = item;
-    filter.value = '';
+    showList('topics', item);
     const href = item.url.href;
     if (!topicLists.has(href)) {
       topicLists.set(href, { loading: true });
@@ -80,9 +99,7 @@
   }
 
   function selectMode(name) {
-    if (mode !== name) filter.value = '';
-    mode = name;
-    render();
+    showList(name);
     if (directoryHeadings[name]) void loadDirectory();
     if (name === 'recent') void globalThis.KiwounRecentClubs.read().then(clubs => {
       recent = clubs;
@@ -513,8 +530,9 @@
     globalThis.KiwounFavorites.fillOrderOptions(order);
     order.addEventListener('change', () => { setOrder(order.value); render(); });
     topicBack = node('button', '', { type: 'button' });
-    topicBack.addEventListener('click', () => { selectedTopic = null; filter.value = ''; render(); });
-    controls.append(bar, topicBack, filter, order, reload);
+    topicBack.addEventListener('click', () => showList('topics', null));
+    container.before(bar);
+    controls.append(topicBack, filter, order, reload);
     status = node('p', '', { className: 'kiwoun-pane-status' });
     status.setAttribute('role', 'status');
     list = node('ul', '', { className: 'kiwoun-pane-list' });
