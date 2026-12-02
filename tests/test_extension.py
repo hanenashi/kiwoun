@@ -3,6 +3,7 @@
 No live account, browser profile, gateway service, or private HTML is used.
 Browser plugin not available; Playwright is the validation runtime.
 """
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,7 @@ import unittest
 from zipfile import ZipFile
 import subprocess
 import sys
+from zoneinfo import ZoneInfo
 
 try:
     from playwright.sync_api import sync_playwright
@@ -1084,6 +1086,49 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.page.locator("#article-101 .kiwoun-post-header").count(), 1)
         self.assertEqual(self.page.locator("#article-101 .ico img").count(), 0)
         self.assertTrue(self.page.locator("#article-101 .content").is_visible())
+
+    def test_timestamp_toggle_updates_all_posts_and_preserves_permalinks(self):
+        prague = ZoneInfo("Europe/Prague")
+        now = datetime.now(timezone.utc)
+        dates = [(now - age).astimezone(prague) for age in
+                 (timedelta(minutes=7, seconds=15), timedelta(hours=8, minutes=15))]
+        months = "ledna února března dubna května června července srpna září října listopadu prosince".split()
+        raw = [f"{date.day}.{months[date.month - 1]} {date.year} {date:%H:%M:%S}" for date in dates]
+        exact = [f"{date.day}.{date.month}.{date.year} {date:%H:%M}" for date in dates]
+        fixture = FIXTURE.replace('>Today</a>', f'>{raw[0]}</a>').replace('>Yesterday</a>', f'>{raw[1]}</a>')
+        fixture = fixture.replace('<a class="reply" href="?replyTo=100">',
+            '<a class="prev" href="#article-101">Parent</a><a class="reply" href="?replyTo=100">')
+        self.page.route(TARGET, lambda route: route.fulfill(
+            status=200, content_type="text/html; charset=utf-8", body=fixture))
+        self.page.set_viewport_size({"width": 320, "height": 760})
+        self.page.goto(TARGET)
+        first = self.page.locator("#article-100 .kiwoun-post-header .kiwoun-timestamp")
+        second = self.page.locator("#article-101 .kiwoun-post-header .kiwoun-timestamp")
+        first.wait_for()
+        self.assertIn("před 7 min", first.inner_text().replace("\xa0", " "))
+        self.assertRegex(second.inner_text().replace("\xa0", " "), r"^před 8 h")
+        permalink = self.page.locator("#article-100 .meta a.date")
+        self.assertEqual(permalink.text_content(), raw[0])
+        self.assertEqual(permalink.get_attribute("href"), "?p=100")
+        self.assertEqual(first.get_attribute("title"), raw[0])
+        self.page.locator("#article-100 .kiwoun-parent > summary").click()
+        preview = self.page.locator("#article-100 .kiwoun-parent-heading .kiwoun-timestamp")
+        preview.click()
+        self.assertEqual([first.inner_text(), second.inner_text(), preview.inner_text()], [*exact, exact[1]])
+        for label in (first, second, preview):
+            width, available = label.evaluate("node => [node.scrollWidth, node.clientWidth]")
+            self.assertLessEqual(width, available + 1, label.inner_text())
+        self.assertEqual(self.page.url, TARGET)
+        self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"), 320)
+        self.page.screenshot(path="/tmp/kiwoun-timestamps-320.png")
+        self.page.reload()
+        first.wait_for()
+        self.page.wait_for_function("(text) => document.querySelector('.kiwoun-timestamp')?.textContent === text", arg=exact[0])
+        self.assertEqual(second.inner_text(), exact[1])
+        first.click()
+        self.assertTrue(second.inner_text().startswith("před"))
+        permalink.click()
+        self.assertEqual(self.page.url, TARGET + "?p=100")
 
     def test_dictionary_recognizes_structure_without_exposing_private_content(self):
         # Content scripts run in an isolated world. Evaluate the same read-only

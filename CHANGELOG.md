@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.19
+
+- Show compact Czech relative timestamps. Tap a date to switch all post
+  headers and reply previews between relative and exact dates. The choice is saved.
+- Keep the original Okoun permalink on the adjacent **#** link.
+
 ## 0.2.18
 
 - Move favourites loading, sorting, and return behavior into a dedicated script.

@@ -159,6 +159,11 @@ div.item.new[id^="article-"] { background: var(--kiwoun-unread) !important; }
 .kiwoun-post-header > .meta .user a, .kiwoun-post-header > .meta .user b { font: inherit !important; color: inherit !important; }
 .kiwoun-post-header > .meta .permalink { position: static !important; float: none !important; display: block !important; flex: 0 1 auto; min-width: 0; max-width: 50%; width: auto !important; margin: 0 !important; padding: 0 !important; overflow: hidden; text-overflow: ellipsis; }
 .kiwoun-post-header > .meta a.date { position: static !important; float: none !important; display: inline !important; margin: 0 !important; padding: 0 !important; background: none !important; color: var(--kiwoun-muted) !important; font: 13px/1.4 system-ui, sans-serif !important; text-decoration: none !important; white-space: nowrap !important; }
+.kiwoun-post-header > .meta .kiwoun-timestamp-group { display: flex !important; flex: 0 0 auto; align-items: center; max-width: 74% !important; }
+.kiwoun-post-header .kiwoun-timestamp, .kiwoun-parent-heading .kiwoun-timestamp { min-width: 0; min-height: 32px !important; margin: 0 !important; padding: 0 2px !important; border: 0 !important; background: none !important; color: var(--kiwoun-muted) !important; font: 13px/1.4 system-ui, sans-serif !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kiwoun-post-header > .meta a.kiwoun-timestamp-link { display: inline-grid !important; flex: 0 0 24px; min-height: 32px; place-items: center; font-size: 0 !important; color: var(--kiwoun-link) !important; }
+.kiwoun-timestamp-link::after { content: '#'; font-size: 13px; }
+.kiwoun-timestamp:focus-visible, .kiwoun-timestamp-link:focus-visible { outline-offset: -2px; }
 .kiwoun-post-menu { position: relative; flex: 0 0 32px; min-width: 32px; align-self: flex-start; }
 .kiwoun-post-menu > summary { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; margin: 0; color: var(--kiwoun-muted); font: 24px/1 system-ui, sans-serif; list-style: none; cursor: pointer; }
 .kiwoun-post-reply { position: absolute; z-index: 500; inset-block-start: 100%; inset-inline-end: 0; width: max-content; white-space: nowrap; min-height: 44px !important; margin: 0 !important; padding: 6px 14px !important; border: 1px solid var(--kiwoun-border) !important; border-radius: 6px; background: var(--kiwoun-surface) !important; color: var(--kiwoun-link) !important; font: 15px/1.4 system-ui, sans-serif !important; box-shadow: 0 6px 22px #0002; }
@@ -179,6 +184,7 @@ div.item[id^="article-"] > .kiwoun-post-actions.replyForm { position: static !im
 .kiwoun-parent-preview { display: grid; gap: 6px; color: var(--kiwoun-text); overflow-wrap: anywhere; }
 .kiwoun-parent-card { min-width: 0; padding: 4px 10px 8px; border-radius: 8px; background: color-mix(in srgb, var(--kiwoun-bg) 60%, var(--kiwoun-border)); }
 .kiwoun-parent-heading { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; color: var(--kiwoun-muted); font: 13px/1.4 system-ui, sans-serif; }
+.kiwoun-parent-heading > .kiwoun-timestamp { flex: 0 0 auto; max-width: 60%; }
 .kiwoun-parent-heading > strong { margin-inline-start: auto; color: var(--kiwoun-text); }
 .kiwoun-parent-excerpt { white-space: pre-wrap; }
 .kiwoun-parent-photo { display: block; width: auto; max-width: min(100%, 320px); max-height: 180px; height: auto; object-fit: contain; object-position: left; margin-top: 6px; border-radius: 4px; }

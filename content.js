@@ -6,6 +6,7 @@
 
   const DEFAULTS = Object.freeze({
     fontSize: 18, theme: 'light', jumpToUnread: true, sortFavorites: 'native', desktopFavoritesOpen: false,
+    exactTimestamps: false,
   });
   const MIN_FONT_SIZE = 12;
   const MAX_FONT_SIZE = 36;
@@ -28,11 +29,14 @@
       jumpToUnread: typeof value?.jumpToUnread === 'boolean' ? value.jumpToUnread : DEFAULTS.jumpToUnread,
       sortFavorites: globalThis.KiwounFavorites.normalizeOrder(value?.sortFavorites),
       desktopFavoritesOpen: value?.desktopFavoritesOpen === true,
+      exactTimestamps: value?.exactTimestamps === true,
     };
   }
 
   function applySettings(value) {
-    settings = normalize(value);
+    const next = normalize(value);
+    const timestampsChanged = next.exactTimestamps !== settings.exactTimestamps;
+    settings = next;
     if (document.documentElement) {
       document.documentElement.style.setProperty('--kiwoun-font-size', `${settings.fontSize}px`);
       document.documentElement.dataset.kiwounTheme = settings.theme;
@@ -45,6 +49,7 @@
       controls.size.textContent = `${settings.fontSize} px`;
     }
     favoritesDrawer?.syncDesktop();
+    if (timestampsChanged) refreshTimestamps();
   }
 
   function saveSettings(value) {
@@ -644,18 +649,73 @@
   }
 
   const MONTHS = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'];
-  function shortenDate(anchor) {
-    if (!anchor || anchor.dataset.kiwounDate !== undefined) return;
-    const original = anchor.textContent.trim();
-    anchor.dataset.kiwounDate = original;
-    if (!anchor.title) anchor.title = original;
+  const timestamps = new WeakMap();
+  const relativeTime = new Intl.RelativeTimeFormat('cs', { style: 'short' });
+  const pragueOffset = new Intl.DateTimeFormat('en', { timeZone: 'Europe/Prague', timeZoneName: 'shortOffset' });
+  const relativeUnits = [
+    ['year', 365 * 86400], ['month', 30 * 86400], ['day', 86400], ['hour', 3600], ['minute', 60],
+  ];
+
+  function offsetAt(timestamp) {
+    const offset = pragueOffset.formatToParts(timestamp).find(part => part.type === 'timeZoneName')?.value;
+    return Number(offset?.replace('GMT', '') || 0) * 3600000;
+  }
+
+  function parsePostTimestamp(original) {
     const normalized = original.replace(/\s+/g, ' ');
     const match = /^(\d{1,2})\.\s*([a-záčďéěíňóřšťúůýž]+)\s+(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?$/iu.exec(normalized);
-    if (!match) return;
+    if (!match) return null;
     const month = MONTHS.indexOf(match[2].toLowerCase()) + 1;
     const [day, year, hour, minute, second] = [match[1], match[3], match[4], match[5], match[6] || '0'].map(Number);
-    if (!month || hour > 23 || minute > 59 || second > 59 || day < 1 || day > new Date(year, month, 0).getDate()) return;
-    anchor.textContent = `${day}.${month}. ${String(hour).padStart(2, '0')}:${match[5]}`;
+    if (!month || hour > 23 || minute > 59 || second > 59 || day < 1 || day > new Date(year, month, 0).getDate()) return null;
+    // Okoun renders the Czech wall time, including for readers in another time zone.
+    const wall = Date.UTC(year, month - 1, day, hour, minute, second);
+    const timestamp = wall - offsetAt(wall - offsetAt(wall));
+    return { timestamp, exact: `${day}.${month}.${year} ${match[4].padStart(2, '0')}:${match[5]}` };
+  }
+
+  function renderTimestamp(button, now) {
+    const { timestamp, exact } = timestamps.get(button);
+    const delta = (timestamp - now) / 1000;
+    const unit = relativeUnits.find(([, seconds]) => Math.abs(delta) >= seconds);
+    const label = settings.exactTimestamps ? exact : unit ? relativeTime.format(Math.trunc(delta / unit[1]), unit[0]) : 'teď';
+    button.textContent = label;
+    button.setAttribute('aria-label', `${label}. Přepnout formát času u všech příspěvků`);
+  }
+
+  function refreshTimestamps() {
+    const now = Date.now();
+    document.querySelectorAll('button.kiwoun-timestamp').forEach(button => {
+      if (timestamps.has(button)) renderTimestamp(button, now);
+    });
+  }
+
+  function makeTimestamp(original) {
+    const date = parsePostTimestamp(original);
+    if (!date) return null;
+    const button = element('button', { className: 'kiwoun-timestamp', type: 'button', title: original });
+    timestamps.set(button, date);
+    renderTimestamp(button, Date.now());
+    button.addEventListener('click', () => saveSettings({ ...settings, exactTimestamps: !settings.exactTimestamps }));
+    return button;
+  }
+
+  function mountPostTimestamp(anchor) {
+    if (!anchor || anchor.classList.contains('kiwoun-timestamp-link')) return;
+    const original = anchor.textContent.trim();
+    const button = makeTimestamp(original);
+    if (!button) return;
+    let group = anchor.parentElement;
+    if (!group.matches('.permalink')) {
+      group = element('span', { className: 'permalink' });
+      anchor.before(group);
+      group.append(anchor);
+    }
+    group.classList.add('kiwoun-timestamp-group');
+    group.prepend(button);
+    anchor.classList.add('kiwoun-timestamp-link');
+    anchor.setAttribute('aria-label', 'Odkaz na příspěvek');
+    anchor.title ||= original;
   }
 
   function parentReference(post, nativeLink, boardPath, base = location.href) {
@@ -765,7 +825,8 @@
     original.title = author ? `Otevřít původní příspěvek: ${author}` : 'Otevřít původní příspěvek';
     original.setAttribute('aria-label', original.title);
     original.append(previewAvatar(parts, false, author));
-    header.append(element('span', {}, remote?.date || parts?.date?.dataset.kiwounDate || parts?.date?.textContent.trim()),
+    const date = remote?.date || parts?.date?.textContent.trim() || '';
+    header.append(makeTimestamp(date) || element('span', {}, date),
       element('strong', {}, author || 'Původní příspěvek'), original);
     const body = parts?.body;
     const text = remote?.text ?? (body?.getClientRects().length ? body.innerText.trim() : '');
@@ -1011,8 +1072,8 @@
         post.prepend(header);
         if (avatar) header.append(avatar);
         header.append(meta);
-        shortenDate(date);
       }
+      mountPostTimestamp(date);
       const { actions, reply } = entry.parts;
       if (actions) actions.classList.add('kiwoun-post-actions');
       if (reply && header && !header.querySelector('.kiwoun-post-menu')) {
@@ -1180,6 +1241,9 @@
   applySettings(DEFAULTS);
   enhance();
   document.addEventListener('DOMContentLoaded', enhance, { once: true });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshTimestamps();
+  });
   if (globalThis.chrome?.storage?.local) {
     chrome.storage.local.get(STORAGE_KEY, values => {
       if (!chrome.runtime.lastError) applySettings(values[STORAGE_KEY]);

@@ -1,5 +1,16 @@
 # Validation log
 
+## 0.2.19 — shared timestamp style
+
+- Confirmed that the live Okoun permalink uses Czech dates with a written
+  month and seconds. The formatter interprets that wall time in Prague and
+  keeps the original timestamp and destination on the native link.
+- At 320 CSS px in Chromium, tapping a reply preview timestamp changes all
+  rendered timestamps. Exact dates fit without horizontal overflow and the
+  choice survives reload. The native **#** link still navigates to the post.
+- Installed the final ZIP on Pixel and verified the shared toggle, reload
+  persistence and original link on a synthetic board in Kiwi at 374 CSS px.
+
 ## 0.2.18 — live reader round trip and favourites module
 
 - On Pixel 10a in Kiwi 137 at 374 CSS px, verified the live Okoun sequence
