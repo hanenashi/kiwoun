@@ -28,7 +28,7 @@ inside overflow. The closed-section menu should fit a short portrait screen
 without scrolling; expanded sections may scroll within the menu panel.
 
 ```text
-‹  Club name                         ✎  ⋮
+Club name                         ☆  ✎  ⋮
 ────────────────────────────────────────
 [avatar] Author                 12:34  ⋮
 Optional native post subject
@@ -55,10 +55,24 @@ At narrow widths, the title can ellipsize while remaining available in full.
 The menu, compose and post controls keep usable touch targets. At larger text
 scales, content may grow rather than clip controls or overflow the document.
 
+## Site header and fallback
+
+The compact toolbar defaults to on. Home, club, favourites, and other
+pages with the standard Okoun header use the common layout. Club-specific
+controls belong to club pages, and the homepage may rearrange its directory.
+Pages without the required header structure keep their native navigation.
+
+Turn off **Kompaktní záhlaví** in **Čtení** to keep the native navigation and
+account controls in place on the next page open. The reader layout and
+preferences still apply. **Čtení** remains reachable from the native header.
+Saving the setting leaves the current header, draft, and native form-response
+URL in place.
+
 ## Architecture
 
 - `manifest.json` declares bundled CSS and early content scripts for classic Okoun.
 - `okounguts.js` is a read-only native DOM dictionary shared by enhancements.
+- `favorites.js` owns the favourites drawer, native list loading, and Back restoration.
 - `content.js` owns preferences and incremental presentation enhancements.
 - `styles.css` supplies the reading layout and the small settings surface.
 

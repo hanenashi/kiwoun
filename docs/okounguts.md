@@ -147,6 +147,22 @@ retaining classic `.myboards.boardlist` markup. Do not hardcode a legacy-only
 favorites link. `route()` accepts both forms. Search and topic legacy route
 recognition are conservative helpers pending broader live auditing.
 
+## Shared site header, 0.2.22
+
+On 2026-12-02, the live Kiwi tab at `/fav/topics` had
+`body.myboards.boardlist`, a native `.head` with a logo link at `h1 a`,
+and the usual navigation and account controls. Its favourites form
+(`form[action='/markFavouriteBoards.do']`) was outside the header. The
+installed 0.2.22 extension mounted the compact toolbar while preserving
+that form. The current and legacy favourites URLs also have fixture coverage.
+
+The existing `header`, `logo`, `menu`, and `user` selectors cover these
+nodes. Kiwoun uses the native heading and menu to decide whether to mount
+the compact toolbar. A route can keep its existing classification and still
+receive the toolbar when it has the shared structure. A non-board page
+without the logo or menu keeps its native navigation. The saved header
+preference belongs to the reader. Okounguts only describes the native DOM.
+
 ## Native behavior to preserve
 
 1. Keep original nodes, event handlers, form nesting, actions, and hidden inputs.

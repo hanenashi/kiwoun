@@ -50,7 +50,8 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 The 0.2.22 ZIP is for the Kiwi test pass.
 
 The reader shares one toolbar and menu across home, club, favourites, and
-other pages with the standard Okoun header.
+other pages with the standard Okoun header. Pages that lack the required
+header structure keep their native navigation.
 **Hledat kluby**, **Hledat v klubu**, **Čtení**, and **Účet a zprávy** each open
 a view within the menu. Back or Escape returns one level and restores focus.
 The toolbar star opens the favourites drawer. On club pages, the yellow star
@@ -120,8 +121,9 @@ Under **Vzhled**, choose light, dark, **Podle zařízení** to follow the device
 or **Klasický Okoun** for the classic blue frame, pale blue reading area and
 amber submit button. Unread posts are lighter than the reading area in every
 appearance. Turn off **Kompaktní záhlaví** to use Okoun's native navigation
-on the next page you open. **Čtení** is still available in that header.
-These preferences are saved in extension-local storage.
+on the next page you open. The current tab stays in place. Use **Čtení** in the
+native header to switch back. These preferences are saved in extension-local
+storage.
 
 ### After posting
 

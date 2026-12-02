@@ -49,6 +49,19 @@ When Wireless ADB/CDP is available, verify `/json/version` reports
 to another installed Chromium browser. Filter inspection to the requested page;
 do not dump open-tab lists, cookies, profiles or private post bodies.
 
+### Verify the native header fallback
+
+1. Open a separate Okoun favourites tab at `/fav/topics`. Check that the
+   compact toolbar appears and the native favourites form is still present.
+2. In **⋮ → Čtení**, turn off **Kompaktní záhlaví**. Confirm the tab stays on
+   the same URL and the preference is saved.
+3. Open a fresh Okoun page. Check that the native navigation, search, account
+   controls, and **Čtení** are reachable. Use **Čtení** to restore the initial
+   preference, then verify it on another fresh page.
+
+Use an ordinary GET page for this check. If the active tab contains a draft or
+a form response, leave it in place.
+
 ## Preserve native behavior
 
 - Classify board responses by native structure as well as canonical route names.
