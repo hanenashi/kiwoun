@@ -1,5 +1,9 @@
 # Validation log
 
+## 0.3.7-sliding.8 — return to the originating post
+
+On Pixel Kiwi the thread-header avatar button returned to the visible, focused source post and preserved the club draft. Browser Back then reached Kluby. The Chromium fixture opens the same thread from two different posts and verifies each return without another club or thread request.
+
 ## 0.3.6-sliding.7 — thread header
 
 Installed in Pixel Kiwi. Opening a post’s avatar strip displayed the selected cue beside the club name and retained it when reopening the loaded thread. Checked that Club and Thread hide the favourites star and that the pencil and menu retain adjacent 44-pixel touch targets.

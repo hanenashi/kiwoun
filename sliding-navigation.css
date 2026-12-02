@@ -90,7 +90,8 @@ html:is([data-kiwoun-track], [data-kiwoun-track-child]) #kiwoun-toolbar[data-pag
   display: none;
 }
 #kiwoun-toolbar:has(.kiwoun-thread-header-cue) .kiwoun-toolbar-title { flex: 0 1 auto; }
-.kiwoun-thread-header-cue {
+#kiwoun-toolbar .kiwoun-thread-header-cue {
+  min-width: 44px; min-height: 44px; border: 0; background: transparent; cursor: pointer;
   display: flex; align-items: center; flex: none; margin-inline-end: auto; padding-inline: 2px 4px;
 }
 .kiwoun-thread-header-cue .kiwoun-parent-icon { width: 17px; height: 17px; font: 10px/1 system-ui, sans-serif; }

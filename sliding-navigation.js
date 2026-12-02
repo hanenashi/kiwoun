@@ -414,6 +414,26 @@
     return true;
   }
 
+  let returnPost;
+
+  function finishPostReturn() {
+    const target = returnPost;
+    returnPost = null;
+    if (!target || current !== CLUB) return;
+    const club = slots[CLUB];
+    const doc = club.native ? document : club.frame?.contentDocument;
+    if (doc?.URL === target.clubUrl) {
+      globalThis.KiwounReadingNavigation.focusPost(doc.getElementById(target.postId));
+    }
+  }
+
+  function returnToPost(postId, clubUrl) {
+    if (current !== THREAD || pending || returnPost) return;
+    returnPost = { postId, clubUrl };
+    if (history.state?.[trackKey] === THREAD && history.state.kiwounPreviousPane === CLUB) history.back();
+    else void go(CLUB).then(finishPostReturn);
+  }
+
   function showThreadCue() {
     const slot = slots[THREAD];
     const doc = slot.frame?.contentDocument;
@@ -429,10 +449,12 @@
     const club = slots[CLUB];
     const doc = club.native ? document : club.frame?.contentDocument;
     const source = doc?.getElementById(postId)?.querySelector(':scope > .kiwoun-track-thread');
-    const cue = node('span', '', { className: 'kiwoun-thread-header-cue' });
-    cue.setAttribute('role', 'img');
-    cue.setAttribute('aria-label', 'Kontext vlákna');
+    const cue = node('button', '', { type: 'button', className: 'kiwoun-thread-header-cue' });
+    cue.setAttribute('aria-label', 'Zpět na původní příspěvek');
+    cue.title = 'Zpět na původní příspěvek';
     if (source?.href === href) {
+      const clubUrl = doc.URL;
+      cue.addEventListener('click', () => returnToPost(postId, clubUrl));
       for (const original of [...source.querySelectorAll('.kiwoun-parent-icon')].slice(-4)) {
         const badge = node('span', original.textContent, { className: 'kiwoun-parent-icon' });
         const picture = original.querySelector('canvas, img');
@@ -515,7 +537,7 @@
     animation = null;
     showActive(current);
     populate(current);
-    if (!fromHistory && previous !== current && historyTarget === undefined) updateHistory({ [trackKey]: current }, true);
+    if (!fromHistory && previous !== current && historyTarget === undefined) updateHistory({ [trackKey]: current, kiwounPreviousPane: previous }, true);
     pending = false;
     if (historyTarget !== undefined) {
       const target = historyTarget;
@@ -665,7 +687,7 @@
     addEventListener('popstate', () => {
       const index = history.state?.[trackKey] ?? initial;
       if (pending) historyTarget = index;
-      else void go(index, null, true);
+      else void go(index, null, true).then(finishPostReturn);
     });
   }
 

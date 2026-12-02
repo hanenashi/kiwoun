@@ -509,6 +509,8 @@ class ExtensionTests(unittest.TestCase):
         club_fixture = FIXTURE.replace('class="item old" id="article-101"', 'class="item new" id="article-99"').replace(
             '<div class="actions"><a class="reply" href="?replyTo=100">',
             '<div class="actions"><a class="thread" href="?rootId=100">Vlákno</a><a class="reply" href="?replyTo=100">')
+        club_fixture = club_fixture.replace('<a class="reply" href="?replyTo=101">',
+            '<a class="thread" href="?rootId=100">Vlákno</a><a class="reply" href="?replyTo=101">')
         directory = ('<section><h3>Aktuální diskuse</h3><ul><li><a href="/boards/active">Active club</a></li></ul></section>'
                      '<section><h3>Nové kluby</h3><ul><li><a href="/boards/new">New club</a></li></ul></section>'
                      '<section><h3>Témata</h3><div><a href="/topics/test">Test topic</a></div></section>')
@@ -608,7 +610,7 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(requests, [home, favorites, club])
         body = club_frame.locator("#post-body")
         body.evaluate("element => element.value = 'Unsent draft'")
-        cue = club_frame.get_by_role("link", name="Zobrazit vlákno")
+        cue = club_frame.locator("#article-100").get_by_role("link", name="Zobrazit vlákno")
         cue.click()
         wait_active("thread")
         panes.nth(4).frame_locator("iframe").locator("#article-100").wait_for()
@@ -620,6 +622,14 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(requests, [home, favorites, club, thread])
         self.page.go_back()
         wait_active("club")
+        for post_id in ("article-99", "article-100"):
+            club_frame.locator("#" + post_id).get_by_role("link", name="Zobrazit vlákno").click()
+            wait_active("thread")
+            thread_frame.get_by_role("button", name="Zpět na původní příspěvek").click()
+            wait_active("club")
+            self.page.wait_for_function("""id => document.querySelector('iframe[name="kiwoun-track-club"]')
+                .contentDocument.activeElement?.id === id""", arg=post_id)
+        self.assertEqual(requests, [home, favorites, club, thread])
         self.assertEqual(body.input_value(), "Unsent draft")
         # Drag from a text surface inside the already-loaded, moving club frame.
         surface = club_frame.locator("#article-99")
