@@ -496,72 +496,80 @@ class ExtensionTests(unittest.TestCase):
         self.assertTrue(south_link.evaluate("node => node === document.activeElement"))
         self.assertTrue(north_link.is_hidden())
 
-    def test_sliding_navigation_uses_real_history_and_intentional_swipes(self):
+    def test_sliding_navigation_reveals_cached_favorites_during_touch(self):
         home = "https://www.okoun.cz/"
         favorites = home + "fav/topics"
-        club = home + "boards/sliding_fixture"
+        club = home + "boards/sliding_fixture?unread"
         favorite_fixture = (ROOT / "tests/fixtures/favorites.html").read_text().replace(
             '/boards/synthetic', '/boards/sliding_fixture').replace(
             '</a></div></div><button', '</a><b><a href="/boards/sliding_fixture?unread">2 nové</a></b></div></div><button')
         club_fixture = FIXTURE.replace('class="item old" id="article-101"', 'class="item new" id="article-99"')
-        swipe_zone = '<p id="swipe-zone" style="min-height:48px">Native page content for touch.</p>'
-        home_fixture = FIXTURE.replace('class="board"', '', 1).replace('<h2><a', swipe_zone + '<h2><a', 1)
-        favorite_fixture = favorite_fixture.replace('<h2>Oblíbené kluby</h2>', '<h2>Oblíbené kluby</h2>' + swipe_zone)
-        club_fixture = club_fixture.replace('<h2><a', swipe_zone + '<h2><a', 1)
-        responses = {home: home_fixture, favorites: favorite_fixture, club + "?unread": club_fixture, club: club_fixture}
+        home_fixture = FIXTURE.replace('class="board"', '', 1)
+        requests = []
+        responses = {home: home_fixture, favorites: favorite_fixture, club: club_fixture}
 
         def serve(route):
-            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=responses[route.request.url])
+            url = route.request.url
+            requests.append(url)
+            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=responses[url])
 
         self.page.route(lambda url: url in responses, serve)
-        self.page.add_init_script("""window.slides = [];
-            new MutationObserver(() => {
-                const direction = document.documentElement.dataset.kiwounSlide;
-                if (direction) slides.push([direction, document.activeElement.id]);
-            }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-kiwoun-slide'] });
-        """)
         cdp = self.context.new_cdp_session(self.page)
         cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 2})
         self.page.goto(home)
         self.assertTrue(self.page.evaluate("matchMedia('(pointer: coarse)').matches"))
         self.page.wait_for_function("document.documentElement.dataset.kiwounPane === 'home'")
-        self.assertTrue(self.page.locator("#kiwoun-desktop-search").is_visible())
+        self.assertTrue(self.page.locator(".kiwoun-pane-home-search input").is_visible())
         self.page.locator("#kiwoun-back").click()
-        self.page.wait_for_url(favorites)
-        self.page.wait_for_function("document.documentElement.dataset.kiwounPane === 'favorites'")
-        self.assertTrue(self.page.get_by_role("link", name="‹ Úvod").is_visible())
-        self.page.wait_for_function("!document.documentElement.dataset.kiwounSlide")
-        self.page.screenshot(path="/tmp/kiwoun-sliding-favorites-390.png")
-        count = self.page.get_by_role("link", name="2 nové", exact=True)
+        panel = self.page.locator("#kiwoun-sliding-favorites")
+        count = panel.get_by_role("link", name="Nepřečtené", exact=False)
+        count.wait_for()
+        self.assertEqual(self.page.url, home)
+        self.assertCountEqual(requests, [home, favorites])
+        self.page.screenshot(path="/tmp/kiwoun-cached-favorites-390.png")
+        panel.get_by_role("searchbox").fill("synthetic")
         count.click()
-        self.page.wait_for_url(club + "?unread")
+        self.page.wait_for_url(club)
         self.page.wait_for_function("document.activeElement.id === 'article-99'")
-        self.page.wait_for_function("slides.length > 0", timeout=3000)
-        self.assertIn(["forward", "article-99"], self.page.evaluate("slides"))
-        self.page.get_by_role("link", name="‹ Oblíbené").click()
-        self.page.wait_for_url(favorites)
-        self.page.wait_for_function("document.documentElement.dataset.kiwounPane === 'favorites'")
-        self.assertIsNotNone(self.page.evaluate("history.state?.kiwounSlidingReturn"))
-        self.page.wait_for_function("slides.some(([direction]) => direction === 'backward')", timeout=3000)
-        self.page.wait_for_function("document.activeElement.textContent === '2 nové'")
+        self.page.locator("#kiwoun-sliding-back").wait_for()
+        panel.wait_for(state="hidden")
 
-        def swipe(start, end):
-            zone = self.page.locator("#swipe-zone")
-            zone.scroll_into_view_if_needed()
-            box = zone.bounding_box()
-            y = round(box["y"] + box["height"] / 2)
-            for kind, x in (("touchStart", start), ("touchMove", (start + end) // 2), ("touchMove", end)):
-                cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y}]})
-            cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        def touch(kind, x=None, y=120):
+            cdp.send("Input.dispatchTouchEvent", {
+                "type": kind, "touchPoints": [] if x is None else [{"x": x, "y": y}],
+            })
+
+        touch("touchStart", 80)
+        touch("touchMove", 113)
+        touch("touchMove", 135)
+        touch("touchEnd")
+        panel.wait_for(state="hidden")
+        self.assertEqual(self.page.url, club)
+
+        touch("touchStart", 80)
+        touch("touchMove", 135)
+        touch("touchMove", 240)
+        self.page.wait_for_function("""() => {
+            const clubs = document.getElementById('kiwoun-sliding-favorites');
+            return !clubs.hidden && clubs.querySelector('li a') &&
+                document.getElementById('body').getBoundingClientRect().left > 90;
+        }""")
+        self.assertEqual(self.page.url, club)
+        self.page.screenshot(path="/tmp/kiwoun-cached-favorites-mid-swipe-390.png")
+        touch("touchMove", 300)
+        touch("touchEnd")
+        self.page.wait_for_url(home)
+        count.wait_for()
+        self.page.wait_for_function("document.querySelector('#kiwoun-sliding-favorites input').value === 'synthetic'", timeout=4000)
+        self.assertEqual(panel.get_by_role("searchbox").input_value(), "synthetic")
+        self.assertTrue(count.evaluate("node => node === document.activeElement"))
+        self.assertEqual(requests.count(favorites), 1)
 
         self.page.emulate_media(reduced_motion="reduce")
-        swipe(90, 150)
-        self.assertEqual(self.page.url, favorites)
-        swipe(70, 280)
-        self.page.wait_for_url(home)
-        swipe(310, 89)
-        self.page.wait_for_url(favorites)
-        self.assertFalse(self.page.evaluate("slides.some(([direction]) => direction === 'forward')"))
+        panel.get_by_role("button", name="Zpět").click()
+        panel.wait_for(state="hidden")
+        self.assertEqual(self.page.url, home)
+        self.assertTrue(self.page.locator(".kiwoun-pane-home-search input").is_visible())
         cdp.detach()
 
     def test_browser_back_restores_same_post_after_club_layout_changes(self):
@@ -802,8 +810,9 @@ class ExtensionTests(unittest.TestCase):
         self.page.go_forward()
         self.page.wait_for_url(board + "?unread")
         self.page.go_back()
+        self.page.wait_for_url(TARGET)
         star.wait_for()
-        self.assertTrue(panel.is_hidden())
+        panel.wait_for(state="hidden")
 
     def test_desktop_favorites_dock_centers_the_board_and_stays_open_across_clubs(self):
         favorite = 'https://www.okoun.cz/boards/another_club'

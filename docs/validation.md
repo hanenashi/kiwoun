@@ -1,5 +1,19 @@
 # Validation log
 
+## 0.3.1-sliding.2 — cached panes on the Pixel
+
+- On Pixel 10a with Kiwi 137 at 374 CSS px, the previous preview changed
+  pages without animation. Kiwi did not supply navigation activation for
+  the tested native transitions.
+- Installed this preview through the Kiwi file picker. In a separate live
+  Okoun tab, swiped left from Home, opened the native test club, and held
+  the return gesture mid-swipe. The club was still loaded with its left
+  edge 155 CSS px from the screen edge. The cached favourites list was
+  visible beside it. The next right swipe uncovered the real Home page.
+- The whole round trip made one favourites GET. The Chromium fixture also
+  checks short-drag cancellation, unread focus, restoration of the selected
+  link and filter, and reduced motion.
+
 ## 0.3.0-sliding.1 — portrait navigation preview
 
 - A 390 CSS px Chromium fixture exercises Home → Favourites → Club with

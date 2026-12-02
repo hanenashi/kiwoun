@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kiwoun Sliding Preview",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Klidný, čitelný Okoun na výšku. Mobilní rozhraní pro klasický okoun.cz.",
   "permissions": [
     "storage"
@@ -31,5 +31,5 @@
     }
   ],
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7GOBOlmgjuqJmDljo6S5647zCS2tQ6KNK07HV3vt25h8I9/ILuEq0ixh5LzBWq3mcTjXB6nPwB3K9Vzn0ntgrijF5Aej+lEPihhGULn3oDonmxmYGZZmkx+76vU3oaNGiRmOrO3vbP8tKhSO63kD2xzYXgJ0BLMamMnxNO/BoNaEh3G7kjqvG7oT1dns424x9ZxeZgo1t2tlUQ4efW85cs34tCywpB31bmWO+JMaq53fcVLeAZ+DJet98dZc8+53zmnw6g+mUQ4jVsC+4frWUvkKtRg5diuwz6ztIhbetx+DBe9dqFwVY2X6vKeJ8YRwg+AxsHezeTSF2qpSKre3LQIDAQAB",
-  "version_name": "0.3.0-sliding.1"
+  "version_name": "0.3.1-sliding.2"
 }

@@ -720,7 +720,7 @@
         });
         if (preferencesReady) {
           readingNavigation.enter(settings.jumpToUnread);
-          globalThis.KiwounSliding.prepare();
+          void globalThis.KiwounSliding.prepare(() => settings);
         }
       }
     } finally {

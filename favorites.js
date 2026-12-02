@@ -124,6 +124,18 @@
     return rows;
   }
 
+  async function loadPaneRows(signal) {
+    const rows = await loadFavoriteRows('/fav/topics', signal, (href, base) => {
+      try { return new URL(href, base); }
+      catch { return null; }
+    });
+    return [...rows.values()].map(({ board, unread }) => ({
+      name: board.text,
+      href: board.url.href,
+      unread: unread ? { text: unread.text, href: unread.url.href } : null,
+    }));
+  }
+
   function mount(wrapper, anchor, { element, parseUrl, getSettings, updateSettings, closeMenus, showLogin }) {
     const panel = element('section', { id: 'kiwoun-favorites-panel', hidden: true, tabIndex: -1 });
     panel.setAttribute('aria-label', 'Oblíbené kluby');
@@ -435,5 +447,5 @@
     };
   }
 
-  globalThis.KiwounFavorites = Object.freeze({ mount, normalizeOrder, updateNativeLinks, LOGIN_HASH });
+  globalThis.KiwounFavorites = Object.freeze({ mount, normalizeOrder, updateNativeLinks, loadPaneRows, LOGIN_HASH });
 })();
