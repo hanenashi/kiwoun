@@ -10,10 +10,19 @@
     ['unread-count', 'Nejvíc nových nahoře'],
   ];
   const FAVORITES_RETURN_KEY = 'kiwounFavoritesReturn';
+  const LOGIN_HASH = '#kiwoun-login';
   const desktopFavorites = matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)');
   const nativeHrefs = new WeakMap();
 
   const hasOrder = value => FAVORITE_ORDERS.some(([order]) => order === value);
+
+  class LoginRequired extends Error {
+    constructor(url) {
+      super('Okoun requires sign-in');
+      url.hash = LOGIN_HASH;
+      this.href = url.href;
+    }
+  }
 
   function normalizeOrder(value) {
     if (value === true) return 'alphabetical';
@@ -95,13 +104,17 @@
       mode: 'same-origin', credentials: 'same-origin', cache: 'no-store', signal,
     });
     const url = new URL(response.url);
-    if (!response.ok || url.origin !== location.origin
-        || !['/fav/topics', '/favourites.jsp'].includes(url.pathname)
-        || guts.route(url).unreadOnly !== guts.route(new URL(href, location.href)).unreadOnly) throw new Error();
+    if (url.origin !== location.origin) throw new Error();
+    if (response.ok && ['/login', '/login.jsp'].includes(url.pathname)) throw new LoginRequired(url);
+    if (response.status === 401) throw new LoginRequired(new URL('/myBoards.jsp', url));
+    if (!response.ok && response.status !== 403) throw new Error();
     const fragment = document.createElement('template');
     fragment.innerHTML = await response.text();
+    const login = guts.loginParts(fragment.content);
+    if (login.username && login.password) throw new LoginRequired(url);
     const form = fragment.content.querySelector(guts.selectors.favoriteMarkForm);
-    if (!form) throw new Error();
+    if (!form || !response.ok || !['/fav/topics', '/favourites.jsp'].includes(url.pathname)
+        || guts.route(url).unreadOnly !== guts.route(new URL(href, location.href)).unreadOnly) throw new Error();
 
     const rows = new Map();
     for (const row of guts.favoritesParts(form).rows) {
@@ -111,7 +124,7 @@
     return rows;
   }
 
-  function mount(wrapper, anchor, { element, parseUrl, getSettings, updateSettings, closeMenus }) {
+  function mount(wrapper, anchor, { element, parseUrl, getSettings, updateSettings, closeMenus, showLogin }) {
     const panel = element('section', { id: 'kiwoun-favorites-panel', hidden: true, tabIndex: -1 });
     panel.setAttribute('aria-label', 'Oblíbené kluby');
     const heading = element('div', { className: 'kiwoun-settings-heading' });
@@ -137,6 +150,7 @@
     let active;
     let entries = [];
     let restored = false;
+    let loginHref;
     const collator = new Intl.Collator('cs');
     const searchKey = text => text.toLocaleLowerCase('cs').normalize('NFD').replace(/\p{M}/gu, '');
     const byName = (a, b) => collator.compare(a.name, b.name);
@@ -193,6 +207,7 @@
       tools.hidden = true;
       filter.value = '';
       entries = [];
+      loginHref = undefined;
       list.replaceChildren();
       anchor.setAttribute('aria-expanded', 'false');
       delete document.documentElement.dataset.kiwounFavoritesDock;
@@ -203,6 +218,34 @@
       hideFavorites();
       if (desktopFavorites.matches) updateSettings({ desktopFavoritesOpen: false });
       if (restoreFocus) anchor.focus({ preventScroll: true });
+    }
+    function openLogin(href) {
+      closeDrawer(true);
+      if (showLogin()) return;
+      const target = new URL(href);
+      if (target.pathname === location.pathname && target.search === location.search) {
+        // Changing only the fragment would leave the stale signed-in page in place.
+        target.pathname = target.pathname === '/myBoards.jsp' ? '/' : '/myBoards.jsp';
+        target.search = '';
+      }
+      location.assign(target.href);
+    }
+    function presentLogin(href, focus) {
+      const { body, title } = globalThis.Okounguts.composerParts();
+      const preservePage = location.pathname === '/postArticle.do' || body?.value || title?.value
+        || [...document.querySelectorAll('.replyForm textarea')].some(field => field.value);
+      if (focus && !preservePage) {
+        openLogin(href);
+        return;
+      }
+      loginHref = href;
+      const link = element('a', { href }, 'Přihlásit se na Okounu');
+      if (preservePage) {
+        link.target = '_blank';
+        link.rel = 'noopener';
+      }
+      status.replaceChildren(link);
+      if (focus) link.focus({ preventScroll: true });
     }
     async function openFavorites(focus, snapshot) {
       panel.hidden = false;
@@ -261,10 +304,13 @@
         tools.hidden = entries.length === 0;
         renderFavorites();
         if (snapshot) restoreFavoritePosition(snapshot);
-      } catch {
+      } catch (error) {
         if (active === request) {
           request.abort();
-          status.textContent = 'Seznam nelze načíst. Otevřete stránku oblíbených klubů.';
+          if (error instanceof LoginRequired) presentLogin(error.href, focus);
+          else {
+            status.textContent = 'Seznam nelze načíst. Otevřete stránku oblíbených klubů.';
+          }
         }
       } finally {
         clearTimeout(timeout);
@@ -275,6 +321,11 @@
     anchor.addEventListener('click', event => {
       if (!isSameTabClick(event, anchor)) return;
       event.preventDefault();
+      if (showLogin()) return;
+      if (loginHref) {
+        presentLogin(loginHref, true);
+        return;
+      }
       if (!panel.hidden) {
         closeDrawer(true);
         return;
@@ -318,5 +369,5 @@
     };
   }
 
-  globalThis.KiwounFavorites = Object.freeze({ mount, normalizeOrder, updateNativeLinks });
+  globalThis.KiwounFavorites = Object.freeze({ mount, normalizeOrder, updateNativeLinks, LOGIN_HASH });
 })();

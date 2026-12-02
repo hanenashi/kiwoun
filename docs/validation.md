@@ -1,5 +1,15 @@
 # Validation log
 
+## 0.2.29 — favourites sign-in
+
+- At 390 CSS px, Chromium fixtures verify that tapping favourites focuses the
+  native sign-in form when the current page is signed out, without fetching
+  the favourites list. A stale signed-in page opens the native sign-in page
+  after a 401 or a favourites response containing the login form.
+- A draft keeps its text and gets a sign-in link that opens in a new tab.
+  An ordinary list failure still shows the original load error.
+- Physical Kiwi verification is pending.
+
 ## 0.2.28 — reading bookmarks
 
 - At 390 CSS px, isolated Chromium saves a bookmark from a post menu,

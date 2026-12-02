@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.29
+
+- Open Okoun sign-in from favourites when the session has expired.
+- Keep unsent posts in place and offer sign-in in a separate tab.
+
 ## 0.2.28
 
 - Save one reading bookmark per club from the post menu.

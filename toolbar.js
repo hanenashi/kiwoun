@@ -38,6 +38,10 @@
       const nativeHeader = document.querySelector('.head');
       const navigation = nativeHeader?.querySelector(selectors.menu);
       const logo = nativeHeader?.querySelector(selectors.logo);
+      const user = nativeHeader?.querySelector(selectors.user);
+      const login = user?.querySelector(selectors.loginPassword);
+      const revealLogin = location.hash === globalThis.KiwounFavorites.LOGIN_HASH;
+      if (revealLogin && !login && nativeHeader?.querySelector(selectors.loginForm)) return;
       const title = isBoard ? document.querySelector('body.board .main h2, .main .main h2')
         : logo?.closest('h1');
       if (!nativeHeader || !title || !navigation) return;
@@ -62,7 +66,7 @@
         wrapper.append(favorites);
         favoritesDrawer = globalThis.KiwounFavorites.mount(wrapper, favorites, {
           element, parseUrl, getSettings, updateSettings,
-          closeMenus,
+          closeMenus, showLogin,
         });
         toolbar.append(wrapper);
       }
@@ -94,10 +98,8 @@
       panel.append(rows);
       overflow.append(summary, panel);
 
-      const user = nativeHeader.querySelector(selectors.user);
       const directorySearch = navigation?.querySelector('form.search');
       if (directorySearch && directorySearch.parentElement === navigation) navigation.prepend(directorySearch);
-      const login = user?.querySelector(selectors.loginPassword);
       const messageLinks = navigation?.querySelectorAll(
         'a[href="/messages"], a[href="/messages.jsp"], a[href="/msgbox.do"]',
       );
@@ -215,7 +217,14 @@
         const row = element('button', { id: 'kiwoun-board-tools-toggle', type: 'button', hidden: true }, 'O klubu');
         addView('club-info', 'O klubu', tools, row);
       }
-      if (account) addView('account', login ? 'Přihlásit se' : 'Účet a zprávy', nativeHeader);
+      const accountView = account
+        ? addView('account', login ? 'Přihlásit se' : 'Účet a zprávy', nativeHeader, null, login ? selectors.loginUsername : null)
+        : null;
+      function showLogin() {
+        if (!login || !accountView) return false;
+        open(summary, accountView);
+        return true;
+      }
       if (home) rows.append(home);
       if (isBoard) {
         const bookmark = document.querySelector('.main form.bmk[name="markFavouriteBoardsForm"][action="/markFavouriteBoards.do"]');
@@ -249,6 +258,7 @@
       // Keep the native header intact, including uncommon navigation controls.
       if (!panel.contains(nativeHeader)) panel.append(nativeHeader);
       show(null, false);
+      if (revealLogin) showLogin();
       const fitPanels = () => {
         const viewport = window.visualViewport;
         const bottom = viewport ? viewport.height + viewport.offsetTop : window.innerHeight;

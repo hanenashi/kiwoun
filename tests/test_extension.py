@@ -25,6 +25,16 @@ except ImportError as exc:
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = "https://www.okoun.cz/boards/nepotrebny_pokus"
 FIXTURE = (ROOT / "tests/fixtures/board.html").read_text()
+NATIVE_LOGIN_FORM = ('<form class="login" action="/login.do" method="post">'
+                     '<input name="login" aria-label="Login">'
+                     '<input name="password" type="password" aria-label="Password">'
+                     '<button class="submit" type="submit">Login</button></form>')
+
+
+def anonymous_board():
+    start = FIXTURE.index('<div class="user">')
+    end = FIXTURE.index('</div>', start) + len('</div>')
+    return FIXTURE[:start] + '<div class="user">' + NATIVE_LOGIN_FORM + '</div>' + FIXTURE[end:]
 
 
 class ManifestTests(unittest.TestCase):
@@ -1129,10 +1139,7 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.page.evaluate('window.fixtureSubmits'), 0)
 
     def test_anonymous_login_stays_visible_in_overflow_with_native_form_owner(self):
-        start = FIXTURE.index('<div class="user">')
-        end = FIXTURE.index('</div>', start) + len('</div>')
-        anonymous = FIXTURE[:start] + '<div class="user"><form class="login" action="/login.do" method="post"><input name="login" aria-label="Login"><input name="password" type="password" aria-label="Password"><button class="submit" type="submit">Login</button></form></div>' + FIXTURE[end:]
-        self.page.route(TARGET, lambda route: route.fulfill(status=200, content_type='text/html', body=anonymous))
+        self.page.route(TARGET, lambda route: route.fulfill(status=200, content_type='text/html', body=anonymous_board()))
         self.page.goto(TARGET)
         self.open_menu_row('Přihlásit se')
         self.assertTrue(self.page.locator('.head input[name=password]').is_visible())
@@ -1141,6 +1148,73 @@ class ExtensionTests(unittest.TestCase):
         self.assertTrue(self.page.locator('.head form.search').is_hidden())
         self.assertEqual(self.page.locator('form form').count(), 0)
         self.assertEqual(self.page.evaluate('window.fixtureSubmits'), 0)
+
+        self.page.locator("#kiwoun-menu-close").click()
+        requests = []
+        self.page.on("request", lambda request: requests.append(request.url))
+        self.page.locator("#kiwoun-back").click()
+        self.page.wait_for_function("document.activeElement.name === 'login'")
+        self.assertTrue(self.page.locator(".head form.login").is_visible())
+        self.assertTrue(self.page.locator("#kiwoun-favorites-panel").is_hidden())
+        self.assertEqual(self.page.url, TARGET)
+        self.assertEqual(requests, [])
+
+    def test_expired_favorites_opens_okoun_login_from_stale_signed_in_page(self):
+        login = "https://www.okoun.cz/myBoards.jsp"
+        # The toolbar DOM still has the old signed-in account controls.
+        self.assertEqual(self.page.locator("#logout-form").count(), 1)
+        self.page.route("**/favourites.jsp", lambda route: route.fulfill(
+            status=401, body="Sign in required"))
+        self.page.route("**/fav/topics?unread", lambda route: route.fulfill(
+            status=200, content_type='text/html', body="Unavailable"))
+        self.page.route(login, lambda route: route.fulfill(
+            status=200, content_type='text/html', body=anonymous_board()))
+        self.page.locator("#kiwoun-back").click()
+        self.page.wait_for_url(login + "#kiwoun-login")
+        self.page.wait_for_function("document.activeElement.name === 'login'")
+        self.assertTrue(self.page.locator(".head form.login").is_visible())
+        self.assertEqual(self.page.locator(".head form.login").get_attribute("action"), "/login.do")
+        self.assertEqual(self.page.evaluate("window.fixtureSubmits"), 0)
+        self.page.screenshot(path="/tmp/kiwoun-expired-login-390.png")
+        self.page.go_back()
+        self.page.locator("#post-body").evaluate("node => node.value = 'Unsent draft'")
+        self.page.locator("#kiwoun-back").click()
+        link = self.page.get_by_role("link", name="Přihlásit se na Okounu")
+        self.assertEqual(link.get_attribute("target"), "_blank")
+        self.assertEqual(self.page.url, TARGET)
+        self.assertEqual(self.page.locator("#post-body").input_value(), "Unsent draft")
+        self.errors[:] = [error for error in self.errors
+                          if not error.startswith("Failed to load resource: the server responded with a status of 401 (")]
+
+    def test_favorites_distinguishes_returned_login_form_from_plain_error(self):
+        favorites = "https://www.okoun.cz/favourites.jsp"
+        self.page.route("**/fav/topics?unread", lambda route: route.fulfill(
+            status=200, content_type='text/html', body="Unavailable"))
+        self.page.route(favorites, lambda route: route.fulfill(
+            status=200, content_type='text/html', body="Unavailable"))
+        star = self.page.locator("#kiwoun-back")
+        star.click()
+        self.page.get_by_text("Seznam nelze načíst. Otevřete stránku oblíbených klubů.").wait_for()
+        self.assertEqual(self.page.url, TARGET)
+        star.click()
+        self.page.route(favorites, lambda route: route.fulfill(
+            status=200, content_type='text/html', body=anonymous_board()))
+        star.click()
+        self.page.wait_for_url(favorites + "#kiwoun-login")
+        self.assertTrue(self.page.locator(".head form.login").is_visible())
+
+        # A stale favourites page at the exact requested URL must navigate
+        # to a fresh document instead of just changing its fragment.
+        self.page.route(favorites, lambda route: route.fulfill(
+            status=200, content_type="text/html",
+            body=FIXTURE if route.request.is_navigation_request() else anonymous_board()))
+        login = "https://www.okoun.cz/myBoards.jsp"
+        self.page.route(login, lambda route: route.fulfill(
+            status=200, content_type="text/html", body=anonymous_board()))
+        self.page.goto(favorites)
+        star.click()
+        self.page.wait_for_url(login + "#kiwoun-login")
+        self.assertTrue(self.page.locator(".head form.login").is_visible())
 
     def test_post_actions_are_discoverable_and_close_with_escape_or_outside(self):
         menu = self.page.locator("#article-100 .kiwoun-post-menu")
