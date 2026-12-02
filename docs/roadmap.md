@@ -1,7 +1,7 @@
 # Kiwoun development roadmap
 
-Kiwoun's first target is portrait reading of classic Okoun in Kiwi. The next
-milestone is a reliable **favourites → club → inline replies → favourites**
+Kiwoun's first target is portrait reading of classic Okoun in Kiwi. The first
+milestone was a reliable **favourites → club → inline replies → favourites**
 round trip. Native links, forms, posting, and account controls remain the
 foundation. The [brainstorm](../brainstorming.md) records the ideas behind this
 order.
@@ -17,8 +17,10 @@ relative timestamps shipped in 0.2.19 with a shared toggle. The image viewer
 shipped in 0.2.25 using Bokounapp's gesture geometry. The reader confirmed
 Kiwi testing of the subsequent startup release. In 0.2.27, browser Back uses
 a post anchor, and favourites use Okoun's dated unread links when available.
-An explicit continue-reading shortcut or bookmarks can build on those anchors
-after daily Kiwi use.
+Version 0.2.28 builds on those anchors with one explicitly saved reading
+bookmark per club and **Continue reading** in the reading menu. The next
+discovery slice is recently visited clubs, with a small local list and the
+same native club and unread links.
 
 | Order | Slice | Ready when |
 | --- | --- | --- |

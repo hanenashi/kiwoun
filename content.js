@@ -20,6 +20,12 @@
   let preferencesReady = !globalThis.chrome?.storage?.local;
   let compactHeaderForPage;
   const readingNavigation = globalThis.KiwounReadingNavigation.create();
+  const readingBookmark = globalThis.KiwounReadingBookmark.create({
+    element, closeMenus() {
+      closeMenus();
+      if (!toolbarMenu) controls?.setOpen(false);
+    },
+  });
   const toolbar = globalThis.KiwounToolbar.create({
     element, icon, parseUrl, getSettings: () => settings, closeMenus,
     updateSettings: changes => saveSettings({ ...settings, ...changes }),
@@ -205,8 +211,9 @@
     const status = element('p', { id: 'kiwoun-status' });
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
-    panel.append(heading, element('label', { htmlFor: font.id }, 'Velikost textu'),
-      fontRow, jumpLabel, theme.label, compactLabel, compactNote, reset, status);
+    panel.append(heading, element('label', { htmlFor: font.id }, 'Velikost textu'), fontRow);
+    readingBookmark?.mountSettings(panel);
+    panel.append(jumpLabel, theme.label, compactLabel, compactNote, reset, status);
     root.append(toggle, panel);
     const header = document.querySelector('.head');
     (header || document.body).append(root);
@@ -633,7 +640,7 @@
       const nativeThread = actions?.querySelector('a.thread[href]');
       const threadHref = nativeThread?.origin === location.origin ? nativeThread.href : null;
       let menu = header?.querySelector('.kiwoun-post-menu');
-      if (header && (reply || threadHref) && !menu) {
+      if (header && (reply || threadHref || readingBookmark) && !menu) {
         menu = element('details', { className: 'kiwoun-post-menu' });
         menu.dataset.kiwounFold = 'post-actions';
         const summary = element('summary');
@@ -662,6 +669,7 @@
         } else if (threadHref && threadLink.href !== threadHref) {
           threadLink.href = threadHref;
         } else if (!threadHref) threadLink?.remove();
+        readingBookmark?.mountPost(panel, entry.parts.id);
       }
       updateReplyHistory(entry, entries);
     }

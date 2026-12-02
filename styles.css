@@ -371,6 +371,10 @@ button, input[type="submit"], .yui-button button { min-height: 2.45rem !importan
 #kiwoun-favorites-panel p:empty { display: none; }
 #kiwoun-settings button { min-height: 44px !important; font-size: 16px !important; }
 #kiwoun-status { min-height: 1.5em; margin: 10px 0 0; font-size: 14px; color: var(--kiwoun-muted); }
+#kiwoun-reading-bookmark { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; border-top: 1px solid var(--kiwoun-border); padding-top: 8px; margin-top: 12px; }
+#kiwoun-reading-bookmark[hidden], #kiwoun-reading-bookmark > [hidden], #kiwoun-reading-bookmark > [role="status"]:empty { display: none !important; }
+#kiwoun-reading-bookmark > a:not([hidden]) { display: flex; align-items: center; min-height: 44px; }
+#kiwoun-reading-bookmark > [role="status"] { flex-basis: 100%; color: var(--kiwoun-muted); font-size: 14px; }
 
 img[data-kiwoun-viewable] { cursor: zoom-in; }
 html:has(#kiwoun-image-viewer[open]) { overflow: hidden !important; }

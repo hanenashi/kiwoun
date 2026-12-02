@@ -39,7 +39,8 @@ class ManifestTests(unittest.TestCase):
             "https://www.okoun.cz/*", "https://okoun.cz/*"})
         self.assertEqual(scripts[0]["run_at"], "document_start")
         self.assertEqual(scripts[0]["js"], [
-            "okounguts.js", "reading-navigation.js", "favorites.js", "image-viewer.js", "toolbar.js", "content.js",
+            "okounguts.js", "reading-navigation.js", "reading-bookmark.js", "favorites.js",
+            "image-viewer.js", "toolbar.js", "content.js",
         ])
         self.assertTrue(scripts[0]["css"])
         for name in scripts[0]["js"] + scripts[0]["css"]:
@@ -56,6 +57,7 @@ class ManifestTests(unittest.TestCase):
         self.assertIn("okounguts.js", names)
         self.assertIn("favorites.js", names)
         self.assertIn("reading-navigation.js", names)
+        self.assertIn("reading-bookmark.js", names)
         self.assertIn("image-viewer.js", names)
         self.assertIn("toolbar.js", names)
         self.assertFalse(any(name.startswith(("tests/", "docs/", ".")) for name in names))
@@ -461,6 +463,62 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(visits, [board, board])
         self.assertEqual(self.page.evaluate("history.state.nativeMarker"), 7)
         self.assertNotEqual(self.page.evaluate("document.activeElement.id"), "article-100")
+
+    def test_reading_bookmark_persists_and_opens_loaded_or_archived_post(self):
+        board = "https://www.okoun.cz/boards/reading_bookmark"
+        old_post = board + "?contextId=101#article-101"
+        requests = []
+        latest = FIXTURE.replace('id="article-101"', 'id="article-201"')
+        archived = latest.replace('id="article-201"', 'id="article-101"')
+
+        def serve(route):
+            requests.append((route.request.method, route.request.url))
+            body = archived if route.request.url.endswith("?contextId=101") else latest
+            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=body)
+
+        self.page.route(lambda url: url in (board, board + "?contextId=101"), serve)
+        self.page.goto(old_post)
+
+        def post_actions(post_id):
+            menu = self.page.locator(f"#article-{post_id} .kiwoun-post-menu")
+            menu.locator("summary").click()
+            return menu
+
+        post = post_actions(101)
+        post.get_by_role("button", name="Uložit záložku").click()
+        post.get_by_role("button", name="Odebrat záložku").wait_for()
+        self.page.locator("#post-body").evaluate("node => node.value = 'Unsent draft'")
+        self.open_settings()
+        resume = self.page.get_by_role("link", name="Pokračovat ve čtení")
+        self.assertEqual(resume.get_attribute("href"), "/boards/reading_bookmark?contextId=101#article-101")
+        resume.click()
+        self.assertTrue(self.page.locator("#article-101").evaluate("node => node === document.activeElement"))
+        self.assertEqual(self.page.locator("#post-body").input_value(), "Unsent draft")
+        self.assertEqual(len(requests), 1)
+
+        self.page.goto(TARGET)
+        self.open_settings()
+        self.assertTrue(resume.is_hidden())
+        self.page.goto(board)
+        self.page.locator("#kiwoun-toolbar").wait_for()
+        self.assertEqual(self.page.locator("#article-101").count(), 0)
+        self.open_settings()
+        self.page.screenshot(path="/tmp/kiwoun-reading-bookmark-390.png")
+        resume.click()
+        self.page.wait_for_url(old_post)
+        self.assertTrue(self.page.locator("#article-101").is_visible())
+        self.assertEqual(requests, [("GET", board + "?contextId=101"), ("GET", board), ("GET", board + "?contextId=101")])
+
+        post = post_actions(100)
+        post.get_by_role("button", name="Uložit záložku").click()
+        post.get_by_role("button", name="Odebrat záložku").wait_for()
+        self.open_settings()
+        self.assertTrue(resume.get_attribute("href").endswith("?contextId=100#article-100"))
+        self.page.locator("#kiwoun-reading-bookmark").get_by_role("button", name="Odebrat záložku").click()
+        self.page.get_by_text("Záložka odebrána.").wait_for()
+        self.page.reload()
+        self.open_settings()
+        self.assertTrue(resume.is_hidden())
 
     def test_favorites_load_when_url_can_parse_is_unavailable(self):
         cdp = self.context.new_cdp_session(self.page)
@@ -1087,7 +1145,7 @@ class ExtensionTests(unittest.TestCase):
     def test_post_actions_are_discoverable_and_close_with_escape_or_outside(self):
         menu = self.page.locator("#article-100 .kiwoun-post-menu")
         menu.locator("summary").click()
-        self.assertEqual(menu.get_by_role("button").count(), 1)
+        self.assertTrue(menu.get_by_role("button", name="Uložit záložku").is_visible())
         reply = menu.get_by_role("button", name="Odpovědět")
         self.assertTrue(reply.is_visible())
         self.assertGreater(reply.bounding_box()['width'], 80)

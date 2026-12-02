@@ -7,10 +7,11 @@ image loading.
 
 [Quick start in English and Czech](https://hanenashi.github.io/kiwoun/)
 
-Current prerelease: **[0.2.27](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.27)**.
+Current prerelease: **[0.2.28](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.28)**.
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
 
+Version 0.2.28 adds one local reading bookmark per club.
 Version 0.2.27 adds distinct favourites jumps and restores the reading position on Back.
 Version 0.2.26 removes the startup header flash and separates toolbar code.
 Version 0.2.25 adds a mobile image viewer with pinch, pan, and double-tap zoom.
@@ -43,7 +44,7 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 
 ## Install on Kiwi
 
-1. Download **[kiwoun-0.2.27.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.27/kiwoun-0.2.27.zip)**.
+1. Download **[kiwoun-0.2.28.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.28/kiwoun-0.2.28.zip)**.
 2. In Kiwi open **Extensions** (`chrome://extensions`) and enable **Developer mode**.
 3. Choose **+ (from .zip/.crx/.user.js)** and select the ZIP. That label was
    observed on the installed Kiwi 137 build.
@@ -99,7 +100,7 @@ by the site, receive focusable, labelled scroll regions too.
   clubs first in either mode, or sort by unread count from highest to lowest.
   Kiwoun remembers your order and links the full favourites page at the top.
 - Unread posts use a brighter background. Each post has a 28 px avatar, author,
-  compact date and **⋮** action menu when replying is available. Native
+  compact date and **⋮** action menu. Native
   subjects, HTML, images and links use the full column below the headline.
 - Tap an inline post image to open the viewer. A linked thumbnail opens the
   viewer when it points directly to an image.
@@ -108,6 +109,11 @@ by the site, receive focusable, labelled scroll regions too.
   to the post. Images linked to ordinary web pages follow their normal links.
 - Open the post menu for **Odpovědět**. An active
   inline reply editor stays full width and remains visible when the menu closes.
+- In a post's **⋮** menu, choose **Uložit záložku** to save that post.
+  Open **Čtení → Pokračovat ve čtení** to return to it. Saving another post
+  replaces the club's bookmark. Remove it in **Čtení** or from the saved
+  post's menu. Bookmarks stay in this browser, with one per club. An older
+  bookmark opens Okoun's direct post context.
 - The compose pencil opens Okoun's own composer. Its title, editor, format,
   Send, Preview and installed OPUc controls keep their native behavior.
 - If native toggle handlers are still initializing, the pencil opens the existing
@@ -229,6 +235,7 @@ settings automatically. Reading preferences stay in this browser.
 | `image-viewer.js` | Post image viewer and touch gestures |
 | `toolbar.js` | Compact header, menus, club tools, and pager |
 | `reading-navigation.js` | Favourites entry targets and reading position in browser history |
+| `reading-bookmark.js` | Explicit local reading bookmark for each club |
 | `content.js` | Local reading preferences and incremental enhancements |
 | `styles.css` | Responsive layout, typography and reader palettes |
 | [Okounguts notes](docs/okounguts.md) | Verified selectors, routes and native behavior |
@@ -255,7 +262,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.2.27.zip`, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.2.28.zip`, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

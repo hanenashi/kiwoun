@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.28
+
+- Save one reading bookmark per club from the post menu.
+- Continue from **Čtení**. A post on the page opens in place, and an older
+  post opens through Okoun's direct context link.
+
 ## 0.2.27
 
 - Rename the reading preference to **Vždy přeskočit na první nepřečtený příspěvek**.

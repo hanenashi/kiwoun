@@ -1,5 +1,14 @@
 # Validation log
 
+## 0.2.28 — reading bookmarks
+
+- At 390 CSS px, isolated Chromium saves a bookmark from a post menu,
+  resumes on the same page while preserving a draft, and resumes an older
+  post with one native context request. The round trip verifies that each
+  club has its own bookmark, a new selection replaces it, and removal
+  survives a reload.
+- Physical Kiwi verification is pending.
+
 ## 0.2.27 — favourites entry and browser Back
 
 - Read-only inspection through the classic gateway confirmed date cursors in

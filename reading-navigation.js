@@ -140,5 +140,5 @@
     };
   }
 
-  globalThis.KiwounReadingNavigation = Object.freeze({ create, favoriteHref, unreadHref });
+  globalThis.KiwounReadingNavigation = Object.freeze({ create, favoriteHref, unreadHref, focusPost });
 })();
