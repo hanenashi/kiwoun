@@ -509,7 +509,10 @@ class ExtensionTests(unittest.TestCase):
         club_fixture = FIXTURE.replace('class="item old" id="article-101"', 'class="item new" id="article-99"').replace(
             '<div class="actions"><a class="reply" href="?replyTo=100">',
             '<div class="actions"><a class="thread" href="?rootId=100">Vlákno</a><a class="reply" href="?replyTo=100">')
-        home_fixture = FIXTURE.replace('class="board"', '', 1)
+        directory = ('<section><h3>Aktuální diskuse</h3><ul><li><a href="/boards/active">Active club</a></li></ul></section>'
+                     '<section><h3>Nové kluby</h3><ul><li><a href="/boards/new">New club</a></li></ul></section>'
+                     '<section><h3>Témata</h3><div><a href="/topics/test">Test topic</a></div></section>')
+        home_fixture = FIXTURE.replace('class="board"', '', 1).replace('<div class="main">', '<div class="main">' + directory, 1)
         requests = []
         responses = {home: home_fixture, favorites: favorite_fixture, club: club_fixture, thread: club_fixture}
 
@@ -537,11 +540,12 @@ class ExtensionTests(unittest.TestCase):
         def wait_active(name):
             self.page.wait_for_function("name => document.getElementById('kiwoun-track').dataset.active === name", arg=name, timeout=6000)
 
-        home_header = panes.nth(1).locator(":scope > header")
-        home_header.get_by_role("button", name="Čtení").click()
+        self.assertEqual(panes.locator(":scope > header").count(), 0)
+        panes.nth(1).focus()
+        self.page.keyboard.press("ArrowLeft")
         wait_active("settings")
         self.assertTrue(settings.locator("#kiwoun-font-size").is_visible())
-        settings.locator(":scope > header").get_by_role("button", name="Okoun").click()
+        self.page.keyboard.press("ArrowRight")
         wait_active("home")
 
         def touch(kind, x=None, y=240):
@@ -565,6 +569,11 @@ class ExtensionTests(unittest.TestCase):
         count.wait_for()
         self.assertEqual(requests, [home, favorites])
         self.page.screenshot(path="/tmp/kiwoun-track-favorites-390.png")
+        for label, title in [("Aktuální", "Active club"), ("Nové", "New club"), ("Témata", "Test topic")]:
+            panes.nth(2).get_by_role("button", name=label, exact=True).click()
+            self.assertTrue(panes.nth(2).get_by_role("link", name=title, exact=True).is_visible())
+        self.assertEqual(requests, [home, favorites])
+        panes.nth(2).get_by_role("button", name="Oblíbené", exact=True).click()
         order = panes.nth(2).get_by_role("combobox")
         titles = panes.nth(2).locator(".kiwoun-pane-list li a:first-child")
         for value, first in [("alphabetical", "/boards/sliding_fixture"), ("native", "/boards/zzz"),
@@ -605,14 +614,14 @@ class ExtensionTests(unittest.TestCase):
         }""")
         bounds = club_frame.locator("#drag-surface").bounding_box()
         y = bounds["y"] + 20
-        touch("touchStart", 260, y)
-        for x in range(230, 149, -10):
+        touch("touchStart", 80, y)
+        for x in range(110, 191, 10):
             touch("touchMove", x, y)
             self.page.wait_for_function("""expected => Math.abs(
                 document.querySelector('[data-pane=club]').getBoundingClientRect().left - expected) < 2""",
-                arg=x - 260, timeout=1500)
+                arg=x - 80, timeout=1500)
         touch("touchEnd")
-        wait_active("thread")
+        wait_active("favorites")
         self.assertEqual(self.page.url, home)
         self.assertEqual(self.page.evaluate("trackDocumentMarker"), marker)
         self.assertEqual(panes.count(), 5)

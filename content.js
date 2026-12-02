@@ -564,6 +564,7 @@
     void search();
   }
 
+  const threadStrips = new WeakMap();
   const histories = new WeakMap();
 
   function updateReplyHistory(entry, entries) {
@@ -640,12 +641,6 @@
       if (actions) actions.classList.add('kiwoun-post-actions');
       const nativeThread = actions?.querySelector('a.thread[href]');
       const threadHref = nativeThread?.origin === location.origin ? nativeThread.href : null;
-      if (header && threadHref && globalThis.KiwounSliding.canOpenThread()
-          && !header.querySelector('.kiwoun-track-thread')) {
-        const cue = element('a', { href: threadHref, className: 'kiwoun-track-thread' }, '›');
-        cue.setAttribute('aria-label', 'Zobrazit vlákno');
-        header.append(cue);
-      }
       let menu = header?.querySelector('.kiwoun-post-menu');
       if (header && (reply || threadHref || readingBookmark) && !menu) {
         menu = element('details', { className: 'kiwoun-post-menu' });
@@ -678,7 +673,33 @@
         } else if (!threadHref) threadLink?.remove();
         readingBookmark?.mountPost(panel, entry.parts.id);
       }
-      updateReplyHistory(entry, entries);
+      if (threadHref && globalThis.KiwounSliding.canOpenThread()) {
+        const inline = histories.get(post);
+        if (inline) {
+          inline.request?.abort();
+          inline.details.remove();
+          histories.delete(post);
+        }
+        let cue = post.querySelector(':scope > .kiwoun-track-thread');
+        if (!cue) {
+          cue = element('a', { className: 'kiwoun-track-thread' });
+          cue.setAttribute('aria-label', 'Zobrazit vlákno');
+          post.append(cue);
+        }
+        if (cue.href !== threadHref) cue.href = threadHref;
+        const parents = replyHistory(entry, entries, true).reverse();
+        const strip = parents.length ? parents : [{ parts: entry.parts }];
+        const fingerprint = JSON.stringify(strip.map(({ href, parts, remote }) =>
+          [href, parts?.author?.textContent, parts?.avatar?.querySelector('img')?.src, remote?.author, remote?.avatar]));
+        if (threadStrips.get(cue) !== fingerprint) {
+          threadStrips.set(cue, fingerprint);
+          cue.replaceChildren(...strip.map(({ parts, remote }, i) =>
+            previewAvatar(parts, i === strip.length - 1, remote?.author, remote?.avatar)));
+        }
+      } else {
+        post.querySelector(':scope > .kiwoun-track-thread')?.remove();
+        updateReplyHistory(entry, entries);
+      }
     }
   }
 

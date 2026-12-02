@@ -5,21 +5,6 @@ html[data-kiwoun-track] body { overflow: hidden !important; }
   display: flex; flex: 0 0 100%; flex-direction: column;
   min-width: 0; height: 100%; background: var(--kiwoun-bg); color: var(--kiwoun-text);
 }
-.kiwoun-track-pane > header {
-  display: grid; grid-template-columns: 44px 1fr 44px; align-items: center;
-  min-height: 48px; padding-inline: 4px;
-  border-bottom: 1px solid var(--kiwoun-border); background: var(--kiwoun-toolbar-bg);
-}
-.kiwoun-track-pane > header h2 {
-  margin: 0 !important; padding: 0 !important; overflow: hidden;
-  font: 650 16px/1.4 system-ui, sans-serif !important; text-align: center;
-  text-overflow: ellipsis; white-space: nowrap;
-}
-.kiwoun-track-pane > header button {
-  min-height: 44px !important; padding: 0 !important; border: 0 !important;
-  background: transparent !important; font: 27px/1 system-ui, sans-serif !important;
-}
-.kiwoun-track-pane > header button:disabled { visibility: hidden; }
 .kiwoun-track-content {
   flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain;
   touch-action: pan-y pinch-zoom;
@@ -36,10 +21,21 @@ html[data-kiwoun-track-child] { touch-action: pan-y pinch-zoom; overscroll-behav
 }
 .kiwoun-track-pane #kiwoun-settings > .kiwoun-settings-heading { display: none; }
 .kiwoun-track-thread {
-  display: inline-grid; place-items: center; min-width: 34px; min-height: 36px;
+  display: flex; align-items: center; gap: 4px; width: fit-content;
+  min-width: 44px; min-height: 44px; margin-inline-start: auto; padding-inline: 4px;
   color: var(--kiwoun-link); text-decoration: none !important;
-  font: 24px/1 system-ui, sans-serif !important;
 }
+.kiwoun-track-thread::after { content: '›'; font: 22px/1 system-ui, sans-serif; }
+.kiwoun-track-pane:focus { outline: none; }
+[data-pane="favorites"] > .kiwoun-track-content { touch-action: auto; }
+.kiwoun-pane-tools .kiwoun-club-tabs {
+  display: flex; flex: 1 0 100%; min-width: 0; overflow-x: auto;
+  overscroll-behavior-x: contain; touch-action: pan-x pinch-zoom;
+}
+.kiwoun-club-tabs button { flex: none; }
+.kiwoun-pane-tools [hidden], .kiwoun-pane-manage[hidden],
+html[data-kiwoun-track] .kiwoun-home-directory ul[hidden],
+html[data-kiwoun-track-child] .kiwoun-home-directory ul[hidden] { display: none !important; }
 
 .kiwoun-pane-tools { display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 6px 10px; }
 .kiwoun-pane-tools button {

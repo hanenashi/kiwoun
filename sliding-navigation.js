@@ -7,8 +7,88 @@
   const cacheKey = `kiwounSlidingFavorites:${location.origin}`;
   const storage = globalThis.chrome?.storage?.local;
   const favorites = '/fav/topics';
-  let list, status, filter, order, favoriteMode, recentMode, getSettings, setOrder;
+  let list, status, filter, order, reload, manage, getSettings, setOrder;
   let rows, recent = [], mode = 'favorites', loading, loadError;
+
+  const directoryHeadings = { active: 'Aktuální diskuse', new: 'Nové kluby', topics: 'Témata' };
+  const tabLabels = { favorites: 'Oblíbené', active: 'Aktuální', new: 'Nové', recent: 'Nedávné', topics: 'Témata' };
+  const tabs = new Map();
+  let directory, directoryRequest, directoryError;
+
+  let selectedTopic, topicBack;
+  const topicLists = new Map();
+
+  async function openTopic(item) {
+    selectedTopic = item;
+    filter.value = '';
+    const href = item.url.href;
+    if (!topicLists.has(href)) {
+      topicLists.set(href, { loading: true });
+      render();
+      try {
+        const root = await fetchDocument(href);
+        const links = root.querySelectorAll(globalThis.Okounguts.selectors.favoriteBoard);
+        const clubs = new Map();
+        for (const link of links) {
+          const url = boardUrl(link.getAttribute('href'));
+          if (url) clubs.set(url.pathname, { url, name: link.textContent.trim() });
+        }
+        topicLists.set(href, { clubs: [...clubs.values()] });
+      } catch { topicLists.set(href, { error: true }); }
+    }
+    render();
+  }
+
+  async function fetchDocument(href) {
+    const response = await fetch(href, { mode: 'same-origin', signal: AbortSignal.timeout(8000) });
+    if (!response.ok) throw new Error();
+    const template = document.createElement('template');
+    template.innerHTML = await response.text();
+    return template.content;
+  }
+
+  function readDirectory(root) {
+    const result = {};
+    for (const heading of root.querySelectorAll('.main h3')) {
+      const key = Object.keys(directoryHeadings).find(name => directoryHeadings[name] === heading.textContent.trim());
+      const section = heading.nextElementSibling;
+      if (key === 'topics' && section) {
+        result.topics = [...section.querySelectorAll('a[href^="/topics/"]')].map(link => ({
+          url: new URL(link.getAttribute('href'), location.origin), name: link.textContent.trim(), topic: true,
+        }));
+        continue;
+      }
+      if (!key || !section?.matches('ul')) continue;
+      result[key] = [...section.querySelectorAll('li')].flatMap(row => {
+        const link = [...row.querySelectorAll('a[href]')].find(a => boardUrl(a.getAttribute('href')));
+        return link ? [{ url: boardUrl(link.getAttribute('href')), name: link.textContent.trim() }] : [];
+      });
+    }
+    return result;
+  }
+
+  async function loadDirectory() {
+    if (directory?.[mode] || directoryRequest) return;
+    directoryError = false;
+    directoryRequest = true;
+    render();
+    try {
+      directory = readDirectory(await fetchDocument('/'));
+      directoryError = Object.keys(directoryHeadings).some(name => !directory[name]);
+    } catch { directoryError = true; }
+    finally { directoryRequest = false; render(); }
+  }
+
+  function selectMode(name) {
+    if (mode !== name) filter.value = '';
+    mode = name;
+    render();
+    if (directoryHeadings[name]) void loadDirectory();
+    if (name === 'recent') void globalThis.KiwounRecentClubs.read().then(clubs => {
+      recent = clubs;
+      if (mode === 'recent') render();
+    });
+  }
 
   function kind(url = location) {
     if (url.origin !== location.origin || url.hash === '#kiwoun-login') return null;
@@ -61,8 +141,8 @@
 
   function render() {
     if (!list) return;
-    favoriteMode.setAttribute('aria-pressed', String(mode === 'favorites'));
-    recentMode.setAttribute('aria-pressed', String(mode === 'recent'));
+    for (const [name, button] of tabs) button.setAttribute('aria-pressed', String(mode === name));
+    reload.hidden = manage.hidden = order.hidden = mode !== 'favorites';
     const byPath = new Map();
     for (const row of rows ?? []) {
       const url = boardUrl(row?.href);
@@ -73,9 +153,17 @@
       const unreadRank = unreadCount === 0 ? 1 : unread ? 2 : 0;
       byPath.set(url.pathname.replace(/\/$/, ''), { ...row, url, unread, unreadCount, unreadRank });
     }
-    const items = mode === 'recent' ? recent.map(({ path, name }) =>
-      byPath.get(path) || { url: boardUrl(path), name }) : [...byPath.values()];
-    order.hidden = mode === 'recent';
+    const inTopic = mode === 'topics' && selectedTopic;
+    const topicList = inTopic && topicLists.get(selectedTopic.url.href);
+    topicBack.hidden = !inTopic;
+    if (inTopic) topicBack.textContent = '‹ ' + selectedTopic.name;
+    let items;
+    if (mode === 'favorites') items = [...byPath.values()];
+    else if (mode === 'recent') items = recent.map(({ path, name }) => byPath.get(path) || { url: boardUrl(path), name });
+    else {
+      const source = inTopic ? topicList?.clubs : directory?.[mode];
+      items = (source ?? []).map(item => byPath.get(item.url.pathname.replace(/\/$/, '')) ?? item);
+    }
     order.value = getSettings().sortFavorites;
     if (mode === 'favorites') globalThis.KiwounFavorites.sortEntries(items, order.value);
     const { favoriteHref, unreadHref } = globalThis.KiwounReadingNavigation;
@@ -84,7 +172,14 @@
       if (!item.url || !matches(item.name, filter.value)) continue;
       const unread = item.unread && boardUrl(item.unread.href);
       const title = node('a', item.name, { href: favoriteHref(item.url, unread, getSettings().jumpToUnread) });
-      title.dataset.club = item.url.pathname;
+      if (item.topic) {
+        title.href = item.url.href;
+        title.addEventListener('click', event => {
+          if (!plainClick(event, title)) return;
+          event.preventDefault();
+          void openTopic(item);
+        });
+      } else title.dataset.club = item.url.pathname;
       const row = node('li');
       row.append(title);
       if (unread) {
@@ -97,10 +192,19 @@
     }
     list.replaceChildren(...visible);
     status.replaceChildren();
-    if (mode === 'favorites' && !rows && loading) status.textContent = 'Načítám oblíbené…';
+    if (inTopic && (topicList?.error || !topicList?.loading)) {
+      status.append(node('a', 'Otevřít téma na Okounu', { href: selectedTopic.url.href }));
+      if (topicList?.error) topicLists.delete(selectedTopic.url.href);
+    } else if (inTopic && topicList?.loading) status.textContent = 'Načítám kluby…';
+    else if (mode === 'favorites' && !rows && loading) status.textContent = 'Načítám oblíbené…';
     else if (mode === 'favorites' && loadError) {
       if (loadError.href) status.append(node('a', 'Přihlásit se na Okounu', { href: loadError.href }));
       else status.textContent = rows ? 'Obnovení se nepodařilo.' : 'Oblíbené se nepodařilo načíst.';
+    } else if (directoryHeadings[mode] && !directory?.[mode] && directoryRequest) status.textContent = 'Načítám kluby…';
+    else if (directoryHeadings[mode] && !directory?.[mode] && directoryError) {
+      const retry = node('button', 'Zkusit načíst znovu', { type: 'button' });
+      retry.addEventListener('click', loadDirectory);
+      status.append(retry);
     } else if (!visible.length) status.textContent = 'Žádné kluby.';
   }
 
@@ -194,7 +298,7 @@
     documentRoot.addEventListener('touchstart', event => {
       if (event.touches.length !== 1 || getSelection()?.isCollapsed === false
           || document.querySelector('dialog[open], #kiwoun-overflow[open], .kiwoun-post-menu[open]')
-          || event.target.closest('input, button, select, textarea, img, video, pre, table, iframe, [contenteditable], .kiwoun-table-scroll, .kiwoun-math-scroll-region')) return;
+          || event.target.closest('.kiwoun-club-tabs, input, button, select, textarea, img, video, pre, table, iframe, [contenteditable], .kiwoun-table-scroll, .kiwoun-math-scroll-region')) return;
       const first = event.touches[0];
       if (first.clientX < 16 || first.clientX > innerWidth - 16) return;
       touch = { id: first.identifier, x: trackX(first), y: first.clientY, delta: 0 };
@@ -237,7 +341,16 @@
     childReady = true;
     document.documentElement.dataset.kiwounTrackChild = '';
     document.addEventListener('click', followLink);
-    installTouch(document, delta => send('drag', delta), delta => send('release', delta));
+    if (window.name === 'kiwoun-track-home') prepareHome();
+    let queued, frame;
+    installTouch(document, delta => {
+      queued = delta;
+      frame ??= requestAnimationFrame(() => { frame = undefined; send('drag', queued); });
+    }, delta => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = undefined;
+      send('release', delta);
+    });
   }
 
   function position(value) {
@@ -245,15 +358,21 @@
     track.style.translate = `${value}px`;
   }
 
+  function swipeTarget(delta) {
+    if (delta < 0 && (current === CLUB || (current === FAVORITES && !slots[CLUB].loadedHref))) return current;
+    return Math.max(0, Math.min(slots.length - 1, current - Math.sign(delta)));
+  }
+
   function drag(delta) {
     if (pending || reducedMotion.matches || !Number.isFinite(delta)) return;
+    if (swipeTarget(delta) === current) return position(-current * width);
     position(Math.max(-(slots.length - 1) * width, Math.min(0, -current * width + delta)));
   }
 
   function release(delta) {
     if (pending || !Number.isFinite(delta)) return;
-    const target = Math.abs(delta) >= Math.max(40, width * .14) ? current - Math.sign(delta) : current;
-    void go(Math.max(0, Math.min(slots.length - 1, target)));
+    const target = Math.abs(delta) >= Math.max(40, width * .14) ? swipeTarget(delta) : current;
+    void go(target);
   }
 
   function hasDraft(root) {
@@ -349,40 +468,41 @@
       if (target !== current) return go(target, null, true);
     }
     if (previous !== current && document.activeElement !== slots[current].frame) {
-      slots[current].heading.focus({ preventScroll: true });
+      slots[current].pane.focus({ preventScroll: true });
     }
     return true;
   }
 
-  function buildRail(slot, index) {
+  function buildRail(slot) {
     const pane = node('section', '', { className: 'kiwoun-track-pane' });
     pane.dataset.pane = slot.name;
     pane.setAttribute('aria-label', slot.title);
-    const header = node('header');
-    const previous = node('button', '‹', { type: 'button', disabled: index === 0 });
-    const next = node('button', '›', { type: 'button', disabled: index === slots.length - 1 });
-    previous.setAttribute('aria-label', slots[index - 1]?.title ?? 'Zpět');
-    next.setAttribute('aria-label', slots[index + 1]?.title ?? 'Dále');
-    previous.addEventListener('click', () => { void go(index - 1); });
-    next.addEventListener('click', () => { void go(index + 1); });
-    const heading = node('h2', slot.title, { tabIndex: -1 });
-    header.append(previous, heading, next);
+    pane.tabIndex = -1;
+    pane.addEventListener('keydown', event => {
+      if (event.target !== pane || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      void go(swipeTarget(event.key === 'ArrowLeft' ? 1 : -1));
+    });
     const content = node('div', '', { className: 'kiwoun-track-content' });
     if (slot.empty) content.append(node('p', slot.empty, { className: 'kiwoun-track-empty' }));
-    pane.append(header, content);
-    Object.assign(slot, { pane, heading, content });
+    pane.append(content);
+    Object.assign(slot, { pane, content });
     return pane;
   }
 
   function buildList(container) {
     container.replaceChildren();
     const controls = node('div', '', { className: 'kiwoun-pane-tools' });
-    favoriteMode = node('button', 'Oblíbené', { type: 'button' });
-    recentMode = node('button', 'Nedávné', { type: 'button' });
-    for (const [button, name] of [[favoriteMode, 'favorites'], [recentMode, 'recent']]) {
-      button.addEventListener('click', () => { mode = name; render(); });
+    const bar = node('div', '', { className: 'kiwoun-club-tabs' });
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', 'Seznam klubů');
+    for (const [name, label] of Object.entries(tabLabels)) {
+      const button = node('button', label, { type: 'button' });
+      button.addEventListener('click', () => selectMode(name));
+      tabs.set(name, button);
+      bar.append(button);
     }
-    const reload = node('button', '↻', { type: 'button', className: 'kiwoun-pane-reload' });
+    reload = node('button', '↻', { type: 'button', className: 'kiwoun-pane-reload' });
     reload.setAttribute('aria-label', 'Obnovit oblíbené');
     reload.addEventListener('click', () => { void refresh(); });
     filter = node('input', '', { type: 'search', placeholder: 'Filtrovat kluby' });
@@ -392,7 +512,9 @@
     order.setAttribute('aria-label', 'Řazení oblíbených klubů');
     globalThis.KiwounFavorites.fillOrderOptions(order);
     order.addEventListener('change', () => { setOrder(order.value); render(); });
-    controls.append(favoriteMode, recentMode, reload, filter, order);
+    topicBack = node('button', '', { type: 'button' });
+    topicBack.addEventListener('click', () => { selectedTopic = null; filter.value = ''; render(); });
+    controls.append(bar, topicBack, filter, order, reload);
     status = node('p', '', { className: 'kiwoun-pane-status' });
     status.setAttribute('role', 'status');
     list = node('ul', '', { className: 'kiwoun-pane-list' });
@@ -402,7 +524,8 @@
       event.preventDefault();
       void go(CLUB, link.href);
     });
-    container.append(controls, status, list, node('a', 'Správa oblíbených', { href: favorites, className: 'kiwoun-pane-manage' }));
+    manage = node('a', 'Správa oblíbených', { href: favorites, className: 'kiwoun-pane-manage' });
+    container.append(controls, status, list, manage);
     render();
   }
 
@@ -416,8 +539,25 @@
     else if (type === 'thread' && current === CLUB) void go(THREAD, value);
     else if (type === 'club' && current === HOME) void go(CLUB, value);
     else if (type === 'home') void go(HOME);
-    else if (type === 'favorites') void go(FAVORITES);
+    else if (type === 'favorites') void go(FAVORITES).then(ok => {
+      if (ok && Object.hasOwn(directoryHeadings, value)) selectMode(value);
+    });
     else if (type === 'settings') void go(SETTINGS);
+  }
+
+  function prepareHome(root = document) {
+    directory = readDirectory(root);
+    for (const heading of root.querySelectorAll('.main h3')) {
+      const name = Object.keys(directoryHeadings).find(key => directoryHeadings[key] === heading.textContent.trim());
+      if (!name || !directory[name] || !heading.nextElementSibling || (name !== 'topics' && !heading.nextElementSibling.matches('ul'))) continue;
+      heading.nextElementSibling.hidden = true;
+      const button = node('button', heading.textContent.trim(), { type: 'button' });
+      button.addEventListener('click', () => {
+        if (isManagedFrame()) send('favorites', name);
+        else void go(FAVORITES).then(ok => { if (ok) selectMode(name); });
+      });
+      heading.replaceChildren(button);
+    }
   }
 
   function prepare(settings, controls, closeMenus, saveOrder) {
@@ -441,6 +581,7 @@
     slots[initial].native = true;
     if (initial === CLUB) slots[CLUB].loadedHref = location.href;
     if (initial === HOME) {
+      prepareHome(native);
       const search = toolbar.querySelector(globalThis.Okounguts.selectors.search);
       if (search) {
         search.classList.add('kiwoun-pane-home-search');
@@ -487,7 +628,7 @@
     openFavorites: () => open(FAVORITES),
     openSettings: () => open(SETTINGS),
     onMobileFavorites: () => phone.matches && kind() === 'favorites',
-    canOpenThread: () => (Boolean(shell) && current === CLUB)
+    canOpenThread: () => Boolean(shell && slots[CLUB].native)
       || (isManagedFrame() && window.name === 'kiwoun-track-club'),
   });
 })();

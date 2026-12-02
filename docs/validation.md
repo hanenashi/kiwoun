@@ -1,5 +1,17 @@
 # Validation log
 
+## 0.3.4-sliding.5 — unified club lists
+
+- Installed in Pixel Kiwi. The native home page supplied 20 active discussions,
+  20 new clubs and 58 topics. Opening a topic populated club rows. Opening
+  Aktuální from a directly loaded board also worked.
+- On the device the tab strip measured 416 CSS pixels inside a 354-pixel row.
+  A horizontal touch scrolled the labels and kept Kluby active.
+- A post’s avatar cue opened its native thread. Back retained the club draft.
+  A bare forward swipe in Club kept the club active, and another cue tap
+  reopened the thread. Stepped swipes between Club and Kluby tracked within
+  one CSS pixel in this run.
+
 ## 0.3.3-sliding.4 — slow swipes and favourites sorting
 
 - On the Pixel in Kiwi, the previous preview fell up to 87 CSS pixels behind
