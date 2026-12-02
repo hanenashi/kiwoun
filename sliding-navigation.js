@@ -7,7 +7,7 @@
   const cacheKey = `kiwounSlidingFavorites:${location.origin}`;
   const storage = globalThis.chrome?.storage?.local;
   const favorites = '/fav/topics';
-  let list, status, filter, favoriteMode, recentMode, getSettings;
+  let list, status, filter, order, favoriteMode, recentMode, getSettings, setOrder;
   let rows, recent = [], mode = 'favorites', loading, loadError;
 
   function kind(url = location) {
@@ -66,21 +66,28 @@
     const byPath = new Map();
     for (const row of rows ?? []) {
       const url = boardUrl(row?.href);
-      if (url && typeof row.name === 'string') byPath.set(url.pathname.replace(/\/$/, ''), { ...row, url });
+      if (!url || typeof row.name !== 'string') continue;
+      const unreadUrl = boardUrl(row.unread?.href);
+      const unread = unreadUrl && unreadUrl.pathname.replace(/\/$/, '') === url.pathname.replace(/\/$/, '') ? row.unread : null;
+      const unreadCount = globalThis.KiwounFavorites.favoriteUnreadCount(unread?.text ?? '');
+      const unreadRank = unreadCount === 0 ? 1 : unread ? 2 : 0;
+      byPath.set(url.pathname.replace(/\/$/, ''), { ...row, url, unread, unreadCount, unreadRank });
     }
     const items = mode === 'recent' ? recent.map(({ path, name }) =>
       byPath.get(path) || { url: boardUrl(path), name }) : [...byPath.values()];
+    order.hidden = mode === 'recent';
+    order.value = getSettings().sortFavorites;
+    if (mode === 'favorites') globalThis.KiwounFavorites.sortEntries(items, order.value);
     const { favoriteHref, unreadHref } = globalThis.KiwounReadingNavigation;
     const visible = [];
     for (const item of items) {
       if (!item.url || !matches(item.name, filter.value)) continue;
       const unread = item.unread && boardUrl(item.unread.href);
-      const sameBoard = unread && unread.pathname.replace(/\/$/, '') === item.url.pathname.replace(/\/$/, '');
-      const title = node('a', item.name, { href: favoriteHref(item.url, sameBoard ? unread : null, getSettings().jumpToUnread) });
+      const title = node('a', item.name, { href: favoriteHref(item.url, unread, getSettings().jumpToUnread) });
       title.dataset.club = item.url.pathname;
       const row = node('li');
       row.append(title);
-      if (sameBoard) {
+      if (unread) {
         const shortcut = node('a', item.unread.text, { href: unreadHref(unread), className: 'kiwoun-pane-count' });
         shortcut.dataset.club = item.url.pathname;
         shortcut.setAttribute('aria-label', `Nepřečtené v klubu ${item.name}: ${item.unread.text}`);
@@ -176,6 +183,11 @@
     }
   }
 
+  // Use the outer viewport throughout a swipe, including touches inside moving frames.
+  function trackX(point) {
+    return point.clientX + (window.frameElement?.getBoundingClientRect().left ?? 0);
+  }
+
   function installTouch(documentRoot, onDrag, onRelease) {
     let touch;
     let suppressUntil = 0;
@@ -185,16 +197,16 @@
           || event.target.closest('input, button, select, textarea, img, video, pre, table, iframe, [contenteditable], .kiwoun-table-scroll, .kiwoun-math-scroll-region')) return;
       const first = event.touches[0];
       if (first.clientX < 16 || first.clientX > innerWidth - 16) return;
-      touch = { id: first.identifier, x: first.clientX, y: first.clientY, delta: 0 };
+      touch = { id: first.identifier, x: trackX(first), y: first.clientY, delta: 0 };
     }, { passive: true });
     documentRoot.addEventListener('touchmove', event => {
       if (!touch || event.touches.length !== 1) return;
       const point = event.touches[0];
       if (point.identifier !== touch.id) return;
-      const dx = point.clientX - touch.x;
+      const dx = trackX(point) - touch.x;
       const dy = Math.abs(point.clientY - touch.y);
       if (!touch.active) {
-        if (Math.max(Math.abs(dx), dy) < 12) return;
+        if (Math.max(Math.abs(dx), dy) < 8) return;
         if (Math.abs(dx) < dy * 1.25) { touch = null; return; }
         touch.active = true;
       }
@@ -240,7 +252,7 @@
 
   function release(delta) {
     if (pending || !Number.isFinite(delta)) return;
-    const target = Math.abs(delta) >= Math.max(54, width * .18) ? current - Math.sign(delta) : current;
+    const target = Math.abs(delta) >= Math.max(40, width * .14) ? current - Math.sign(delta) : current;
     void go(Math.max(0, Math.min(slots.length - 1, target)));
   }
 
@@ -320,7 +332,7 @@
     const end = -index * width;
     if (!reducedMotion.matches && Math.abs(end - offset) > 1) {
       animation = track.animate([{ translate: `${offset}px` }, { translate: `${end}px` }],
-        { duration: 155, easing: 'ease-out', fill: 'forwards' });
+        { duration: 140 + 115 * Math.min(1, Math.abs(end - offset) / width), easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'forwards' });
       try { await animation.finished; } catch { /* Resize can cancel the snap. */ }
     }
     current = index;
@@ -376,7 +388,11 @@
     filter = node('input', '', { type: 'search', placeholder: 'Filtrovat kluby' });
     filter.setAttribute('aria-label', 'Filtrovat kluby');
     filter.addEventListener('input', render);
-    controls.append(favoriteMode, recentMode, reload, filter);
+    order = node('select');
+    order.setAttribute('aria-label', 'Řazení oblíbených klubů');
+    globalThis.KiwounFavorites.fillOrderOptions(order);
+    order.addEventListener('change', () => { setOrder(order.value); render(); });
+    controls.append(favoriteMode, recentMode, reload, filter, order);
     status = node('p', '', { className: 'kiwoun-pane-status' });
     status.setAttribute('role', 'status');
     list = node('ul', '', { className: 'kiwoun-pane-list' });
@@ -404,13 +420,14 @@
     else if (type === 'settings') void go(SETTINGS);
   }
 
-  function prepare(settings, controls, closeMenus) {
+  function prepare(settings, controls, closeMenus, saveOrder) {
     if (window !== window.top) { prepareChild(); return; }
     if (shell || !phone.matches || !['home', 'club'].includes(kind()) || !controls) return;
     const native = document.getElementById('body');
     const toolbar = document.getElementById('kiwoun-toolbar');
     if (!native || !toolbar) return;
     getSettings = settings;
+    setOrder = saveOrder;
     searchClose = closeMenus;
     readingControls = controls;
     initial = current = kind() === 'home' ? HOME : CLUB;
@@ -439,6 +456,7 @@
     if (native.contains(focused)) focused.focus({ preventScroll: true });
     updateHistory({ [trackKey]: current });
     new ResizeObserver(() => {
+      if (shell.clientWidth === width) return;
       width = shell.clientWidth;
       animation?.cancel();
       position(-current * width);

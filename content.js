@@ -727,7 +727,8 @@
         });
         if (preferencesReady) {
           readingNavigation.enter(settings.jumpToUnread);
-          globalThis.KiwounSliding.prepare(() => settings, controls, closeMenus);
+          globalThis.KiwounSliding.prepare(() => settings, controls, closeMenus,
+            sortFavorites => saveSettings({ ...settings, sortFavorites }));
         }
       }
     } finally {

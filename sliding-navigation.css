@@ -48,7 +48,7 @@ html[data-kiwoun-track-child] { touch-action: pan-y pinch-zoom; overscroll-behav
 }
 .kiwoun-pane-tools button[aria-pressed="true"] { box-shadow: inset 0 -2px var(--kiwoun-link); }
 .kiwoun-pane-tools .kiwoun-pane-reload { margin-inline-start: auto; min-width: 44px; }
-.kiwoun-pane-tools input { flex: 1 1 100%; min-height: 44px; font: inherit; }
+.kiwoun-pane-tools input, .kiwoun-pane-tools select { flex: 1 1 9rem; min-width: 0; min-height: 44px; font: inherit; }
 .kiwoun-pane-list { list-style: none; margin: 0; padding: 0 10px; }
 .kiwoun-pane-list li { display: flex; gap: 10px; align-items: center; border-bottom: 1px solid var(--kiwoun-border); }
 .kiwoun-pane-list li a {

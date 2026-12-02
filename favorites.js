@@ -29,6 +29,25 @@
     return hasOrder(value) ? value : 'native';
   }
 
+  const collator = new Intl.Collator('cs');
+  const byName = (a, b) => collator.compare(a.name, b.name);
+  const unreadFirst = (a, b) => b.unreadRank - a.unreadRank;
+  const comparators = {
+    alphabetical: byName,
+    'unread-native': unreadFirst,
+    'unread-alphabetical': (a, b) => unreadFirst(a, b) || byName(a, b),
+    'unread-count': (a, b) => unreadFirst(a, b) || (b.unreadCount ?? -1) - (a.unreadCount ?? -1),
+  };
+
+  function sortEntries(entries, order) {
+    const compare = comparators[normalizeOrder(order)];
+    return compare ? entries.sort(compare) : entries;
+  }
+
+  function fillOrderOptions(select) {
+    for (const [value, label] of FAVORITE_ORDERS) select.add(new Option(label, value));
+  }
+
   function favoriteUnreadCount(label) {
     const number = /^(\d+(?:[ \u00a0\u202f]\d{3})*)(?:\s+nov(?:ý|é|ých))?$/iu.exec(label)?.[1];
     if (!number) return null;
@@ -154,7 +173,7 @@
     filter.setAttribute('aria-label', 'Filtrovat oblíbené kluby');
     const order = element('select');
     order.setAttribute('aria-label', 'Řazení oblíbených klubů');
-    for (const [value, label] of FAVORITE_ORDERS) order.append(element('option', { value }, label));
+    fillOrderOptions(order);
     tools.append(filter, order);
     const status = element('p');
     status.setAttribute('role', 'status');
@@ -175,16 +194,7 @@
     let loadError = '';
     let restored = false;
     let loginHref;
-    const collator = new Intl.Collator('cs');
     const searchKey = text => text.toLocaleLowerCase('cs').normalize('NFD').replace(/\p{M}/gu, '');
-    const byName = (a, b) => collator.compare(a.name, b.name);
-    const unreadFirst = (a, b) => b.unreadRank - a.unreadRank;
-    const comparators = {
-      alphabetical: byName,
-      'unread-native': unreadFirst,
-      'unread-alphabetical': (a, b) => unreadFirst(a, b) || byName(a, b),
-      'unread-count': (a, b) => unreadFirst(a, b) || (b.unreadCount ?? -1) - (a.unreadCount ?? -1),
-    };
     const { favoriteHref, unreadHref } = globalThis.KiwounReadingNavigation;
     function makeEntry(board, { unread, countLink, unreadCount = null, unreadRank = 0, showUnknown = true }) {
       const name = board.text;
@@ -230,8 +240,7 @@
       unreadStatus.hidden = showingRecents;
       const query = searchKey(filter.value.trim());
       const visible = displayed.filter(entry => entry.key.includes(query));
-      const compare = !showingRecents && comparators[order.value];
-      if (compare) visible.sort(compare);
+      if (!showingRecents) sortEntries(visible, order.value);
       updateLinks();
       list.replaceChildren(...visible.map(entry => entry.item));
       if (!showingRecents && loadError) status.textContent = loadError;
@@ -447,5 +456,5 @@
     };
   }
 
-  globalThis.KiwounFavorites = Object.freeze({ mount, normalizeOrder, updateNativeLinks, loadPaneRows, LOGIN_HASH });
+  globalThis.KiwounFavorites = Object.freeze({ mount, sortEntries, fillOrderOptions, favoriteUnreadCount, normalizeOrder, updateNativeLinks, loadPaneRows, LOGIN_HASH });
 })();

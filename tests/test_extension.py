@@ -504,6 +504,8 @@ class ExtensionTests(unittest.TestCase):
         favorite_fixture = (ROOT / "tests/fixtures/favorites.html").read_text().replace(
             '/boards/synthetic', '/boards/sliding_fixture').replace(
             '</a></div></div><button', '</a><b><a href="/boards/sliding_fixture?unread">2 nové</a></b></div></div><button')
+        favorite_fixture = favorite_fixture.replace('<div class="listing">', '<div class="listing"><div class="item board">'
+            '<a class="name" href="/boards/zzz">Zebra</a></div>')
         club_fixture = FIXTURE.replace('class="item old" id="article-101"', 'class="item new" id="article-99"').replace(
             '<div class="actions"><a class="reply" href="?replyTo=100">',
             '<div class="actions"><a class="thread" href="?rootId=100">Vlákno</a><a class="reply" href="?replyTo=100">')
@@ -563,6 +565,17 @@ class ExtensionTests(unittest.TestCase):
         count.wait_for()
         self.assertEqual(requests, [home, favorites])
         self.page.screenshot(path="/tmp/kiwoun-track-favorites-390.png")
+        order = panes.nth(2).get_by_role("combobox")
+        titles = panes.nth(2).locator(".kiwoun-pane-list li a:first-child")
+        for value, first in [("alphabetical", "/boards/sliding_fixture"), ("native", "/boards/zzz"),
+                             ("unread-native", "/boards/sliding_fixture"), ("unread-alphabetical", "/boards/sliding_fixture"),
+                             ("unread-count", "/boards/sliding_fixture")]:
+            order.select_option(value)
+            self.assertEqual(titles.first.get_attribute("data-club"), first)
+        panes.nth(2).get_by_role("button", name="Nedávné").click()
+        self.assertTrue(order.is_hidden())
+        panes.nth(2).get_by_role("button", name="Oblíbené", exact=True).click()
+        self.assertEqual(order.input_value(), "unread-count")
 
         count.click()
         wait_active("club")
@@ -581,6 +594,25 @@ class ExtensionTests(unittest.TestCase):
         self.page.go_back()
         wait_active("club")
         self.assertEqual(body.input_value(), "Unsent draft")
+        # Drag from a text surface inside the already-loaded, moving club frame.
+        surface = club_frame.locator("#article-99")
+        surface.evaluate("""el => {
+            const p = document.createElement('p');
+            p.id = 'drag-surface';
+            p.style = 'position:fixed;inset:80px 0 auto;height:60px;z-index:99999';
+            p.textContent = 'Club text';
+            document.body.append(p);
+        }""")
+        bounds = club_frame.locator("#drag-surface").bounding_box()
+        y = bounds["y"] + 20
+        touch("touchStart", 260, y)
+        for x in range(230, 149, -10):
+            touch("touchMove", x, y)
+            self.page.wait_for_function("""expected => Math.abs(
+                document.querySelector('[data-pane=club]').getBoundingClientRect().left - expected) < 2""",
+                arg=x - 260, timeout=1500)
+        touch("touchEnd")
+        wait_active("thread")
         self.assertEqual(self.page.url, home)
         self.assertEqual(self.page.evaluate("trackDocumentMarker"), marker)
         self.assertEqual(panes.count(), 5)

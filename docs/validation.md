@@ -1,5 +1,14 @@
 # Validation log
 
+## 0.3.3-sliding.4 — slow swipes and favourites sorting
+
+- On the Pixel in Kiwi, the previous preview fell up to 87 CSS pixels behind
+  a stepped horizontal touch originating in Club. The same input tracked the
+  finger throughout after measuring movement relative to the outer viewport.
+- Repeated the slow swipe from Club to Favourites, Favourites back to the
+  loaded Club, and Club to its loaded Thread. Switched through all five sort
+  options with the cached list and verified that sorting made no favourites request.
+
 ## 0.3.2-sliding.3 — persistent five-pane track
 
 - Installed on Pixel 10a in Kiwi 137. Home, Settings, Favourites, Club,
