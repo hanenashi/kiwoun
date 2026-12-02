@@ -1,5 +1,9 @@
 # Validation log
 
+## 0.3.6-sliding.7 — thread header
+
+Installed in Pixel Kiwi. Opening a post’s avatar strip displayed the selected cue beside the club name and retained it when reopening the loaded thread. Checked that Club and Thread hide the favourites star and that the pencil and menu retain adjacent 44-pixel touch targets.
+
 ## 0.3.5-sliding.6 — club list position
 
 On the Pixel in Kiwi, switching between Aktuální, Nové and Témata restored each filter and vertical offset. A topic’s club list retained its own filter separately from the topic index. A Chromium fixture also exercised two long filtered lists at different offsets.

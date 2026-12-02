@@ -82,3 +82,16 @@ html[data-kiwoun-track-child] .kiwoun-home-directory ul[hidden] { display: none 
 }
 .kiwoun-track-pane[data-pane="home"] :is(.kiwoun-home-primary, .kiwoun-home-secondary) li a:first-of-type { flex: 1; min-width: 0; }
 .kiwoun-track-pane[data-pane="home"] .last-posted { display: none; }
+
+html:is([data-kiwoun-track], [data-kiwoun-track-child]) #kiwoun-toolbar[data-page="board"] {
+  gap: 0;
+}
+html:is([data-kiwoun-track], [data-kiwoun-track-child]) #kiwoun-toolbar[data-page="board"] > .kiwoun-favorites {
+  display: none;
+}
+#kiwoun-toolbar:has(.kiwoun-thread-header-cue) .kiwoun-toolbar-title { flex: 0 1 auto; }
+.kiwoun-thread-header-cue {
+  display: flex; align-items: center; flex: none; margin-inline-end: auto; padding-inline: 2px 4px;
+}
+.kiwoun-thread-header-cue .kiwoun-parent-icon { width: 17px; height: 17px; font: 10px/1 system-ui, sans-serif; }
+.kiwoun-thread-header-cue .kiwoun-parent-icon + .kiwoun-parent-icon { margin-inline-start: -3px; }

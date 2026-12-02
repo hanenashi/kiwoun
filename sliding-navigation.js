@@ -295,12 +295,13 @@
       return;
     }
     if (!link.matches('.kiwoun-native-thread, .thread, .kiwoun-track-thread')) return;
+    const postId = link.closest(globalThis.Okounguts.selectors.posts)?.id;
     if (isManagedFrame() && window.name === 'kiwoun-track-club') {
       event.preventDefault();
-      send('thread', url.href);
+      send('thread', { href: url.href, postId });
     } else if (shell && current === CLUB) {
       event.preventDefault();
-      void go(THREAD, url.href);
+      void openThread(url.href, postId);
     }
   }
 
@@ -356,7 +357,8 @@
   function prepareChild() {
     if (!isManagedFrame() || childReady) return;
     childReady = true;
-    document.documentElement.dataset.kiwounTrackChild = '';
+    document.documentElement.dataset.kiwounTrackChild = window.name.slice('kiwoun-track-'.length);
+    if (window.name === 'kiwoun-track-thread') send('threadReady');
     document.addEventListener('click', followLink);
     if (window.name === 'kiwoun-track-home') prepareHome();
     let queued, frame;
@@ -410,6 +412,42 @@
     }
     slot.href = target.href;
     return true;
+  }
+
+  function showThreadCue() {
+    const slot = slots[THREAD];
+    const doc = slot.frame?.contentDocument;
+    const title = doc?.querySelector('#kiwoun-toolbar .kiwoun-toolbar-title');
+    if (!title) return;
+    doc.querySelector('.kiwoun-thread-header-cue')?.remove();
+    if (!slot.cue || doc.URL !== slot.href) return;
+    title.after(slot.cue);
+  }
+
+  async function openThread(href, postId) {
+    if (pending || !boardUrl(href)) return;
+    const club = slots[CLUB];
+    const doc = club.native ? document : club.frame?.contentDocument;
+    const source = doc?.getElementById(postId)?.querySelector(':scope > .kiwoun-track-thread');
+    const cue = node('span', '', { className: 'kiwoun-thread-header-cue' });
+    cue.setAttribute('role', 'img');
+    cue.setAttribute('aria-label', 'Kontext vlákna');
+    if (source?.href === href) {
+      for (const original of [...source.querySelectorAll('.kiwoun-parent-icon')].slice(-4)) {
+        const badge = node('span', original.textContent, { className: 'kiwoun-parent-icon' });
+        const picture = original.querySelector('canvas, img');
+        if (picture) {
+          const copy = node('canvas', '', { width: 32, height: 32 });
+          copy.getContext('2d').drawImage(picture, 0, 0, 32, 32);
+          badge.append(copy);
+        }
+        cue.append(badge);
+      }
+    }
+    if (await go(THREAD, href)) {
+      slots[THREAD].cue = cue.childElementCount ? cue : null;
+      showThreadCue();
+    }
   }
 
   function mountNativePage(index) {
@@ -554,7 +592,8 @@
     const { type, value } = event.data;
     if (type === 'drag') drag(value);
     else if (type === 'release') release(value);
-    else if (type === 'thread' && current === CLUB) void go(THREAD, value);
+    else if (type === 'thread' && current === CLUB) void openThread(value?.href, value?.postId);
+    else if (type === 'threadReady' && current === THREAD) showThreadCue();
     else if (type === 'club' && current === HOME) void go(CLUB, value);
     else if (type === 'home') void go(HOME);
     else if (type === 'favorites') void go(FAVORITES).then(ok => {
