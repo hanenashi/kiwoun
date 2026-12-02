@@ -6,7 +6,7 @@
 
   const DEFAULTS = Object.freeze({
     fontSize: 18, theme: 'light', jumpToUnread: true, sortFavorites: 'native', desktopFavoritesOpen: false,
-    exactTimestamps: false,
+    exactTimestamps: false, compactHeader: true,
   });
   const MIN_FONT_SIZE = 12;
   const MAX_FONT_SIZE = 36;
@@ -19,6 +19,7 @@
   let toolbarMenu;
   let threadView;
   let preferencesReady = !globalThis.chrome?.storage?.local;
+  let compactHeaderForPage;
   let entryDecided = false;
 
   function normalize(value) {
@@ -30,6 +31,7 @@
       sortFavorites: globalThis.KiwounFavorites.normalizeOrder(value?.sortFavorites),
       desktopFavoritesOpen: value?.desktopFavoritesOpen === true,
       exactTimestamps: value?.exactTimestamps === true,
+      compactHeader: value?.compactHeader !== false,
     };
   }
 
@@ -46,6 +48,7 @@
       controls.fontExact.value = String(settings.fontSize);
       controls.theme.value = settings.theme;
       controls.jump.checked = settings.jumpToUnread;
+      controls.compact.checked = settings.compactHeader;
       controls.size.textContent = `${settings.fontSize} px`;
     }
     favoritesDrawer?.syncDesktop();
@@ -161,12 +164,17 @@
     const jumpLabel = element('label', { htmlFor: jump.id, className: 'kiwoun-checkbox' });
     jumpLabel.append(jump, ' Při otevření klubu přeskočit na nejstarší nepřečtený');
     const theme = makeSelect('kiwoun-theme', 'Vzhled', THEMES);
+    const compact = element('input', { id: 'kiwoun-compact-header', type: 'checkbox' });
+    compact.setAttribute('aria-describedby', 'kiwoun-compact-header-note');
+    const compactLabel = element('label', { htmlFor: compact.id, className: 'kiwoun-checkbox' });
+    compactLabel.append(compact, ' Kompaktní záhlaví');
+    const compactNote = element('small', { id: 'kiwoun-compact-header-note' }, 'Platí při příštím otevření stránky.');
     const reset = element('button', { id: 'kiwoun-reset', type: 'button' }, 'Obnovit výchozí');
     const status = element('p', { id: 'kiwoun-status' });
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     panel.append(heading, element('label', { htmlFor: font.id }, 'Velikost textu'),
-      fontRow, jumpLabel, theme.label, reset, status);
+      fontRow, jumpLabel, theme.label, compactLabel, compactNote, reset, status);
     root.append(toggle, panel);
     const header = document.querySelector('.head');
     (header || document.body).append(root);
@@ -176,7 +184,7 @@
       if (open) font.focus({ preventScroll: true });
       else toggle.focus();
     };
-    controls = { root, panel, toggle, size, font, fontExact, jump, theme: theme.select, status, setOpen };
+    controls = { root, panel, toggle, size, font, fontExact, jump, compact, theme: theme.select, status, setOpen };
     applySettings(settings);
     toggle.addEventListener('click', () => {
       if (!toolbarMenu) setOpen(panel.hidden);
@@ -192,22 +200,15 @@
       if (event.key === 'Enter') fontExact.blur();
     });
     jump.addEventListener('change', () => saveSettings({ ...settings, jumpToUnread: jump.checked }));
+    compact.addEventListener('change', () => {
+      status.textContent = '';
+      saveSettings({ ...settings, compactHeader: compact.checked });
+    });
     theme.select.addEventListener('change', () => saveSettings({ ...settings, theme: theme.select.value }));
     reset.addEventListener('click', () => saveSettings(DEFAULTS));
     document.addEventListener('pointerdown', event => {
       if (!toolbarMenu && !panel.hidden && !root.contains(event.target)) setOpen(false);
     });
-  }
-
-  function fold(node, label, kind) {
-    if (!node) return null;
-    if (node.closest('[data-kiwoun-fold]')) return node.closest('[data-kiwoun-fold]');
-    const details = element('details', { className: `kiwoun-fold kiwoun-fold-${kind}` });
-    details.dataset.kiwounFold = kind;
-    details.append(element('summary', {}, label));
-    node.before(details);
-    details.append(node);
-    return details;
   }
 
   function closeMenus(except) {
@@ -248,15 +249,18 @@
     }, 80);
   }
 
-  function makeToolbar(isBoard) {
+  function makeToolbar(isBoard, isHome) {
     if (document.getElementById('kiwoun-toolbar')) return;
+    const selectors = globalThis.Okounguts.selectors;
     const nativeHeader = document.querySelector('.head');
+    const navigation = nativeHeader?.querySelector(selectors.menu);
+    const logo = nativeHeader?.querySelector(selectors.logo);
     const title = isBoard ? document.querySelector('body.board .main h2, .main .main h2')
-      : nativeHeader?.querySelector('h1');
-    if (!nativeHeader || !title) return;
+      : logo?.closest('h1');
+    if (!nativeHeader || !title || !navigation) return;
     const toolbar = element('nav', { id: 'kiwoun-toolbar' });
     toolbar.setAttribute('aria-label', isBoard ? 'Klub' : 'Okoun');
-    toolbar.dataset.page = isBoard ? 'board' : 'home';
+    toolbar.dataset.page = isBoard ? 'board' : isHome ? 'home' : 'site';
     const favorites = Array.from(nativeHeader.querySelectorAll('.menu a[href]')).find(anchor => {
       const url = new URL(anchor.href, location.href);
       return url.origin === location.origin && ['/fav/topics', '/favourites.jsp'].includes(url.pathname) && !url.search;
@@ -307,8 +311,6 @@
     panel.append(rows);
     overflow.append(summary, panel);
 
-    const selectors = globalThis.Okounguts.selectors;
-    const navigation = nativeHeader.querySelector(selectors.menu);
     const user = nativeHeader.querySelector(selectors.user);
     const directorySearch = navigation?.querySelector('form.search');
     if (directorySearch && directorySearch.parentElement === navigation) navigation.prepend(directorySearch);
@@ -324,7 +326,7 @@
       }
       account.prepend(...messageLinks);
     }
-    const home = isBoard ? nativeHeader.querySelector(selectors.logo) : null;
+    const home = isBoard ? logo : null;
     if (home) {
       home.classList.add('kiwoun-menu-row');
       home.textContent = 'Úvod Okounu';
@@ -1035,8 +1037,8 @@
 
   function openThread(post, opener) {
     if (threadView) return;
-    const toolbar = document.getElementById('kiwoun-toolbar');
-    if (!toolbar) return;
+    const header = document.getElementById('kiwoun-toolbar') || document.querySelector('.head') || controls?.root;
+    if (!header) return;
     const graph = replyGraph(globalThis.Okounguts.allPosts());
     if (threadMembers(post.id, graph).size < 2) return;
     const banner = element('div', { id: 'kiwoun-thread-banner' });
@@ -1046,7 +1048,7 @@
     threadView = { id: post.id, offset: post.getBoundingClientRect().top, scroll: window.scrollY, opener, banner };
     closeMenus();
     document.documentElement.dataset.kiwounThread = 'true';
-    toolbar.after(banner);
+    header.after(banner);
     applyThread(graph);
     if (!post.hasAttribute('tabindex')) post.tabIndex = -1;
     post.focus({ preventScroll: true });
@@ -1132,21 +1134,15 @@
         mountSettings();
         const route = globalThis.Okounguts?.route().type;
         const isBoard = route === 'board' || /^\/boards\//.test(location.pathname);
+        const isHome = route === 'home';
+        if (preferencesReady) compactHeaderForPage ??= settings.compactHeader;
+        if (compactHeaderForPage) makeToolbar(isBoard, isHome);
         if (isBoard) {
-          makeToolbar(true);
           updateBoardTools();
           enhancePosts();
-        } else if (route === 'home') {
-          makeToolbar(false);
-          if (toolbarMenu) {
-            document.documentElement.dataset.kiwounHome = 'true';
-            arrangeHomeDirectory();
-          }
-        }
-        if (!isBoard && !toolbarMenu) {
-          fold(document.querySelector('.head .menu'), 'Menu a hledání', 'navigation');
-          const user = document.querySelector('.head .user');
-          if (user && !user.querySelector('input[type="password"]')) fold(user, 'Účet', 'account');
+        } else if (isHome && toolbarMenu) {
+          document.documentElement.dataset.kiwounHome = 'true';
+          arrangeHomeDirectory();
         }
         document.querySelectorAll('.item .content table, .kiwoun-welcome .content table').forEach(table => {
           if (table.parentElement?.classList.contains('kiwoun-table-scroll')) return;
@@ -1248,7 +1244,7 @@
     chrome.storage.local.get(STORAGE_KEY, values => {
       if (!chrome.runtime.lastError) applySettings(values[STORAGE_KEY]);
       preferencesReady = true;
-      if (document.getElementById('kiwoun-toolbar')) maybeJumpToUnread();
+      enhance();
     });
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === 'local' && changes[STORAGE_KEY]) applySettings(changes[STORAGE_KEY].newValue);

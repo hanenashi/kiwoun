@@ -1274,10 +1274,13 @@ class ExtensionTests(unittest.TestCase):
 
     def test_favorites_layout_retains_native_account_controls(self):
         fixture = (ROOT / "tests/fixtures/favorites.html").read_text()
-        self.page.route("https://www.okoun.cz/favourites.jsp", lambda route: route.fulfill(
-            status=200, content_type="text/html", body=fixture))
-        self.page.goto("https://www.okoun.cz/favourites.jsp")
-        self.page.locator("#kiwoun-toggle").wait_for(state="attached")
+        for path in ("/favourites.jsp", "/fav/topics", "/site-section"):
+            url = "https://www.okoun.cz" + path
+            self.page.route(url, lambda route: route.fulfill(
+                status=200, content_type="text/html", body=fixture.replace('class="myboards"', '')))
+            self.page.goto(url)
+            self.page.locator("#kiwoun-toolbar[data-page=site]").wait_for()
+            self.assertEqual(self.page.locator("#kiwoun-toolbar h1 a").get_attribute("href"), "/")
         for width in (320, 390, 412):
             self.page.set_viewport_size({"width": width, "height": 844})
             self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"), width + 1)
@@ -1285,6 +1288,41 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.page.locator("form[action='/markFavouriteBoards.do'] input[type=checkbox]").count(), 1)
         self.assertEqual(self.page.locator("a.name").get_attribute("href"), "/boards/synthetic")
         self.assertFalse(self.page.locator("form[action='/markFavouriteBoards.do'] input[type=checkbox]").is_checked())
+        fallback = "https://www.okoun.cz/site-section-without-logo"
+        self.page.route(fallback, lambda route: route.fulfill(
+            status=200, content_type="text/html", body=fixture.replace('<h1><a href="/">Okoun</a></h1>', '')))
+        self.page.goto(fallback)
+        self.page.locator("#kiwoun-toggle").wait_for()
+        self.assertEqual(self.page.locator("#kiwoun-toolbar").count(), 0)
+        self.assertTrue(self.page.locator(".head .menu form").is_visible())
+
+    def test_native_header_fallback_applies_on_next_navigation(self):
+        compact = self.page.get_by_role("checkbox", name="Kompaktní záhlaví")
+        toolbar = self.page.locator("#kiwoun-toolbar")
+        self.page.locator("#post-body").evaluate("node => node.value = 'Unsent native draft'")
+        self.open_settings()
+        compact.uncheck()
+        self.page.get_by_text("Uloženo v tomto prohlížeči.").wait_for()
+        self.assertEqual(self.page.url, TARGET)
+        self.assertTrue(toolbar.is_visible())
+        self.assertEqual(self.page.locator("#post-body").input_value(), "Unsent native draft")
+        self.assertEqual(self.page.evaluate("window.fixtureSubmits"), 0)
+        self.page.goto(TARGET + "?f=20")
+        self.page.locator("#article-100 .kiwoun-post-header").wait_for()
+        self.assertEqual(toolbar.count(), 0)
+        native = self.page.locator(".head")
+        self.assertTrue(native.locator(".menu form").is_visible())
+        self.assertTrue(native.locator(".user #logout-form").is_visible())
+        self.assertTrue(native.locator("h1 a").is_visible())
+        native.get_by_role("button", name="Nastavení Kiwoun").click()
+        self.assertFalse(compact.is_checked())
+        self.page.screenshot(path="/tmp/kiwoun-header-fallback.png")
+        compact.check()
+        self.page.get_by_text("Uloženo v tomto prohlížeči.").wait_for()
+        self.assertEqual(toolbar.count(), 0)
+        self.page.goto(TARGET)
+        toolbar.wait_for()
+        self.assertEqual(self.page.locator(".head .menu form").count(), 1)
 
     def test_home_toolbar_and_directory_reflow_with_one_search_form(self):
         home = "https://www.okoun.cz/"

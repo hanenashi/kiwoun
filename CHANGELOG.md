@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.22
+
+- Use the compact header on favourites and other pages with the standard
+  Okoun header.
+- Add **Kompaktní záhlaví** in reading settings. Turn it off to use Okoun's
+  native navigation on the next page open.
+
 ## 0.2.21
 
 - Hide linked custom user appeals in post headers and size timestamps to

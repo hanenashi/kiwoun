@@ -5,10 +5,12 @@ mobile layout and responsive desktop controls. It keeps page navigation compact
 and bundles its styles locally, so it does not wait for GitHub downloads or
 image loading.
 
-Current prerelease: **[0.2.21](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.21)**.
+Current prerelease: **[0.2.22](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.22)**.
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
 
+Version 0.2.22 uses the compact toolbar on favourites and other compatible
+Okoun pages, with a native header fallback in reading settings.
 Version 0.2.21 hides linked user appeals and gives full timestamps room.
 Version 0.2.20 fixes author wrapping and oversized avatars in native reply quotes.
 Version 0.2.19 adds compact timestamps. Tap one date to switch all dates
@@ -34,7 +36,7 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 
 ## Install on Kiwi
 
-1. Download **[kiwoun-0.2.21.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.21/kiwoun-0.2.21.zip)**.
+1. Download **[kiwoun-0.2.22.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.22/kiwoun-0.2.22.zip)**.
    This repository is private, so GitHub downloads require access to it.
 2. In Kiwi open **Extensions** (`chrome://extensions`) and enable **Developer mode**.
 3. Choose **+ (from .zip/.crx/.user.js)** and select the ZIP. That label was
@@ -45,9 +47,10 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 5. Finish or preserve any unsent draft, then open a normal Okoun club URL.
    Keep Kiwi's **Desktop site** off.
 
-The 0.2.21 ZIP is for the Kiwi test pass.
+The 0.2.22 ZIP is for the Kiwi test pass.
 
-The reader shares one toolbar and menu across home and club pages.
+The reader shares one toolbar and menu across home, club, favourites, and
+other pages with the standard Okoun header.
 **Hledat kluby**, **Hledat v klubu**, **Čtení**, and **Účet a zprávy** each open
 a view within the menu. Back or Escape returns one level and restores focus.
 The toolbar star opens the favourites drawer. On club pages, the yellow star
@@ -116,7 +119,9 @@ search, history/reload and native action results keep their own position.
 Under **Vzhled**, choose light, dark, **Podle zařízení** to follow the device,
 or **Klasický Okoun** for the classic blue frame, pale blue reading area and
 amber submit button. Unread posts are lighter than the reading area in every
-appearance. These preferences are saved in extension-local storage.
+appearance. Turn off **Kompaktní záhlaví** to use Okoun's native navigation
+on the next page you open. **Čtení** is still available in that header.
+These preferences are saved in extension-local storage.
 
 ### After posting
 
@@ -147,7 +152,7 @@ See the [development roadmap](docs/roadmap.md) for the next navigation slices.
 
 ## Current verification
 
-**47 automated checks pass**: 40 browser and manifest checks with the actual
+**48 automated checks pass**: 41 browser and manifest checks with the actual
 extension loaded in isolated Chromium 145, plus seven JavaScript checks. Coverage
 includes native-form POST navigation to `/postArticle.do`, composer/reply draft
 retention, form ownership, saved preferences, early rendering, and 320/390/412/1280 px
@@ -225,7 +230,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.2.21.zip`, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.2.22.zip`, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

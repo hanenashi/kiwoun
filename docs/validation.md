@@ -1,5 +1,17 @@
 # Validation log
 
+## 0.2.22 — compact site header and native fallback
+
+- The live Kiwi favourites page at `/fav/topics` had a standard native
+  header but previously missed the compact toolbar. Installed the update and
+  verified the toolbar on a separate live favourites tab at 374 CSS px.
+- Disabled **Kompaktní záhlaví**, reopened the page, verified native
+  navigation and the favourites form, then re-enabled it. The existing user
+  tab was preserved. No favourites form was submitted.
+- Chromium covers current and legacy favourite routes, a site route with a
+  compatible header, the automatic fallback when the logo is missing, and
+  saving the preference without navigating away from a draft.
+
 ## 0.2.21 — linked appeals and timestamp width
 
 - In the current live Kiwi tab, linked user appeals used a separate
