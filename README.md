@@ -1,5 +1,22 @@
 # Kiwoun
 
+## Sliding navigation preview
+
+This branch builds **Kiwoun Sliding Preview**, with its own extension identity.
+Disable regular Kiwoun before enabling the preview. To return to the regular
+build, disable the preview and re-enable Kiwoun. In chat, say **back to stable**.
+
+On a narrow touch screen, tap the star or swipe left from Home to open the
+native favourites page. Tap a club or unread count to enter its timeline.
+Use **‹ Oblíbené** or swipe right to return to the favourites row, then use
+**‹ Úvod** or swipe right to return Home. The star also opens the regular
+drawer from the favourites page, with its filters and recents. A club opened
+from a direct link keeps its own history. Short drags cancel and reduced motion
+keeps navigation instant. Normal vertical scrolling works throughout.
+
+Experimental release **0.3.0-sliding.1**. The ZIP is
+[`kiwoun-0.3.0.zip`](https://github.com/hanenashi/kiwoun/releases/download/v0.3.0-sliding.1/kiwoun-0.3.0.zip).
+
 A browser extension for reading **classic www.okoun.cz**, with a readable
 mobile layout and responsive desktop controls. It keeps page navigation compact
 and bundles its styles locally, so it does not wait for GitHub downloads or
@@ -7,7 +24,7 @@ image loading.
 
 [Quick start in English and Czech](https://hanenashi.github.io/kiwoun/)
 
-Current prerelease: **[0.2.30](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.30)**.
+Regular build **[0.2.30](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.30)**.
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
 
@@ -270,7 +287,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.2.30.zip`, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.3.0.zip` on the sliding branch, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

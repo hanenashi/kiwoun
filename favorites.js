@@ -391,6 +391,7 @@
         presentLogin(loginHref, true);
         return;
       }
+      if (panel.hidden && globalThis.KiwounSliding.openFavorites()) return;
       if (!panel.hidden) {
         closeDrawer(true);
         return;

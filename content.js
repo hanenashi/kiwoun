@@ -718,7 +718,10 @@
           math.before(wrapper);
           wrapper.append(math);
         });
-        if (preferencesReady) readingNavigation.enter(settings.jumpToUnread);
+        if (preferencesReady) {
+          readingNavigation.enter(settings.jumpToUnread);
+          globalThis.KiwounSliding.prepare();
+        }
       }
     } finally {
       observer.observe(document, { childList: true, subtree: true });

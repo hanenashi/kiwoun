@@ -49,7 +49,7 @@ class ManifestTests(unittest.TestCase):
             "https://www.okoun.cz/*", "https://okoun.cz/*"})
         self.assertEqual(scripts[0]["run_at"], "document_start")
         self.assertEqual(scripts[0]["js"], [
-            "okounguts.js", "reading-navigation.js", "reading-bookmark.js", "recent-clubs.js", "favorites.js",
+            "okounguts.js", "reading-navigation.js", "reading-bookmark.js", "recent-clubs.js", "sliding-navigation.js", "favorites.js",
             "image-viewer.js", "toolbar.js", "content.js",
         ])
         self.assertTrue(scripts[0]["css"])
@@ -496,6 +496,74 @@ class ExtensionTests(unittest.TestCase):
         self.assertTrue(south_link.evaluate("node => node === document.activeElement"))
         self.assertTrue(north_link.is_hidden())
 
+    def test_sliding_navigation_uses_real_history_and_intentional_swipes(self):
+        home = "https://www.okoun.cz/"
+        favorites = home + "fav/topics"
+        club = home + "boards/sliding_fixture"
+        favorite_fixture = (ROOT / "tests/fixtures/favorites.html").read_text().replace(
+            '/boards/synthetic', '/boards/sliding_fixture').replace(
+            '</a></div></div><button', '</a><b><a href="/boards/sliding_fixture?unread">2 nové</a></b></div></div><button')
+        club_fixture = FIXTURE.replace('class="item old" id="article-101"', 'class="item new" id="article-99"')
+        swipe_zone = '<p id="swipe-zone" style="min-height:48px">Native page content for touch.</p>'
+        home_fixture = FIXTURE.replace('class="board"', '', 1).replace('<h2><a', swipe_zone + '<h2><a', 1)
+        favorite_fixture = favorite_fixture.replace('<h2>Oblíbené kluby</h2>', '<h2>Oblíbené kluby</h2>' + swipe_zone)
+        club_fixture = club_fixture.replace('<h2><a', swipe_zone + '<h2><a', 1)
+        responses = {home: home_fixture, favorites: favorite_fixture, club + "?unread": club_fixture, club: club_fixture}
+
+        def serve(route):
+            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=responses[route.request.url])
+
+        self.page.route(lambda url: url in responses, serve)
+        self.page.add_init_script("""window.slides = [];
+            new MutationObserver(() => {
+                const direction = document.documentElement.dataset.kiwounSlide;
+                if (direction) slides.push([direction, document.activeElement.id]);
+            }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-kiwoun-slide'] });
+        """)
+        cdp = self.context.new_cdp_session(self.page)
+        cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 2})
+        self.page.goto(home)
+        self.assertTrue(self.page.evaluate("matchMedia('(pointer: coarse)').matches"))
+        self.page.wait_for_function("document.documentElement.dataset.kiwounPane === 'home'")
+        self.assertTrue(self.page.locator("#kiwoun-desktop-search").is_visible())
+        self.page.locator("#kiwoun-back").click()
+        self.page.wait_for_url(favorites)
+        self.page.wait_for_function("document.documentElement.dataset.kiwounPane === 'favorites'")
+        self.assertTrue(self.page.get_by_role("link", name="‹ Úvod").is_visible())
+        self.page.wait_for_function("!document.documentElement.dataset.kiwounSlide")
+        self.page.screenshot(path="/tmp/kiwoun-sliding-favorites-390.png")
+        count = self.page.get_by_role("link", name="2 nové", exact=True)
+        count.click()
+        self.page.wait_for_url(club + "?unread")
+        self.page.wait_for_function("document.activeElement.id === 'article-99'")
+        self.page.wait_for_function("slides.length > 0", timeout=3000)
+        self.assertIn(["forward", "article-99"], self.page.evaluate("slides"))
+        self.page.get_by_role("link", name="‹ Oblíbené").click()
+        self.page.wait_for_url(favorites)
+        self.page.wait_for_function("document.documentElement.dataset.kiwounPane === 'favorites'")
+        self.assertIsNotNone(self.page.evaluate("history.state?.kiwounSlidingReturn"))
+        self.page.wait_for_function("slides.some(([direction]) => direction === 'backward')", timeout=3000)
+        self.page.wait_for_function("document.activeElement.textContent === '2 nové'")
+
+        def swipe(start, end):
+            zone = self.page.locator("#swipe-zone")
+            zone.scroll_into_view_if_needed()
+            box = zone.bounding_box()
+            y = round(box["y"] + box["height"] / 2)
+            for kind, x in (("touchStart", start), ("touchMove", (start + end) // 2), ("touchMove", end)):
+                cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y}]})
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+        self.page.emulate_media(reduced_motion="reduce")
+        swipe(90, 150)
+        self.assertEqual(self.page.url, favorites)
+        swipe(70, 280)
+        self.page.wait_for_url(home)
+        swipe(310, 89)
+        self.page.wait_for_url(favorites)
+        self.assertFalse(self.page.evaluate("slides.some(([direction]) => direction === 'forward')"))
+        cdp.detach()
+
     def test_browser_back_restores_same_post_after_club_layout_changes(self):
         self.page.set_viewport_size({"width": 390, "height": 560})
         board = "https://www.okoun.cz/boards/reading_return"
@@ -589,7 +657,8 @@ class ExtensionTests(unittest.TestCase):
             contexts = []
             cdp.on("Runtime.executionContextCreated", lambda event: contexts.append(event["context"]))
             cdp.send("Runtime.enable")
-            world = next(context for context in contexts if context["name"] == "Kiwoun")
+            name = json.loads((ROOT / "manifest.json").read_text())["name"]
+            world = next(context for context in contexts if context["name"] == name)
             result = cdp.send("Runtime.evaluate", {
                 "contextId": world["id"],
                 "expression": "delete URL.canParse; typeof URL.canParse",
@@ -731,7 +800,7 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.page.evaluate("history.state.nativeMarker"), 7)
         self.assertIsNone(self.page.evaluate("history.state.kiwounFavoritesReturn"))
         self.page.go_forward()
-        self.assertEqual(self.page.url, board + "?unread")
+        self.page.wait_for_url(board + "?unread")
         self.page.go_back()
         star.wait_for()
         self.assertTrue(panel.is_hidden())

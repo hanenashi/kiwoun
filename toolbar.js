@@ -258,7 +258,7 @@
       // Keep the native header intact, including uncommon navigation controls.
       if (!panel.contains(nativeHeader)) panel.append(nativeHeader);
       show(null, false);
-      if (revealLogin) showLogin();
+      if (revealLogin || globalThis.KiwounSliding.onMobileFavorites()) showLogin();
       const fitPanels = () => {
         const viewport = window.visualViewport;
         const bottom = viewport ? viewport.height + viewport.offsetTop : window.innerHeight;

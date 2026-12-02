@@ -1,5 +1,17 @@
 # Validation log
 
+## 0.3.0-sliding.1 — portrait navigation preview
+
+- A 390 CSS px Chromium fixture exercises Home → Favourites → Club with
+  native links. The oldest unread post has focus before the incoming slide.
+  Explicit Back restores the originating unread link even when the club name
+  has the same URL.
+- Simulated touchscreen gestures cover short drag cancellation and
+  long swipes in both directions. Reduced motion skips the slide.
+- The preview uses browser View Transitions when both documents are ready
+  and animates the incoming page after layout and scroll restoration when
+  the browser captures early. Physical Kiwi verification is pending.
+
 ## 0.2.30 — recently visited clubs
 
 - At 390 CSS px, the browser fixture verifies that a repeat visit moves the
