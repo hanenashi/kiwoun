@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.14
+
+- Return to the originating post and viewport position when closing a loaded
+  thread, even if content moved while the thread was open.
+- Mark unavailable unread counts in favourites with a question mark and keep
+  the club list and native unread shortcuts usable.
+
 ## 0.2.13
 
 - Fix the favourites drawer on Kiwi builds without `URL.canParse`. The

@@ -1,5 +1,17 @@
 # Validation log
 
+## 0.2.14 — thread return and unread count availability
+
+- The Chromium thread fixture inserts 180 px above the originating post while
+  the thread is open. **Zpět do klubu** restores its viewport offset and opener
+  focus. A second open and Escape returns to the same place. The draft, native
+  post nodes, original URL and request count are preserved.
+- The favourites fixture checks an unavailable unread response at 390 px.
+  The drawer keeps the club and its native unread shortcut, labels an
+  unknown count, and places the known unread row first in count order. A
+  successful refresh still treats an absent board as having no unread posts.
+- Installed Kiwi verification is pending.
+
 ## 0.2.13 — favourites on Kiwi
 
 - Reproduced on Pixel 10a in Kiwi 137 with the installed development build

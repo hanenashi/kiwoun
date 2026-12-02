@@ -351,6 +351,7 @@ button, input[type="submit"], .yui-button button { min-height: 2.45rem !importan
 #kiwoun-favorites-panel li { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--kiwoun-border); }
 #kiwoun-favorites-panel li a { min-height: 44px; display: flex; align-items: center; padding: 6px 2px; overflow-wrap: anywhere; }
 #kiwoun-favorites-panel li a:first-child { flex: 1; min-width: 0; }
+.kiwoun-unread-unknown { color: var(--kiwoun-muted); padding-inline: 6px; }
 #kiwoun-favorites-panel p:empty { display: none; }
 #kiwoun-settings button { min-height: 44px !important; font-size: 16px !important; }
 #kiwoun-status { min-height: 1.5em; margin: 10px 0 0; font-size: 14px; color: var(--kiwoun-muted); }

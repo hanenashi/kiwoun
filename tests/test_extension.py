@@ -335,6 +335,8 @@ class ExtensionTests(unittest.TestCase):
     def test_favorites_preserve_native_destinations_if_the_unread_page_is_unavailable(self):
         favorites = (ROOT / "tests/fixtures/favorites.html").read_text().replace(
             '</a></div></div><button', '</a><b><a href="/boards/synthetic?unread">2 nové</a></b></div></div><button')
+        favorites = favorites.replace('<div class="listing">', '<div class="listing">'
+            '<div class="item"><a class="name" href="/boards/unknown">Unknown club</a></div>')
         requests = []
         def serve(route):
             requests.append(route.request.method)
@@ -348,6 +350,13 @@ class ExtensionTests(unittest.TestCase):
         self.assertTrue(panel.locator('li a[href$="/boards/synthetic?unread"]').is_visible())
         self.assertTrue(panel.get_by_text("Všechny oblíbené kluby").is_visible())
         self.assertTrue(panel.get_by_text("Aktuální počty nových příspěvků se nepodařilo načíst.").is_visible())
+        unknown = panel.get_by_role("img", name="Počet nepřečtených neznámý")
+        self.assertEqual(unknown.inner_text(), "?")
+        order = panel.get_by_role("combobox", name="Řazení oblíbených klubů")
+        self.assertEqual(panel.locator("li:first-child a").get_attribute("href"), "https://www.okoun.cz/boards/unknown")
+        order.select_option("unread-count")
+        self.assertEqual(panel.locator("li:first-child a").first.get_attribute("href"), "https://www.okoun.cz/boards/synthetic")
+        self.page.screenshot(path="/tmp/kiwoun-unread-unknown-390.png")
         self.assertEqual(requests, ["GET"])
         self.page.keyboard.press("Escape")
         self.assertTrue(panel.is_hidden())
@@ -426,6 +435,7 @@ class ExtensionTests(unittest.TestCase):
         one_new = panel.get_by_role("link", name="Nepřečtené v klubu Čaj: 1 nový")
         self.assertEqual(one_new.get_attribute("href"), "https://www.okoun.cz/boards/caj")
         self.assertEqual(panel.locator('a[href$="/boards/jaro?unread"]').count(), 0)
+        self.assertEqual(panel.get_by_role("img", name="Počet nepřečtených neznámý").count(), 0)
         for mode, expected in (
             ("alphabetical", ["Bříza", "Cesta", "Čaj", "Hrad", "Chiméra", "Jaro", "Les"]),
             ("unread-native", ["Chiméra", "Čaj", "Cesta", "Hrad", "Les", "Jaro", "Bříza"]),
@@ -627,8 +637,15 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(post.get_by_role("link", name="Vlákno na Okounu").get_attribute("href"),
                          TARGET + "?rootId=101#article-100")
         thread_button = post.get_by_role("button", name="Zobrazit načtené vlákno")
+        self.page.evaluate("""() => {
+            document.documentElement.style.overflowAnchor = 'none';
+            document.querySelector('.footer').style.minHeight = '100vh';
+            window.threadDraft = document.querySelector('#post-body');
+            window.threadDraft.value = 'Unsent draft across thread navigation';
+        }""")
         thread_button.scroll_into_view_if_needed()
         before = self.page.evaluate("window.scrollY")
+        offset = post.evaluate("node => node.getBoundingClientRect().top")
         requests = []
         self.page.on("request", lambda request: requests.append(request.url))
         thread_button.click()
@@ -636,10 +653,23 @@ class ExtensionTests(unittest.TestCase):
         self.assertTrue(self.page.locator("#article-201").is_hidden())
         self.assertTrue(self.page.locator("#article-101").is_visible())
         self.assertEqual(self.page.evaluate("document.activeElement.id"), "article-100")
+        post.evaluate("""node => {
+            const spacer = document.createElement('div');
+            spacer.style.height = '180px';
+            node.before(spacer);
+        }""")
         self.page.get_by_role("button", name="Zpět do klubu").click()
         self.assertTrue(self.page.locator("#article-201").is_visible())
         self.assertTrue(self.page.evaluate("window.unrelatedPost === document.querySelector('#article-201')"))
-        self.assertEqual(self.page.evaluate("window.scrollY"), before)
+        self.assertEqual(self.page.evaluate("window.scrollY"), before + 180)
+        self.assertAlmostEqual(post.evaluate("node => node.getBoundingClientRect().top"), offset, delta=1)
+        self.assertTrue(thread_button.evaluate("node => node === document.activeElement"))
+        thread_button.click()
+        self.page.keyboard.press("Escape")
+        self.assertTrue(self.page.locator("#kiwoun-thread-banner").is_hidden())
+        self.assertAlmostEqual(post.evaluate("node => node.getBoundingClientRect().top"), offset, delta=1)
+        self.assertTrue(self.page.evaluate("""window.threadDraft === document.querySelector('#post-body')
+            && window.threadDraft.value === 'Unsent draft across thread navigation'"""))
         self.assertEqual(requests, [])
         self.assertEqual(self.page.url, TARGET)
 

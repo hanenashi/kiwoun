@@ -299,7 +299,7 @@
     const collator = new Intl.Collator('cs');
     const searchKey = text => text.toLocaleLowerCase('cs').normalize('NFD').replace(/\p{M}/gu, '');
     const byName = (a, b) => collator.compare(a.name, b.name);
-    const unreadFirst = (a, b) => Number(b.hasUnread) - Number(a.hasUnread);
+    const unreadFirst = (a, b) => b.unreadRank - a.unreadRank;
     const comparators = {
       alphabetical: byName,
       'unread-native': unreadFirst,
@@ -367,13 +367,24 @@
           const name = board.text;
           const item = element('li');
           item.append(element('a', { href: board.url.href }, name));
-          const unreadCount = unread ? favoriteUnreadCount(unread.text) : latest ? null : 0;
+          const countLink = unreadRows ? latest?.unread : row.unread;
+          const unreadCount = unreadRows && !latest ? 0 : favoriteUnreadCount(countLink?.text ?? '');
+          // A shortcut or presence in the fresh unread list can establish unread
+          // activity even when the exact count is missing.
+          const unreadRank = unreadCount === 0 ? 1 : latest || unread ? 2 : 0;
           if (unread) {
-            const shortcut = element('a', { href: unread.url.href }, unread.text);
-            shortcut.setAttribute('aria-label', `Nepřečtené v klubu ${name}: ${unread.text}`);
+            const label = countLink ? unread.text : 'Nové';
+            const shortcut = element('a', { href: unread.url.href }, label);
+            shortcut.setAttribute('aria-label', `Nepřečtené v klubu ${name}: ${label}`);
             item.append(shortcut);
+          } else if (unreadCount === null) {
+            const label = 'Počet nepřečtených neznámý';
+            const unknown = element('span', { className: 'kiwoun-unread-unknown', title: label }, '?');
+            unknown.setAttribute('role', 'img');
+            unknown.setAttribute('aria-label', label);
+            item.append(unknown);
           }
-          entries.push({ name, key: searchKey(name), item, unreadCount, hasUnread: unreadCount !== 0 });
+          entries.push({ name, key: searchKey(name), item, unreadCount, unreadRank });
         }
         order.value = settings.sortFavorites;
         tools.hidden = entries.length === 0;
@@ -1153,14 +1164,18 @@
 
   function closeThread() {
     if (!threadView) return;
-    const { banner, opener, scroll } = threadView;
+    const { banner, id, opener, offset, scroll } = threadView;
     banner.remove();
     threadView = null;
     delete document.documentElement.dataset.kiwounThread;
     document.querySelectorAll('.kiwoun-thread-hidden, .kiwoun-thread-focus').forEach(post =>
       post.classList.remove('kiwoun-thread-hidden', 'kiwoun-thread-focus'));
-    opener?.focus({ preventScroll: true });
-    window.scrollTo({ top: scroll, behavior: 'instant' });
+    const post = document.getElementById(id);
+    const focus = opener?.getClientRects().length ? opener : post;
+    if (focus === post && post && !post.hasAttribute('tabindex')) post.tabIndex = -1;
+    focus?.focus({ preventScroll: true });
+    const top = post?.getClientRects().length ? window.scrollY + post.getBoundingClientRect().top - offset : scroll;
+    window.scrollTo({ top, behavior: 'instant' });
     schedule();
   }
 
@@ -1174,7 +1189,7 @@
     const button = element('button', { type: 'button' }, 'Zpět do klubu');
     button.addEventListener('click', closeThread);
     banner.append(element('strong', {}, 'Načtené vlákno'), button);
-    threadView = { id: post.id, scroll: window.scrollY, opener, banner };
+    threadView = { id: post.id, offset: post.getBoundingClientRect().top, scroll: window.scrollY, opener, banner };
     closeMenus();
     document.documentElement.dataset.kiwounThread = 'true';
     toolbar.after(banner);

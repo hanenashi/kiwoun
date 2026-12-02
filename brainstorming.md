@@ -453,3 +453,6 @@ and adds a Classic Okoun palette to the same reader.
 Start with a single round-trip regression for these surfaces, then implement
 the thread anchor as the first behavior change. It fixes a visible reading
 problem without changing server requests or browser history.
+
+The [development roadmap](docs/roadmap.md) carries these findings into the
+implementation and Kiwi verification order.
