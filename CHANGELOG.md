@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.26
+
+- Reserve one toolbar row while the header is being prepared. Reading can
+  start immediately, even with images still loading.
+- Show native navigation if startup takes more than 1.5 seconds.
+- Move the toolbar, menus, club tools, and pagers into a dedicated script.
+
 ## 0.2.25
 
 - Open post images in a full-viewport viewer with pinch, pan, and double-tap

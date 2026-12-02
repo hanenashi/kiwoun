@@ -7,10 +7,11 @@ image loading.
 
 [Quick start in English and Czech](https://hanenashi.github.io/kiwoun/)
 
-Current prerelease: **[0.2.25](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.25)**.
+Current prerelease: **[0.2.26](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.26)**.
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
 
+Version 0.2.26 removes the startup header flash and separates toolbar code.
 Version 0.2.25 adds a mobile image viewer with pinch, pan, and double-tap zoom.
 Version 0.2.24 simplifies reply reading and restores older avatars.
 Version 0.2.23 removes the focus rectangle from the unread-post jump.
@@ -41,7 +42,7 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 
 ## Install on Kiwi
 
-1. Download **[kiwoun-0.2.25.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.25/kiwoun-0.2.25.zip)**.
+1. Download **[kiwoun-0.2.26.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.26/kiwoun-0.2.26.zip)**.
 2. In Kiwi open **Extensions** (`chrome://extensions`) and enable **Developer mode**.
 3. Choose **+ (from .zip/.crx/.user.js)** and select the ZIP. That label was
    observed on the installed Kiwi 137 build.
@@ -168,7 +169,7 @@ See the [development roadmap](docs/roadmap.md) for the next navigation slices.
 
 ## Current verification
 
-**50 automated checks pass**: 43 browser and manifest checks with the actual
+**51 automated checks pass**: 44 browser and manifest checks with the actual
 extension loaded in isolated Chromium 145, plus seven JavaScript checks. Coverage
 includes native-form POST navigation to `/postArticle.do`, composer/reply draft
 retention, form ownership, saved preferences, early rendering, and 320/390/412/1280 px
@@ -201,7 +202,8 @@ KaTeX rendering and real ignored-post state remain outside live coverage.
 ## Loading behavior
 
 Bundled CSS and `document_start` scripts establish the viewport and saved reading
-preferences early. Native regions are enhanced after parsing, while images and
+preferences early. A single toolbar row is reserved while the header is prepared.
+The native header appears if startup takes longer than 1.5 seconds. Native regions are enhanced after parsing, while images and
 other late resources continue loading. No GitHub download, page cloak, blur or
 `window.load` wait is required.
 
@@ -221,6 +223,7 @@ settings automatically. Reading preferences stay in this browser.
 | `okounguts.js` | Read-only native DOM dictionary |
 | `favorites.js` | Favourites drawer, native list loading and browser Back restoration |
 | `image-viewer.js` | Post image viewer and touch gestures |
+| `toolbar.js` | Compact header, menus, club tools, and pager |
 | `content.js` | Local reading preferences and incremental enhancements |
 | `styles.css` | Responsive layout, typography and reader palettes |
 | [Okounguts notes](docs/okounguts.md) | Verified selectors, routes and native behavior |
@@ -247,7 +250,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.2.25.zip`, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.2.26.zip`, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

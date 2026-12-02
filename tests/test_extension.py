@@ -38,7 +38,7 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(set(scripts[0]["matches"]), {
             "https://www.okoun.cz/*", "https://okoun.cz/*"})
         self.assertEqual(scripts[0]["run_at"], "document_start")
-        self.assertEqual(scripts[0]["js"], ["okounguts.js", "favorites.js", "image-viewer.js", "content.js"])
+        self.assertEqual(scripts[0]["js"], ["okounguts.js", "favorites.js", "image-viewer.js", "toolbar.js", "content.js"])
         self.assertTrue(scripts[0]["css"])
         for name in scripts[0]["js"] + scripts[0]["css"]:
             self.assertTrue((ROOT / name).is_file(), name)
@@ -54,6 +54,7 @@ class ManifestTests(unittest.TestCase):
         self.assertIn("okounguts.js", names)
         self.assertIn("favorites.js", names)
         self.assertIn("image-viewer.js", names)
+        self.assertIn("toolbar.js", names)
         self.assertFalse(any(name.startswith(("tests/", "docs/", ".")) for name in names))
 
 
@@ -1375,7 +1376,7 @@ class ExtensionTests(unittest.TestCase):
             pending = []
             page.route("https://slow.example.test/**", lambda route: pending.append(route))
             page.goto(TARGET, wait_until="domcontentloaded")
-            page.locator("#kiwoun-toggle").wait_for(state="attached")
+            page.locator("#kiwoun-toolbar").wait_for()
             self.assertNotEqual(page.evaluate("document.readyState"), "complete")
             self.assertGreaterEqual(page.locator(".item .content").first.evaluate(
                 "el => parseFloat(getComputedStyle(el).fontSize)"), 18)
@@ -1383,6 +1384,39 @@ class ExtensionTests(unittest.TestCase):
                 route.abort()
         finally:
             page.close()
+
+    def test_startup_holds_only_the_header_and_reveals_one_layout(self):
+        for timeout in (False, True):
+            with self.subTest(timeout=timeout):
+                page = self.context.new_page()
+                try:
+                    script_url = "https://slow.example.test/end.js"
+                    fixture = FIXTURE.replace("</body>", f'<script src="{script_url}"></script></body>')
+                    page.route(TARGET, lambda route: route.fulfill(status=200, content_type="text/html", body=fixture))
+                    scripts = []
+                    page.route(script_url, lambda route: scripts.append(route))
+                    page.goto(TARGET, wait_until="commit")
+                    page.wait_for_function("document.querySelector('#article-101 > .content') !== null")
+                    header = page.locator("#body > .head")
+                    self.assertEqual(page.evaluate("document.readyState"), "loading")
+                    self.assertTrue(header.is_hidden())
+                    self.assertEqual(header.evaluate("node => node.getBoundingClientRect().height"), 48)
+                    self.assertTrue(page.locator("#article-101 > .content").is_visible())
+                    self.assertEqual(page.locator("#kiwoun-toolbar").count(), 0)
+                    if timeout:
+                        header.wait_for(timeout=4500)
+                    scripts[0].fulfill(status=200, content_type="text/javascript", body="")
+                    page.wait_for_load_state("domcontentloaded")
+                    if timeout:
+                        self.assertTrue(header.is_visible())
+                        self.assertEqual(page.locator("#kiwoun-toolbar").count(), 0)
+                        self.assertTrue(page.locator("#kiwoun-toggle").is_visible())
+                    else:
+                        page.locator("#kiwoun-toolbar").wait_for()
+                        self.assertEqual(header.count(), 0)
+                    self.assertIsNone(page.locator("html").get_attribute("data-kiwoun-header-pending"))
+                finally:
+                    page.close()
 
     def test_favorites_layout_retains_native_account_controls(self):
         fixture = (ROOT / "tests/fixtures/favorites.html").read_text()

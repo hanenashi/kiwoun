@@ -6,7 +6,7 @@ They are a verified snapshot, not a promise that upstream markup never changes.
 
 ## Contract
 
-The extension loads `okounguts.js` before `favorites.js` and `content.js` in the same
+The extension loads `okounguts.js` before the reader modules in the same
 isolated world. The frozen `globalThis.Okounguts` object exposes:
 
 - `selectors`: the shared native selector dictionary.

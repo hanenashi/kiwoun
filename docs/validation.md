@@ -1,5 +1,14 @@
 # Validation log
 
+## 0.2.26 — header startup
+
+- In Chromium, holding the parser on a script leaves the post content visible
+  and reserves 48 CSS px for the header. Releasing the parser shows the compact
+  toolbar. Holding it through the timeout shows native navigation for that page.
+- The slow-image fixture verifies that the toolbar is ready while the image
+  request is still outstanding. The native-header preference, form ownership,
+  and compact menu flows are covered by the existing suite.
+
 ## 0.2.25 — post image viewer
 
 - Adapted Bokounapp's fit scale, centroid zoom, and pan bounds for browser
