@@ -36,7 +36,7 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(set(scripts[0]["matches"]), {
             "https://www.okoun.cz/*", "https://okoun.cz/*"})
         self.assertEqual(scripts[0]["run_at"], "document_start")
-        self.assertEqual(scripts[0]["js"], ["okounguts.js", "content.js"])
+        self.assertEqual(scripts[0]["js"], ["okounguts.js", "favorites.js", "content.js"])
         self.assertTrue(scripts[0]["css"])
         for name in scripts[0]["js"] + scripts[0]["css"]:
             self.assertTrue((ROOT / name).is_file(), name)
@@ -50,6 +50,7 @@ class ManifestTests(unittest.TestCase):
         self.assertIn("manifest.json", names)
         self.assertIn("content.js", names)
         self.assertIn("okounguts.js", names)
+        self.assertIn("favorites.js", names)
         self.assertFalse(any(name.startswith(("tests/", "docs/", ".")) for name in names))
 
 
@@ -517,12 +518,17 @@ class ExtensionTests(unittest.TestCase):
 
     def test_desktop_favorites_dock_centers_the_board_and_stays_open_across_clubs(self):
         favorite = 'https://www.okoun.cz/boards/another_club'
-        self.page.route('**/favourites.jsp', lambda route: route.fulfill(
-            status=200, content_type='text/html', body='''
-                <form action="/markFavouriteBoards.do"><div class="item">
-                <a class="name" href="/boards/another_club">Another club</a></div></form>'''))
-        self.page.route('**/fav/topics?unread', lambda route: route.fulfill(
-            status=200, content_type='text/html', body='<form action="/markFavouriteBoards.do"></form>'))
+        requests = []
+
+        def serve(route, kind, body):
+            requests.append((kind, route.request.method))
+            route.fulfill(status=200, content_type='text/html', body=body)
+
+        self.page.route('**/favourites.jsp', lambda route: serve(route, 'all', '''
+            <form action="/markFavouriteBoards.do"><div class="item">
+            <a class="name" href="/boards/another_club">Another club</a></div></form>'''))
+        self.page.route('**/fav/topics?unread', lambda route: serve(
+            route, 'unread', '<form action="/markFavouriteBoards.do"></form>'))
         self.page.set_viewport_size({'width': 1280, 'height': 800})
         star = self.page.locator('#kiwoun-back')
         panel = self.page.locator('#kiwoun-favorites-panel')
@@ -538,16 +544,19 @@ class ExtensionTests(unittest.TestCase):
         self.assertAlmostEqual(*centers, delta=2)
         self.page.locator('#article-100 > .content').click(position={'x': 4, 'y': 4})
         self.assertTrue(panel.is_visible())
+        self.assertCountEqual(requests, [('all', 'GET'), ('unread', 'GET')])
         self.page.screenshot(path='/tmp/kiwoun-favourites-docked-1280.png')
         club.click()
         self.page.wait_for_url(favorite)
         club.wait_for()
         self.assertEqual(star.get_attribute('aria-expanded'), 'true')
+        self.assertCountEqual(requests, [('all', 'GET'), ('unread', 'GET')] * 2)
         star.click()
         self.assertTrue(panel.is_hidden())
         self.page.reload()
         star.wait_for()
         self.assertTrue(panel.is_hidden())
+        self.assertCountEqual(requests, [('all', 'GET'), ('unread', 'GET')] * 2)
         self.page.set_viewport_size({'width': 390, 'height': 844})
         star.click()
         club.wait_for()

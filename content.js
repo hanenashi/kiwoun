@@ -10,34 +10,23 @@
   const MIN_FONT_SIZE = 12;
   const MAX_FONT_SIZE = 36;
   const THEMES = [['light', 'Světlý'], ['dark', 'Tmavý'], ['system', 'Podle zařízení'], ['classic', 'Klasický Okoun']];
-  const FAVORITE_ORDERS = [
-    ['native', 'Podle Okounu'],
-    ['alphabetical', 'Abecedně'],
-    ['unread-native', 'Nové nahoře · podle Okounu'],
-    ['unread-alphabetical', 'Nové nahoře · abecedně'],
-    ['unread-count', 'Nejvíc nových nahoře'],
-  ];
   const STORAGE_KEY = 'kiwounSettings';
-  const FAVORITES_RETURN_KEY = 'kiwounFavoritesReturn';
-  const desktopFavorites = matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)');
   let settings = { ...DEFAULTS };
   let timer;
   let controls;
-  let closeFavorites;
-  let syncDesktopFavorites;
+  let favoritesDrawer;
   let toolbarMenu;
   let threadView;
   let preferencesReady = !globalThis.chrome?.storage?.local;
   let entryDecided = false;
 
   function normalize(value) {
-    const favoriteOrder = value?.sortFavorites === true ? 'alphabetical' : value?.sortFavorites;
     return {
       fontSize: Number.isInteger(value?.fontSize) && value.fontSize >= MIN_FONT_SIZE
         && value.fontSize <= MAX_FONT_SIZE ? value.fontSize : DEFAULTS.fontSize,
       theme: THEMES.some(([name]) => name === value?.theme) ? value.theme : DEFAULTS.theme,
       jumpToUnread: typeof value?.jumpToUnread === 'boolean' ? value.jumpToUnread : DEFAULTS.jumpToUnread,
-      sortFavorites: FAVORITE_ORDERS.some(([order]) => order === favoriteOrder) ? favoriteOrder : DEFAULTS.sortFavorites,
+      sortFavorites: globalThis.KiwounFavorites.normalizeOrder(value?.sortFavorites),
       desktopFavoritesOpen: value?.desktopFavoritesOpen === true,
     };
   }
@@ -55,7 +44,7 @@
       controls.jump.checked = settings.jumpToUnread;
       controls.size.textContent = `${settings.fontSize} px`;
     }
-    syncDesktopFavorites?.();
+    favoritesDrawer?.syncDesktop();
   }
 
   function saveSettings(value) {
@@ -217,269 +206,11 @@
   }
 
   function closeMenus(except) {
-    closeFavorites?.();
+    favoritesDrawer?.close();
     if (toolbarMenu?.overflow !== except) toolbarMenu?.close();
     document.querySelectorAll('.kiwoun-post-menu[open]').forEach(menu => {
       if (menu !== except && !menu.contains(except)) menu.open = false;
     });
-  }
-
-  function favoriteUnreadCount(label) {
-    const number = /^(\d+(?:[ \u00a0\u202f]\d{3})*)(?:\s+nov(?:ý|é|ých))?$/iu.exec(label)?.[1];
-    if (!number) return null;
-    const count = Number(number.replace(/\s/g, ''));
-    return Number.isSafeInteger(count) ? count : null;
-  }
-
-  function isSameTabClick(event, anchor) {
-    return !event.defaultPrevented && event.button === 0 && !event.ctrlKey && !event.metaKey
-      && !event.shiftKey && !event.altKey && (!anchor.target || anchor.target === '_self')
-      && !anchor.hasAttribute('download');
-  }
-
-  function saveFavoritesReturn(snapshot) {
-    const state = history.state;
-    if (state !== null && Object.getPrototypeOf(state) !== Object.prototype) return;
-    const next = { ...state };
-    if (snapshot) next[FAVORITES_RETURN_KEY] = snapshot;
-    else {
-      if (!Object.hasOwn(next, FAVORITES_RETURN_KEY)) return;
-      delete next[FAVORITES_RETURN_KEY];
-    }
-    try {
-      history.replaceState(next, '');
-    } catch {
-      // History can reject writes. The native club link still navigates.
-    }
-  }
-
-  async function loadFavoriteRows(href, signal) {
-    const guts = globalThis.Okounguts;
-    const response = await fetch(href, {
-      mode: 'same-origin', credentials: 'same-origin', cache: 'no-store', signal,
-    });
-    const url = new URL(response.url);
-    if (!response.ok || url.origin !== location.origin
-        || !['/fav/topics', '/favourites.jsp'].includes(url.pathname)
-        || guts.route(url).unreadOnly !== guts.route(new URL(href, location.href)).unreadOnly) throw new Error();
-    const fragment = element('template');
-    fragment.innerHTML = await response.text();
-    const form = fragment.content.querySelector(guts.selectors.favoriteMarkForm);
-    if (!form) throw new Error();
-
-    const boardLink = native => {
-      const href = native?.getAttribute('href');
-      const text = native?.textContent.trim();
-      if (!href || !text) return null;
-      const target = parseUrl(href, url);
-      if (!target || target.origin !== location.origin || target.username || target.password) return null;
-      const { boardId, unreadOnly } = guts.route(target);
-      if (!boardId) return null;
-      return { url: target, text, boardId, unreadOnly };
-    };
-
-    const rows = new Map();
-    for (const row of guts.favoritesParts(form).rows) {
-      const board = boardLink(row.board);
-      if (!board || rows.has(board.boardId)) continue;
-      const nativeUnread = row.unread === row.board ? null : boardLink(row.unread);
-      const sameBoardLinks = [...row.element.querySelectorAll('a[href]')]
-        .filter(anchor => anchor !== row.board).map(boardLink).filter(link => link?.boardId === board.boardId);
-      // Native count links can share the club URL or point at a specific post.
-      const unread = sameBoardLinks.find(link => favoriteUnreadCount(link.text) !== null)
-        || (nativeUnread?.boardId === board.boardId ? nativeUnread : null)
-        || sameBoardLinks.find(link => link.unreadOnly);
-      rows.set(board.boardId, { board, unread });
-    }
-    return rows;
-  }
-
-  function mountFavorites(wrapper, anchor) {
-    const panel = element('section', { id: 'kiwoun-favorites-panel', hidden: true, tabIndex: -1 });
-    panel.setAttribute('aria-label', 'Oblíbené kluby');
-    const heading = element('div', { className: 'kiwoun-settings-heading' });
-    const fullPage = element('a', { href: anchor.href }, 'Všechny oblíbené kluby');
-    const close = element('button', { type: 'button' }, 'Zavřít');
-    heading.append(fullPage, close);
-    const tools = element('div', { className: 'kiwoun-favorites-tools', hidden: true });
-    const filter = element('input', { type: 'search', placeholder: 'Filtrovat kluby' });
-    filter.setAttribute('aria-label', 'Filtrovat oblíbené kluby');
-    const order = element('select');
-    order.setAttribute('aria-label', 'Řazení oblíbených klubů');
-    for (const [value, label] of FAVORITE_ORDERS) order.append(element('option', { value }, label));
-    tools.append(filter, order);
-    const status = element('p');
-    status.setAttribute('role', 'status');
-    const unreadStatus = element('p');
-    unreadStatus.setAttribute('role', 'status');
-    const list = element('ul');
-    panel.append(heading, tools, unreadStatus, status, list);
-    wrapper.append(panel);
-    anchor.setAttribute('aria-controls', panel.id);
-    anchor.setAttribute('aria-expanded', 'false');
-    let active;
-    let entries = [];
-    let restored = false;
-    const collator = new Intl.Collator('cs');
-    const searchKey = text => text.toLocaleLowerCase('cs').normalize('NFD').replace(/\p{M}/gu, '');
-    const byName = (a, b) => collator.compare(a.name, b.name);
-    const unreadFirst = (a, b) => b.unreadRank - a.unreadRank;
-    const comparators = {
-      alphabetical: byName,
-      'unread-native': unreadFirst,
-      'unread-alphabetical': (a, b) => unreadFirst(a, b) || byName(a, b),
-      'unread-count': (a, b) => unreadFirst(a, b) || (b.unreadCount ?? -1) - (a.unreadCount ?? -1),
-    };
-    function renderFavorites() {
-      const query = searchKey(filter.value.trim());
-      const visible = entries.filter(entry => entry.key.includes(query));
-      const compare = comparators[order.value];
-      if (compare) visible.sort(compare);
-      list.replaceChildren(...visible.map(entry => entry.item));
-      status.textContent = visible.length ? '' : (entries.length ? 'Žádné odpovídající kluby.' : 'Žádné oblíbené kluby.');
-    }
-    filter.addEventListener('input', renderFavorites);
-    order.addEventListener('change', () => {
-      saveSettings({ ...settings, sortFavorites: order.value });
-      renderFavorites();
-    });
-    list.addEventListener('click', event => {
-      const link = event.target.closest('a[href]');
-      if (!link || !isSameTabClick(event, link) || link.href.split('#')[0] === location.href.split('#')[0]) return;
-      const row = link.closest('li');
-      saveFavoritesReturn({
-        source: location.href, board: row.firstElementChild.href, unread: link !== row.firstElementChild,
-        filter: filter.value, order: order.value, scroll: panel.scrollTop,
-        offset: row.getBoundingClientRect().top - panel.getBoundingClientRect().top,
-      });
-    });
-    function restoreFavoritePosition(snapshot) {
-      const row = [...list.children].find(item => item.firstElementChild.href === snapshot.board);
-      const link = (snapshot.unread && row?.querySelector('a:nth-child(2)')) || row?.firstElementChild;
-      const top = row ? panel.scrollTop + row.getBoundingClientRect().top - panel.getBoundingClientRect().top - snapshot.offset
-        : snapshot.scroll;
-      panel.scrollTop = top;
-      (link || panel).focus({ preventScroll: true });
-    }
-    function hideFavorites() {
-      if (panel.hidden) return;
-      active?.abort();
-      active = null;
-      restored = false;
-      panel.hidden = true;
-      tools.hidden = true;
-      filter.value = '';
-      entries = [];
-      list.replaceChildren();
-      anchor.setAttribute('aria-expanded', 'false');
-      delete document.documentElement.dataset.kiwounFavoritesDock;
-    }
-    closeFavorites = (restoreFocus = false) => {
-      if (panel.hidden || (desktopFavorites.matches && !restoreFocus)) return;
-      saveFavoritesReturn(null);
-      hideFavorites();
-      if (desktopFavorites.matches) saveSettings({ ...settings, desktopFavoritesOpen: false });
-      if (restoreFocus) anchor.focus({ preventScroll: true });
-    };
-    async function openFavorites(focus, snapshot) {
-      panel.hidden = false;
-      anchor.setAttribute('aria-expanded', 'true');
-      if (desktopFavorites.matches) document.documentElement.dataset.kiwounFavoritesDock = 'true';
-      if (focus) panel.focus({ preventScroll: true });
-      status.textContent = 'Načítám oblíbené kluby…';
-      unreadStatus.textContent = '';
-      const request = new AbortController();
-      active = request;
-      const timeout = setTimeout(() => request.abort(), 8000);
-      try {
-        const [all, unreadRows] = await Promise.all([
-          loadFavoriteRows(anchor.href, request.signal),
-          loadFavoriteRows('/fav/topics?unread', request.signal).catch(() => null),
-        ]);
-        if (active !== request) return;
-        if (unreadRows) {
-          for (const [boardId, row] of unreadRows) {
-            if (!all.has(boardId)) all.set(boardId, row);
-          }
-        } else {
-          unreadStatus.textContent = 'Aktuální počty nových příspěvků se nepodařilo načíst.';
-        }
-        for (const [boardId, row] of all) {
-          const { board } = row;
-          const latest = unreadRows?.get(boardId);
-          const unread = unreadRows ? latest && (latest.unread || row.unread) : row.unread;
-          const name = board.text;
-          const item = element('li');
-          item.append(element('a', { href: board.url.href }, name));
-          const countLink = unreadRows ? latest?.unread : row.unread;
-          const unreadCount = unreadRows && !latest ? 0 : favoriteUnreadCount(countLink?.text ?? '');
-          // A shortcut or presence in the fresh unread list can establish unread
-          // activity even when the exact count is missing.
-          const unreadRank = unreadCount === 0 ? 1 : latest || unread ? 2 : 0;
-          if (unread) {
-            const label = countLink ? unread.text : 'Nové';
-            const shortcut = element('a', { href: unread.url.href }, label);
-            shortcut.setAttribute('aria-label', `Nepřečtené v klubu ${name}: ${label}`);
-            item.append(shortcut);
-          } else if (unreadCount === null) {
-            const label = 'Počet nepřečtených neznámý';
-            const unknown = element('span', { className: 'kiwoun-unread-unknown', title: label }, '?');
-            unknown.setAttribute('role', 'img');
-            unknown.setAttribute('aria-label', label);
-            item.append(unknown);
-          }
-          entries.push({ name, key: searchKey(name), item, unreadCount, unreadRank });
-        }
-        order.value = FAVORITE_ORDERS.some(([value]) => value === snapshot?.order) ? snapshot.order : settings.sortFavorites;
-        if (snapshot) filter.value = snapshot.filter;
-        tools.hidden = entries.length === 0;
-        renderFavorites();
-        if (snapshot) restoreFavoritePosition(snapshot);
-      } catch {
-        if (active === request) {
-          request.abort();
-          status.textContent = 'Seznam nelze načíst. Otevřete stránku oblíbených klubů.';
-        }
-      } finally {
-        clearTimeout(timeout);
-        if (active === request) active = null;
-      }
-    }
-    close.addEventListener('click', () => closeFavorites(true));
-    anchor.addEventListener('click', event => {
-      if (!isSameTabClick(event, anchor)) return;
-      event.preventDefault();
-      if (!panel.hidden) {
-        closeFavorites(true);
-        return;
-      }
-      closeMenus();
-      void openFavorites(true);
-      if (desktopFavorites.matches) saveSettings({ ...settings, desktopFavoritesOpen: true });
-    });
-    syncDesktopFavorites = () => {
-      if (!desktopFavorites.matches) return;
-      if (settings.desktopFavoritesOpen && panel.hidden) void openFavorites(false);
-      else if (!settings.desktopFavoritesOpen && !restored) hideFavorites();
-    };
-    desktopFavorites.addEventListener('change', () => {
-      hideFavorites();
-      syncDesktopFavorites();
-    });
-    function restoreFavorites() {
-      const snapshot = history.state?.[FAVORITES_RETURN_KEY];
-      if (snapshot?.source !== location.href || typeof snapshot.board !== 'string'
-          || typeof snapshot.filter !== 'string' || !Number.isFinite(snapshot.scroll) || !Number.isFinite(snapshot.offset)) return;
-      restored = true;
-      if (panel.hidden) void openFavorites(false, snapshot);
-      else if (!active) restoreFavoritePosition(snapshot);
-    }
-    window.addEventListener('pageshow', event => {
-      if (event.persisted) requestAnimationFrame(restoreFavorites);
-    });
-    if (performance.getEntriesByType('navigation')[0]?.type === 'back_forward') restoreFavorites();
-    else saveFavoritesReturn(null);
-    syncDesktopFavorites();
   }
 
   function nativeComposer() {
@@ -536,7 +267,11 @@
       favorites.setAttribute('aria-label', 'Oblíbené kluby');
       favorites.replaceChildren(icon('star'));
       wrapper.append(favorites);
-      mountFavorites(wrapper, favorites);
+      favoritesDrawer = globalThis.KiwounFavorites.mount(wrapper, favorites, {
+        element, parseUrl, getSettings: () => settings,
+        updateSettings: changes => saveSettings({ ...settings, ...changes }),
+        closeMenus,
+      });
       toolbar.append(wrapper);
     }
     if (isBoard) {
@@ -1415,14 +1150,12 @@
   document.addEventListener('pointerdown', event => {
     if (event.target.closest('.kiwoun-favorites')) return;
     if (!event.target.closest('#kiwoun-overflow, #kiwoun-desktop-search, .kiwoun-post-menu, .kiwoun-post-actions, #kiwoun-settings')) closeMenus();
-    else closeFavorites?.();
+    else favoritesDrawer?.close();
   });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.defaultPrevented) return;
-    const favorites = document.querySelector('#kiwoun-favorites-panel:not([hidden])');
-    if (favorites && (!desktopFavorites.matches || favorites.contains(document.activeElement))) {
+    if (favoritesDrawer?.handleEscape()) {
       event.preventDefault();
-      closeFavorites?.(true);
       return;
     }
     if (toolbarMenu?.escape()) {

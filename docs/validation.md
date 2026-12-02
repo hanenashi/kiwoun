@@ -1,5 +1,20 @@
 # Validation log
 
+## 0.2.18 — live reader round trip and favourites module
+
+- On Pixel 10a in Kiwi 137 at 374 CSS px, verified the live Okoun sequence
+  on 0.2.17 using a favourite with no unread shortcut. The loaded-thread Back button
+  kept the starting post position and local unsent draft. Android Back
+  restored the original favourites document from the back-forward cache
+  and restored filter and selected-link focus. No form was submitted.
+- On desktop Chromium, the dock fixture observes one all-favourites GET and
+  one unread-favourites GET on first open and again on club navigation. Both
+  endpoints stay idle after the dock is closed and the page reloads.
+- The extension ZIP includes `favorites.js` between Okounguts and the
+  reader entry script. The Android asset task reads the same manifest list.
+  Installed 0.2.18 on Kiwi and verified the synthetic unread-link round trip
+  through the thread Back button and the phone's Back action.
+
 ## 0.2.17 — post header descriptions
 
 - The current live Kiwi tab showed custom text in the native `.meta > .descr`

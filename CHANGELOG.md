@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.18
+
+- Move favourites loading, sorting, and return behavior into a dedicated script.
+- Verify the live favourites and loaded-thread round trip in Kiwi and record
+  the desktop dock request baseline.
+
 ## 0.2.17
 
 - Hide custom user descriptions in post headers to give authors and dates more room.
