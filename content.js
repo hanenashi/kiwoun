@@ -90,6 +90,14 @@
     return node;
   }
 
+  function parseUrl(href, base) {
+    try {
+      return new URL(href, base);
+    } catch {
+      return null;
+    }
+  }
+
   function icon(kind) {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
@@ -239,10 +247,11 @@
     const boardLink = native => {
       const href = native?.getAttribute('href');
       const text = native?.textContent.trim();
-      if (!href || !text || !URL.canParse(href, url)) return null;
-      const target = new URL(href, url);
+      if (!href || !text) return null;
+      const target = parseUrl(href, url);
+      if (!target || target.origin !== location.origin || target.username || target.password) return null;
       const { boardId, unreadOnly } = guts.route(target);
-      if (target.origin !== location.origin || target.username || target.password || !boardId) return null;
+      if (!boardId) return null;
       return { url: target, text, boardId, unreadOnly };
     };
 
@@ -848,13 +857,8 @@
   function parentReference(post, nativeLink, boardPath, base = location.href) {
     const href = nativeLink?.getAttribute('href');
     if (!href) return null;
-    let url;
-    try {
-      url = new URL(href, base);
-    } catch {
-      return null;
-    }
-    if (url.origin !== location.origin || url.username || url.password
+    const url = parseUrl(href, base);
+    if (!url || url.origin !== location.origin || url.username || url.password
         || !/^#article-\d+$/.test(url.hash) || url.hash.slice(1) === post.id
         || (url.pathname !== location.pathname && !/^\/boards\/[^/]+\/?$/.test(url.pathname))) return null;
     const sameBoard = url.pathname === location.pathname
@@ -995,9 +999,9 @@
     if (body) {
       for (const img of body.querySelectorAll('img[src]')) {
         const src = img.getAttribute('src').trim();
-        if (!src || !URL.canParse(src, response.url)) continue;
-        const url = new URL(src, response.url);
-        if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) continue;
+        if (!src) continue;
+        const url = parseUrl(src, response.url);
+        if (!url || !['https:', 'http:'].includes(url.protocol) || url.username || url.password) continue;
         photo = { src: url.href, alt: img.alt.trim() || 'Obrázek z příspěvku' };
         break;
       }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.13
+
+- Fix the favourites drawer on Kiwi builds without `URL.canParse`. The
+  same compatibility fix applies to older reply preview images.
+
 ## 0.2.12
 
 - Soften the light and dark palettes. Unread posts are lighter than the page in

@@ -354,6 +354,40 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.page.url, TARGET)
         self.assertEqual(self.page.evaluate("document.activeElement.id"), "kiwoun-back")
 
+    def test_favorites_load_when_url_can_parse_is_unavailable(self):
+        cdp = self.context.new_cdp_session(self.page)
+        try:
+            contexts = []
+            cdp.on("Runtime.executionContextCreated", lambda event: contexts.append(event["context"]))
+            cdp.send("Runtime.enable")
+            world = next(context for context in contexts if context["name"] == "Kiwoun")
+            result = cdp.send("Runtime.evaluate", {
+                "contextId": world["id"],
+                "expression": "delete URL.canParse; typeof URL.canParse",
+            })
+            self.assertEqual(result["result"]["value"], "undefined")
+        finally:
+            cdp.detach()
+
+        fixture = """<form action="/markFavouriteBoards.do">
+          <div class="item"><a class="name" href="/boards/synthetic">Synthetic club</a>
+            <a href="http://[">Malformed link</a>
+            <a href="https://other.example/boards/synthetic">External link</a>
+            <b><a href="/boards/synthetic?unread">2 nové</a></b>
+          </div></form>"""
+        for endpoint in ("**/favourites.jsp", "**/fav/topics?unread"):
+            self.page.route(endpoint, lambda route: route.fulfill(
+                status=200, content_type="text/html; charset=utf-8", body=fixture))
+        self.page.locator("#kiwoun-back").click()
+        panel = self.page.locator("#kiwoun-favorites-panel")
+        club = panel.get_by_role("link", name="Synthetic club", exact=True)
+        club.wait_for(timeout=3000)
+        self.assertEqual(club.get_attribute("href"), "https://www.okoun.cz/boards/synthetic")
+        unread = panel.get_by_role("link", name="Nepřečtené v klubu Synthetic club: 2 nové")
+        self.assertEqual(unread.get_attribute("href"), "https://www.okoun.cz/boards/synthetic?unread")
+        self.assertEqual(panel.locator("li a").count(), 2)
+        self.assertEqual(self.page.url, TARGET)
+
     def test_favorites_filter_and_all_sort_orders_use_the_loaded_list(self):
         clubs = [
             ("chimera", "Chiméra", "2 nové"), ("caj", "Čaj", "1 nový"), ("jaro", "Jaro", ""),

@@ -1,5 +1,20 @@
 # Validation log
 
+## 0.2.13 — favourites on Kiwi
+
+- Reproduced on Pixel 10a in Kiwi 137 with the installed development build
+  reporting 0.2.11. Both live favourites endpoints returned valid HTML, but
+  the extension's isolated world had no `URL.canParse` and the drawer failed.
+- Providing that API temporarily in the same document made club rows and
+  native unread shortcuts appear. It was removed after the diagnostic.
+- The packaged fix uses the URL constructor with exception handling. An
+  isolated Chromium regression removes `URL.canParse` from the extension's
+  world and verifies that the drawer skips malformed and external links.
+- Updated the existing Kiwi extension to 0.2.13 via ZIP and confirmed only one
+  copy was enabled. At 374 CSS px, the live homepage favourites drawer loaded
+  club links and unread shortcuts. Filtering and closing worked on the same
+  URL without errors. The existing Okoun tab was preserved.
+
 ## 0.2.12 — reader palettes
 
 - The classic gateway reported the native blue frame, pale blue reading area,
