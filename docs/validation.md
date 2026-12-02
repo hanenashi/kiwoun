@@ -1,5 +1,17 @@
 # Validation log
 
+## 0.2.25 — post image viewer
+
+- Adapted Bokounapp's fit scale, centroid zoom, and pan bounds for browser
+  pointer events. Fotki's pointer-driven panning was the desktop reference.
+- At 390 CSS px, Chromium tests use real touch dispatch to check double-tap
+  between fit and 100%, pinch, and one-finger panning. They also verify
+  native destination links, keyboard opening and closing, scroll position,
+  and history length. Reviewed screenshots at fit and 100%.
+- The viewer uses a native modal dialog for platform close requests.
+  Physical Android Back and gesture checks in Kiwi are pending.
+  [Chrome dialog close requests](https://developer.chrome.com/blog/new-in-chrome-120)
+
 ## 0.2.24 — inline reply ancestry and older avatars
 
 - The Chromium fixtures open a ten-post chain already on the page with a

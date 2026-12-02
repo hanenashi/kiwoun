@@ -13,8 +13,9 @@ Browser Back follows Okoun's document history.
 Slice 4 ships in 0.2.18. The desktop dock makes two GETs per club switch,
 one for all favourites and one for unread favourites. Keep fresh requests
 until measurements show a reader-visible delay worth caching. Compact
-relative timestamps ship in 0.2.19 with a shared toggle. The fullscreen
-image viewer is the next reader slice.
+relative timestamps shipped in 0.2.19 with a shared toggle. The image viewer
+ships in 0.2.25 using Bokounapp's gesture geometry. Physical Kiwi gesture and
+Back checks are next.
 
 | Order | Slice | Ready when |
 | --- | --- | --- |

@@ -1025,6 +1025,7 @@
         header.append(meta);
       }
       mountPostTimestamp(date);
+      globalThis.KiwounImageViewer.prepare(entry.parts.body);
       const { actions, reply } = entry.parts;
       if (actions) actions.classList.add('kiwoun-post-actions');
       const nativeThread = actions?.querySelector('a.thread[href]');
@@ -1152,7 +1153,7 @@
     else favoritesDrawer?.close();
   });
   document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (event.key !== 'Escape' || event.defaultPrevented || document.getElementById('kiwoun-image-viewer')?.open) return;
     if (favoritesDrawer?.handleEscape()) {
       event.preventDefault();
       return;

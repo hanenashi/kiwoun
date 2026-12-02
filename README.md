@@ -5,10 +5,11 @@ mobile layout and responsive desktop controls. It keeps page navigation compact
 and bundles its styles locally, so it does not wait for GitHub downloads or
 image loading.
 
-Current prerelease: **[0.2.24](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.24)**.
+Current prerelease: **[0.2.25](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.25)**.
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
 
+Version 0.2.25 adds a mobile image viewer with pinch, pan, and double-tap zoom.
 Version 0.2.24 simplifies reply reading and restores older avatars.
 Version 0.2.23 removes the focus rectangle from the unread-post jump.
 Version 0.2.22 uses the compact toolbar on favourites and other compatible
@@ -38,7 +39,7 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 
 ## Install on Kiwi
 
-1. Download **[kiwoun-0.2.24.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.24/kiwoun-0.2.24.zip)**.
+1. Download **[kiwoun-0.2.25.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.25/kiwoun-0.2.25.zip)**.
    This repository is private, so GitHub downloads require access to it.
 2. In Kiwi open **Extensions** (`chrome://extensions`) and enable **Developer mode**.
 3. Choose **+ (from .zip/.crx/.user.js)** and select the ZIP. That label was
@@ -49,7 +50,7 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 5. Finish or preserve any unsent draft, then open a normal Okoun club URL.
    Keep Kiwi's **Desktop site** off.
 
-The 0.2.24 ZIP is for the Kiwi test pass.
+The 0.2.25 ZIP is for the Kiwi test pass.
 
 The reader shares one toolbar and menu across home, club, favourites, and
 other pages with the standard Okoun header. Pages that lack the required
@@ -92,6 +93,11 @@ by the site, receive focusable, labelled scroll regions too.
 - Unread posts use a brighter background. Each post has a 28 px avatar, author,
   compact date and **⋮** action menu when replying is available. Native
   subjects, HTML, images and links use the full column below the headline.
+- Tap an inline post image to open the viewer. A linked thumbnail opens the
+  viewer when it points directly to an image.
+  Pinch to zoom, drag to pan, and double-tap to switch between fit and 100%.
+  **↗** opens the original image. **×** or Escape closes the viewer and returns
+  to the post. Images linked to ordinary web pages follow their normal links.
 - Open the post menu for **Odpovědět**. An active
   inline reply editor stays full width and remains visible when the menu closes.
 - The compose pencil opens Okoun's own composer. Its title, editor, format,
@@ -156,7 +162,7 @@ See the [development roadmap](docs/roadmap.md) for the next navigation slices.
 
 ## Current verification
 
-**49 automated checks pass**: 42 browser and manifest checks with the actual
+**50 automated checks pass**: 43 browser and manifest checks with the actual
 extension loaded in isolated Chromium 145, plus seven JavaScript checks. Coverage
 includes native-form POST navigation to `/postArticle.do`, composer/reply draft
 retention, form ownership, saved preferences, early rendering, and 320/390/412/1280 px
@@ -208,6 +214,7 @@ settings automatically. Reading preferences stay in this browser.
 | `manifest.json` | Manifest V3, exact classic hosts, early bundled assets |
 | `okounguts.js` | Read-only native DOM dictionary |
 | `favorites.js` | Favourites drawer, native list loading and browser Back restoration |
+| `image-viewer.js` | Post image viewer and touch gestures |
 | `content.js` | Local reading preferences and incremental enhancements |
 | `styles.css` | Responsive layout, typography and reader palettes |
 | [Okounguts notes](docs/okounguts.md) | Verified selectors, routes and native behavior |
@@ -234,7 +241,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.2.24.zip`, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.2.25.zip`, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

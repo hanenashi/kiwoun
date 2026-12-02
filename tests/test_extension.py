@@ -38,7 +38,7 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(set(scripts[0]["matches"]), {
             "https://www.okoun.cz/*", "https://okoun.cz/*"})
         self.assertEqual(scripts[0]["run_at"], "document_start")
-        self.assertEqual(scripts[0]["js"], ["okounguts.js", "favorites.js", "content.js"])
+        self.assertEqual(scripts[0]["js"], ["okounguts.js", "favorites.js", "image-viewer.js", "content.js"])
         self.assertTrue(scripts[0]["css"])
         for name in scripts[0]["js"] + scripts[0]["css"]:
             self.assertTrue((ROOT / name).is_file(), name)
@@ -53,6 +53,7 @@ class ManifestTests(unittest.TestCase):
         self.assertIn("content.js", names)
         self.assertIn("okounguts.js", names)
         self.assertIn("favorites.js", names)
+        self.assertIn("image-viewer.js", names)
         self.assertFalse(any(name.startswith(("tests/", "docs/", ".")) for name in names))
 
 
@@ -1203,6 +1204,86 @@ class ExtensionTests(unittest.TestCase):
         self.assertTrue(second.inner_text().startswith("před"))
         permalink.click()
         self.assertEqual(self.page.url, TARGET + "?p=100")
+
+    def test_image_viewer_fits_zooms_pans_and_returns_to_original_post(self):
+        thumbnail = "/viewer-thumbnail.svg"
+        original = "/viewer-original.svg"
+        fixture = FIXTURE.replace(
+            'A readable post with a deliberately very long link:',
+            f'<a href="{original}"><img src="{thumbnail}" alt="Linked landscape"></a>'
+            f'<a href="/viewer-web-page"><img src="{thumbnail}" alt="Image linked to a web page"></a>'
+            f'<img src="{original}" alt="Unlinked landscape">')
+        self.page.route(TARGET, lambda route: route.fulfill(status=200, content_type="text/html", body=fixture))
+
+        def serve_image(markup):
+            return lambda route: route.fulfill(status=200, content_type="image/svg+xml", body=markup)
+
+        for url, size in ((original, (1200, 900)), (thumbnail, (160, 120))):
+            width, height = size
+            svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">'
+                   '<rect width="100%" height="100%" fill="#568798"/><circle cx="50%" cy="50%" r="28%" fill="#dac989"/>'
+                   '<path d="M0 0L1200 900" stroke="#132b30" stroke-width="18"/></svg>')
+            self.page.route("**" + url, serve_image(svg))
+        self.page.set_viewport_size({"width": 390, "height": 620})
+        self.page.emulate_media(reduced_motion="reduce")
+        self.page.goto(TARGET)
+        pic = self.page.get_by_role("img", name="Linked landscape", exact=True)
+        pic.scroll_into_view_if_needed()
+        location = self.page.evaluate("({url: location.href, scroll: scrollY, history: history.length})")
+        pic.click()
+        viewer = self.page.get_by_role("dialog", name="Prohlížeč obrázku")
+        image = viewer.get_by_role("img", name="Linked landscape")
+        image.wait_for()
+        self.page.wait_for_function("Math.abs(document.querySelector('.kiwoun-image-stage img').getBoundingClientRect().width - 390) < 1")
+        self.assertEqual(viewer.get_by_role("link", name="Otevřít původní obrázek").get_attribute("href"),
+                         "https://www.okoun.cz" + original)
+        self.page.screenshot(path="/tmp/kiwoun-viewer-fit-390.png")
+        cdp = self.context.new_cdp_session(self.page)
+
+        def touch(kind, *points):
+            cdp.send("Input.dispatchTouchEvent", {
+                "type": kind, "touchPoints": [
+                    {"x": x, "y": y, "id": index} for index, (x, y) in enumerate(points)],
+            })
+
+        def double_tap():
+            for _ in range(2):
+                touch("touchStart", (195, 310))
+                touch("touchEnd")
+
+        try:
+            cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 2})
+            double_tap()
+            self.page.wait_for_function("document.querySelector('.kiwoun-image-stage img').getBoundingClientRect().width > 1199")
+            left = image.bounding_box()["x"]
+            touch("touchStart", (195, 310))
+            touch("touchMove", (135, 310))
+            touch("touchEnd")
+            self.page.wait_for_function("(start) => document.querySelector('.kiwoun-image-stage img').getBoundingClientRect().left < start - 40", arg=left)
+            self.page.screenshot(path="/tmp/kiwoun-viewer-native-390.png")
+            double_tap()
+            self.page.wait_for_function("document.querySelector('.kiwoun-image-stage img').getBoundingClientRect().width < 391")
+            touch("touchStart", (145, 310), (245, 310))
+            touch("touchMove", (95, 310), (295, 310))
+            touch("touchEnd")
+            self.page.wait_for_function("document.querySelector('.kiwoun-image-stage img').getBoundingClientRect().width > 700")
+        finally:
+            cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
+            cdp.detach()
+        self.page.keyboard.press("Escape")
+        viewer.wait_for(state="detached")
+        self.assertEqual(self.page.evaluate("({url: location.href, scroll: scrollY, history: history.length})"), location)
+        self.assertTrue(pic.evaluate("node => document.activeElement === node.closest('a')"))
+        unlinked = self.page.get_by_role("img", name="Unlinked landscape")
+        self.assertEqual(unlinked.get_attribute("tabindex"), "0")
+        unlinked.press("Enter")
+        viewer.get_by_role("img", name="Unlinked landscape").wait_for()
+        viewer.get_by_role("button", name="Zavřít obrázek").click()
+        viewer.wait_for(state="detached")
+        self.assertTrue(unlinked.evaluate("node => node === document.activeElement"))
+        self.page.get_by_role("img", name="Image linked to a web page").click()
+        self.assertEqual(self.page.url, "https://www.okoun.cz/viewer-web-page")
+        self.assertEqual(viewer.count(), 0)
 
     def test_dictionary_recognizes_structure_without_exposing_private_content(self):
         # Content scripts run in an isolated world. Evaluate the same read-only

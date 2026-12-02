@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.25
+
+- Open post images in a full-viewport viewer with pinch, pan, and double-tap
+  between fit and 100%. Close to return to the same spot in the post.
+
 ## 0.2.24
 
 - Open reply ancestry inline from the avatar strip. Show the available

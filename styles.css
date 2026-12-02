@@ -362,3 +362,34 @@ button, input[type="submit"], .yui-button button { min-height: 2.45rem !importan
 #kiwoun-favorites-panel p:empty { display: none; }
 #kiwoun-settings button { min-height: 44px !important; font-size: 16px !important; }
 #kiwoun-status { min-height: 1.5em; margin: 10px 0 0; font-size: 14px; color: var(--kiwoun-muted); }
+
+img[data-kiwoun-viewable] { cursor: zoom-in; }
+html:has(#kiwoun-image-viewer[open]) { overflow: hidden !important; }
+#kiwoun-image-viewer {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  overflow: hidden; color: #f7f7f7; background: #101010;
+}
+#kiwoun-image-viewer::backdrop { background: #101010; }
+.kiwoun-image-stage {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  overflow: hidden; touch-action: none; overscroll-behavior: none; user-select: none;
+}
+.kiwoun-image-stage > img {
+  position: absolute; left: 50%; top: 50%; max-width: none !important;
+  max-height: none !important; margin: 0; border: 0; pointer-events: none;
+}
+.kiwoun-image-animate { transition: transform 180ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .kiwoun-image-animate { transition: none; }
+}
+.kiwoun-image-controls {
+  position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right));
+  display: flex; gap: 4px;
+}
+#kiwoun-image-viewer .kiwoun-image-controls > :is(button, a) {
+  display: grid; place-items: center; width: 44px; min-height: 44px !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important;
+  border-radius: 50% !important; background: #000a !important; color: #fff !important;
+  font: 24px/1 system-ui, sans-serif !important; text-decoration: none !important;
+}
