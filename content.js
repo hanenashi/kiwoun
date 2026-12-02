@@ -1,6 +1,7 @@
 /* Kiwoun: native Okoun controls, bundled styling, local preferences. */
 (() => {
   'use strict';
+  if (window !== window.top && !globalThis.KiwounSliding.isManagedFrame()) return;
   if (globalThis.__kiwounLoaded) return;
   globalThis.__kiwounLoaded = true;
 
@@ -639,6 +640,12 @@
       if (actions) actions.classList.add('kiwoun-post-actions');
       const nativeThread = actions?.querySelector('a.thread[href]');
       const threadHref = nativeThread?.origin === location.origin ? nativeThread.href : null;
+      if (header && threadHref && globalThis.KiwounSliding.canOpenThread()
+          && !header.querySelector('.kiwoun-track-thread')) {
+        const cue = element('a', { href: threadHref, className: 'kiwoun-track-thread' }, '›');
+        cue.setAttribute('aria-label', 'Zobrazit vlákno');
+        header.append(cue);
+      }
       let menu = header?.querySelector('.kiwoun-post-menu');
       if (header && (reply || threadHref || readingBookmark) && !menu) {
         menu = element('details', { className: 'kiwoun-post-menu' });
@@ -720,7 +727,7 @@
         });
         if (preferencesReady) {
           readingNavigation.enter(settings.jumpToUnread);
-          void globalThis.KiwounSliding.prepare(() => settings);
+          globalThis.KiwounSliding.prepare(() => settings, controls, closeMenus);
         }
       }
     } finally {

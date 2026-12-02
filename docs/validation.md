@@ -1,5 +1,19 @@
 # Validation log
 
+## 0.3.2-sliding.3 — persistent five-pane track
+
+- Installed on Pixel 10a in Kiwi 137. Home, Settings, Favourites, Club,
+  and Thread shared one outer document for the entire round trip.
+- Held a swipe midway between Home and Favourites. The adjacent slot showed
+  its placeholder and made no favourites request. The cached list appeared
+  after the snap. A swipe originating inside the club returned to Favourites.
+- The live test club and its thread each made one native GET. Browser Back
+  returned from the thread to the same club frame and retained a temporary
+  unsent draft. No form was submitted.
+- The Chromium fixture also verifies the uncached path. The first favourites
+  request starts after the snap, and the native unread link focuses the
+  oldest unread post in the club frame.
+
 ## 0.3.1-sliding.2 — cached panes on the Pixel
 
 - On Pixel 10a with Kiwi 137 at 374 CSS px, the previous preview changed

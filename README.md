@@ -6,18 +6,19 @@ This branch builds **Kiwoun Sliding Preview**, with its own extension identity.
 Disable regular Kiwoun before enabling the preview. To return to the regular
 build, disable the preview and re-enable Kiwoun. In chat, say **back to stable**.
 
-On a narrow touch screen, tap the star or swipe left from Home to show the
-cached club list. It stays underneath the club as you swipe right, and Home
-stays underneath the list. Tap the refresh icon to update cached favourites
-and unread links. **Správa oblíbených** opens Okoun's native controls.
+On a narrow touch screen, **Čtení · Okoun · Kluby · Klub · Vlákno** are five
+slots on one horizontal track. Swipe or use the chevrons. Each slot snaps
+into place before it loads its content. Čtení starts with the live font-size
+controls. Kluby reuses cached favourites and provides a refresh button.
 
-Tap a club or unread count to enter its native timeline. Swipe right or use
-the back chevron to return to the same row and filter. A club opened from a
-direct link keeps its own history. Short drags cancel and reduced motion
-keeps navigation instant.
+Selecting a club or native thread opens Okoun in its own slot. Returning
+to the club keeps the native page and its unsent draft in place. Browser
+Back steps through the slots you visited. The address bar shows the outer
+document; Okoun's links and forms inside a slot retain their native targets.
+Short drags cancel and reduced motion keeps navigation instant.
 
-Experimental release **0.3.1-sliding.2**. The ZIP is
-[`kiwoun-0.3.1.zip`](https://github.com/hanenashi/kiwoun/releases/download/v0.3.1-sliding.2/kiwoun-0.3.1.zip).
+Experimental release **0.3.2-sliding.3**. The ZIP is
+[`kiwoun-0.3.2.zip`](https://github.com/hanenashi/kiwoun/releases/download/v0.3.2-sliding.3/kiwoun-0.3.2.zip).
 
 A browser extension for reading **classic www.okoun.cz**, with a readable
 mobile layout and responsive desktop controls. It keeps page navigation compact
@@ -289,7 +290,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.3.1.zip` on the sliding branch, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.3.2.zip` on the sliding branch, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

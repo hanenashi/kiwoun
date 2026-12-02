@@ -156,7 +156,10 @@
         views.push(view);
         rows.append(row);
         if (section.parentElement !== panel) panel.append(section);
-        row.addEventListener('click', () => show(view));
+        row.addEventListener('click', () => {
+          if (kind === 'reading' && globalThis.KiwounSliding.openSettings()) dismiss();
+          else show(view);
+        });
         return view;
       }
 
