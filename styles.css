@@ -349,7 +349,7 @@ button, input[type="submit"], .yui-button button { min-height: 2.45rem !importan
 .kiwoun-favorites-tools input { flex: 1 1 7rem; min-width: 0; width: 0; }
 #kiwoun-favorites-panel ul { margin: 0; padding: 0; list-style: none; }
 #kiwoun-favorites-panel li { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--kiwoun-border); }
-#kiwoun-favorites-panel li a { min-height: 44px; display: flex; align-items: center; padding: 6px 2px; overflow-wrap: anywhere; }
+#kiwoun-favorites-panel li a { min-height: 44px; display: flex; align-items: center; padding: 6px 2px; overflow-wrap: anywhere; text-decoration: none !important; }
 #kiwoun-favorites-panel li a:first-child { flex: 1; min-width: 0; }
 .kiwoun-unread-unknown { color: var(--kiwoun-muted); padding-inline: 6px; }
 #kiwoun-favorites-panel p:empty { display: none; }

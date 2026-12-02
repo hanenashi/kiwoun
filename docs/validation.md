@@ -1,5 +1,11 @@
 # Validation log
 
+## 0.2.16 — favourites link styling
+
+- On the Pixel in Kiwi 137 at 374 CSS px, verified the live favourites list
+  renders club names and unread shortcuts without underlines. The full-page
+  link remains underlined and Tab still shows the focus outline.
+
 ## 0.2.15 — favourites return
 
 - At 390 CSS px, isolated Chromium followed the original unread shortcut,

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.16
+
+- Remove underlines from club names and unread shortcuts in the favourites drawer.
+
 ## 0.2.15
 
 - Browser Back from a club opened through favourites restores the drawer's
