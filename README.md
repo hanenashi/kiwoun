@@ -7,10 +7,11 @@ image loading.
 
 [Quick start in English and Czech](https://hanenashi.github.io/kiwoun/)
 
-Current prerelease: **[0.2.26](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.26)**.
+Current prerelease: **[0.2.27](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.27)**.
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
 
+Version 0.2.27 adds distinct favourites jumps and restores the reading position on Back.
 Version 0.2.26 removes the startup header flash and separates toolbar code.
 Version 0.2.25 adds a mobile image viewer with pinch, pan, and double-tap zoom.
 Version 0.2.24 simplifies reply reading and restores older avatars.
@@ -42,7 +43,7 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 
 ## Install on Kiwi
 
-1. Download **[kiwoun-0.2.26.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.26/kiwoun-0.2.26.zip)**.
+1. Download **[kiwoun-0.2.27.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.27/kiwoun-0.2.27.zip)**.
 2. In Kiwi open **Extensions** (`chrome://extensions`) and enable **Developer mode**.
 3. Choose **+ (from .zip/.crx/.user.js)** and select the ZIP. That label was
    observed on the installed Kiwi 137 build.
@@ -129,9 +130,12 @@ by the site, receive focusable, labelled scroll regions too.
 
 Open the toolbar's **⋮**, then **Čtení**. The font-size slider previews changes
 while you drag. Enter an exact size in the adjacent field, from 12 to 36 px.
-The oldest-unread jump is on by default for a normal club entry. Turn it off
-there to keep the site's default position. Explicit post links, paging,
-search, history/reload and native action results keep their own position.
+**Vždy přeskočit na první nepřečtený příspěvek** is on by default. First means
+the oldest unread post. With it off, a favourites club name opens the newest
+post and its unread counter still opens the oldest unread. Dated counters
+open the matching page directly. Back returns to the same post and screen
+offset when that post is present. Explicit permalinks, paging, search, and
+native action results retain their own entry behavior.
 Under **Vzhled**, choose light, dark, **Podle zařízení** to follow the device,
 or **Klasický Okoun** for the classic blue frame, pale blue reading area and
 amber submit button. Unread posts are lighter than the reading area in every
@@ -224,6 +228,7 @@ settings automatically. Reading preferences stay in this browser.
 | `favorites.js` | Favourites drawer, native list loading and browser Back restoration |
 | `image-viewer.js` | Post image viewer and touch gestures |
 | `toolbar.js` | Compact header, menus, club tools, and pager |
+| `reading-navigation.js` | Favourites entry targets and reading position in browser history |
 | `content.js` | Local reading preferences and incremental enhancements |
 | `styles.css` | Responsive layout, typography and reader palettes |
 | [Okounguts notes](docs/okounguts.md) | Verified selectors, routes and native behavior |
@@ -250,7 +255,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.2.26.zip`, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.2.27.zip`, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

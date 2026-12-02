@@ -1,5 +1,20 @@
 # Validation log
 
+## 0.2.27 — favourites entry and browser Back
+
+- Read-only inspection through the classic gateway confirmed date cursors in
+  native favourites counters. A dated test-board GET included the post at the
+  exact cursor and excluded it when the cursor moved one second later. Okoun
+  removed the query from the visible URL in both cases.
+- At 390 CSS px, isolated Chromium checks the full favourites page and drawer.
+  A dated count loads the page containing the oldest unread post with one board
+  request. With the preference off, the club name focuses the newest post.
+  Reload retains the dated page even when the native script clears its query.
+- A separate cold Back fixture inserts 420 px above the saved post between
+  navigations. Back restores the same post to its previous viewport offset
+  and preserves the existing native history state.
+- The newest build still needs an installed Kiwi check.
+
 ## 0.2.26 — header startup
 
 - In Chromium, holding the parser on a script leaves the post content visible

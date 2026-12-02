@@ -147,6 +147,14 @@ retaining classic `.myboards.boardlist` markup. Do not hardcode a legacy-only
 favorites link. `route()` accepts both forms. Search and topic legacy route
 recognition are conservative helpers pending broader live auditing.
 
+On both favourites lists, live unread counters can use
+`/boards/<board-id>?f=YYYYMMDD-HHmmss` or share the plain club URL. Okoun's
+`f` date cursor is inclusive and can load the historical page directly.
+The page can remove the query from the visible URL, so Kiwoun carries the
+intent in the fragment and retains the cursor in browser history. Native
+permalinks and old parent-reply links use `?contextId=<id>#article-<id>` for
+direct post context.
+
 ## Shared site header, 0.2.22
 
 On 2026-12-02, the live Kiwi tab at `/fav/topics` had

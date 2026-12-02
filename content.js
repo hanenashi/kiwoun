@@ -19,7 +19,7 @@
   let toolbarMenu;
   let preferencesReady = !globalThis.chrome?.storage?.local;
   let compactHeaderForPage;
-  let entryDecided = false;
+  const readingNavigation = globalThis.KiwounReadingNavigation.create();
   const toolbar = globalThis.KiwounToolbar.create({
     element, icon, parseUrl, getSettings: () => settings, closeMenus,
     updateSettings: changes => saveSettings({ ...settings, ...changes }),
@@ -63,6 +63,7 @@
   function applySettings(value) {
     const next = normalize(value);
     const timestampsChanged = next.exactTimestamps !== settings.exactTimestamps;
+    const jumpChanged = next.jumpToUnread !== settings.jumpToUnread;
     settings = next;
     if (document.documentElement) {
       document.documentElement.style.setProperty('--kiwoun-font-size', `${settings.fontSize}px`);
@@ -77,6 +78,12 @@
       controls.size.textContent = `${settings.fontSize} px`;
     }
     favoritesDrawer?.syncDesktop();
+    if (jumpChanged) {
+      favoritesDrawer?.updateLinks();
+      if (globalThis.Okounguts.route().type === 'favorites') {
+        globalThis.KiwounFavorites.updateNativeLinks(settings.jumpToUnread, parseUrl);
+      }
+    }
     if (timestampsChanged) refreshTimestamps();
   }
 
@@ -187,7 +194,7 @@
     fontRow.append(font, fontExact, element('span', {}, 'px'));
     const jump = element('input', { id: 'kiwoun-jump-unread', type: 'checkbox' });
     const jumpLabel = element('label', { htmlFor: jump.id, className: 'kiwoun-checkbox' });
-    jumpLabel.append(jump, ' Při otevření klubu přeskočit na nejstarší nepřečtený');
+    jumpLabel.append(jump, ' Vždy přeskočit na první nepřečtený příspěvek');
     const theme = makeSelect('kiwoun-theme', 'Vzhled', THEMES);
     const compact = element('input', { id: 'kiwoun-compact-header', type: 'checkbox' });
     compact.setAttribute('aria-describedby', 'kiwoun-compact-header-note');
@@ -681,6 +688,8 @@
         } else if (isHome && toolbarMenu) {
           document.documentElement.dataset.kiwounHome = 'true';
           toolbar.arrangeHomeDirectory();
+        } else if (route === 'favorites' && preferencesReady) {
+          globalThis.KiwounFavorites.updateNativeLinks(settings.jumpToUnread, parseUrl);
         }
         document.querySelectorAll('.item .content table, .kiwoun-welcome .content table').forEach(table => {
           if (table.parentElement?.classList.contains('kiwoun-table-scroll')) return;
@@ -700,36 +709,11 @@
           math.before(wrapper);
           wrapper.append(math);
         });
-        maybeJumpToUnread();
+        if (preferencesReady) readingNavigation.enter(settings.jumpToUnread);
       }
     } finally {
       observer.observe(document, { childList: true, subtree: true });
     }
-  }
-
-  function maybeJumpToUnread() {
-    if (entryDecided || !preferencesReady || document.readyState === 'loading') return;
-    entryDecided = true;
-    const navigation = performance.getEntriesByType('navigation')[0];
-    const query = new URLSearchParams(location.search);
-    if (!settings.jumpToUnread || location.hash || (navigation && navigation.type !== 'navigate')
-        || !/^\/boards\/[^/]+\/?$/.test(location.pathname)
-        || [...query].some(([key, value]) => key !== 'unread' && !(key === 'new' && value === '1'))) return;
-    let oldest;
-    let oldestId;
-    for (const post of globalThis.Okounguts.unreadPosts()) {
-      const id = /^article-(\d+)$/.exec(post.id)?.[1];
-      if (!id) continue;
-      const articleId = BigInt(id);
-      if (oldestId === undefined || articleId < oldestId) {
-        oldest = post;
-        oldestId = articleId;
-      }
-    }
-    if (!oldest) return;
-    if (!oldest.hasAttribute('tabindex')) oldest.tabIndex = -1;
-    oldest.focus({ preventScroll: true });
-    oldest.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
 
   function schedule() {
@@ -739,9 +723,6 @@
   const observer = new MutationObserver(records => {
     if (records.some(record => [...record.addedNodes].some(node => node.nodeType === Node.ELEMENT_NODE && !node.closest?.('#kiwoun-root')))) schedule();
   });
-  for (const type of ['pointerdown', 'wheel', 'touchstart', 'keydown']) {
-    document.addEventListener(type, () => { entryDecided = true; }, { once: true, capture: true, passive: true });
-  }
   document.addEventListener('pointerdown', event => {
     if (event.target.closest('.kiwoun-favorites')) return;
     if (!event.target.closest('#kiwoun-overflow, #kiwoun-desktop-search, .kiwoun-post-menu, .kiwoun-post-actions, #kiwoun-settings')) closeMenus();

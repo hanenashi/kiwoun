@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.27
+
+- Rename the reading preference to **Vždy přeskočit na první nepřečtený příspěvek**.
+  With it off, favourites names open the newest post and unread counters open
+  the oldest unread post. Both use Okoun's dated unread target when appropriate.
+- Keep the native date cursor so that reloading opens the same historical page.
+- Restore a club's post and viewport offset on browser Back.
+
 ## 0.2.26
 
 - Reserve one toolbar row while the header is being prepared. Reading can

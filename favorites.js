@@ -11,6 +11,7 @@
   ];
   const FAVORITES_RETURN_KEY = 'kiwounFavoritesReturn';
   const desktopFavorites = matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)');
+  const nativeHrefs = new WeakMap();
 
   const hasOrder = value => FAVORITE_ORDERS.some(([order]) => order === value);
 
@@ -48,6 +49,46 @@
     }
   }
 
+  function readFavoriteRow(row, base, parseUrl) {
+    function boardLink(anchor) {
+      const href = nativeHrefs.get(anchor) ?? anchor?.getAttribute('href');
+      const text = anchor?.textContent.trim();
+      if (!href || !text) return null;
+      const url = parseUrl(href, base);
+      if (!url || url.origin !== location.origin || url.username || url.password) return null;
+      const { boardId, unreadOnly } = globalThis.Okounguts.route(url);
+      return boardId ? { anchor, url, text, boardId, unreadOnly } : null;
+    }
+
+    const board = boardLink(row.board);
+    if (!board) return null;
+    const others = [...row.element.querySelectorAll('a[href]')]
+      .filter(anchor => anchor !== row.board).map(boardLink).filter(link => link?.boardId === board.boardId);
+    const unread = others.find(link => favoriteUnreadCount(link.text) !== null)
+      || others.find(link => link.anchor === row.unread)
+      || others.find(link => link.unreadOnly);
+    return { board, unread };
+  }
+
+  function updateNativeLinks(jumpToUnread, parseUrl) {
+    const { favoriteHref, unreadHref } = globalThis.KiwounReadingNavigation;
+    function setDestination(link, href) {
+      const { anchor, url } = link;
+      const original = nativeHrefs.get(anchor) ?? anchor.getAttribute('href');
+      const destination = href === url.href ? original : href.slice(location.origin.length);
+      if (anchor.getAttribute('href') === destination) return;
+      nativeHrefs.set(anchor, original);
+      anchor.setAttribute('href', destination);
+    }
+    for (const row of globalThis.Okounguts.favoritesParts().rows) {
+      const pair = readFavoriteRow(row, location.href, parseUrl);
+      if (!pair) continue;
+      const { board, unread } = pair;
+      setDestination(board, favoriteHref(board.url, unread?.url, jumpToUnread));
+      if (unread) setDestination(unread, unreadHref(unread.url));
+    }
+  }
+
   async function loadFavoriteRows(href, signal, parseUrl) {
     const guts = globalThis.Okounguts;
     const response = await fetch(href, {
@@ -62,29 +103,10 @@
     const form = fragment.content.querySelector(guts.selectors.favoriteMarkForm);
     if (!form) throw new Error();
 
-    const boardLink = native => {
-      const href = native?.getAttribute('href');
-      const text = native?.textContent.trim();
-      if (!href || !text) return null;
-      const target = parseUrl(href, url);
-      if (!target || target.origin !== location.origin || target.username || target.password) return null;
-      const { boardId, unreadOnly } = guts.route(target);
-      if (!boardId) return null;
-      return { url: target, text, boardId, unreadOnly };
-    };
-
     const rows = new Map();
     for (const row of guts.favoritesParts(form).rows) {
-      const board = boardLink(row.board);
-      if (!board || rows.has(board.boardId)) continue;
-      const nativeUnread = row.unread === row.board ? null : boardLink(row.unread);
-      const sameBoardLinks = [...row.element.querySelectorAll('a[href]')]
-        .filter(anchor => anchor !== row.board).map(boardLink).filter(link => link?.boardId === board.boardId);
-      // Native count links can share the club URL or point at a specific post.
-      const unread = sameBoardLinks.find(link => favoriteUnreadCount(link.text) !== null)
-        || (nativeUnread?.boardId === board.boardId ? nativeUnread : null)
-        || sameBoardLinks.find(link => link.unreadOnly);
-      rows.set(board.boardId, { board, unread });
+      const pair = readFavoriteRow(row, url, parseUrl);
+      if (pair && !rows.has(pair.board.boardId)) rows.set(pair.board.boardId, pair);
     }
     return rows;
   }
@@ -125,6 +147,12 @@
       'unread-alphabetical': (a, b) => unreadFirst(a, b) || byName(a, b),
       'unread-count': (a, b) => unreadFirst(a, b) || (b.unreadCount ?? -1) - (a.unreadCount ?? -1),
     };
+    const { favoriteHref, unreadHref } = globalThis.KiwounReadingNavigation;
+    function updateLinks() {
+      for (const { title, board, unread } of entries) {
+        title.href = favoriteHref(board.url, unread?.url, getSettings().jumpToUnread);
+      }
+    }
     function renderFavorites() {
       const query = searchKey(filter.value.trim());
       const visible = entries.filter(entry => entry.key.includes(query));
@@ -143,13 +171,13 @@
       if (!link || !isSameTabClick(event, link) || link.href.split('#')[0] === location.href.split('#')[0]) return;
       const row = link.closest('li');
       saveFavoritesReturn({
-        source: location.href, board: row.firstElementChild.href, unread: link !== row.firstElementChild,
+        source: location.href, board: row.dataset.board, unread: link !== row.firstElementChild,
         filter: filter.value, order: order.value, scroll: panel.scrollTop,
         offset: row.getBoundingClientRect().top - panel.getBoundingClientRect().top,
       });
     });
     function restoreFavoritePosition(snapshot) {
-      const row = [...list.children].find(item => item.firstElementChild.href === snapshot.board);
+      const row = [...list.children].find(item => item.dataset.board === snapshot.board);
       const link = (snapshot.unread && row?.querySelector('a:nth-child(2)')) || row?.firstElementChild;
       const top = row ? panel.scrollTop + row.getBoundingClientRect().top - panel.getBoundingClientRect().top - snapshot.offset
         : snapshot.scroll;
@@ -205,7 +233,9 @@
           const unread = unreadRows ? latest && (latest.unread || row.unread) : row.unread;
           const name = board.text;
           const item = element('li');
-          item.append(element('a', { href: board.url.href }, name));
+          item.dataset.board = board.url.href;
+          const title = element('a', {}, name);
+          item.append(title);
           const countLink = unreadRows ? latest?.unread : row.unread;
           const unreadCount = unreadRows && !latest ? 0 : favoriteUnreadCount(countLink?.text ?? '');
           // A shortcut or presence in the fresh unread list can establish unread
@@ -213,7 +243,7 @@
           const unreadRank = unreadCount === 0 ? 1 : latest || unread ? 2 : 0;
           if (unread) {
             const label = countLink ? unread.text : 'Nové';
-            const shortcut = element('a', { href: unread.url.href }, label);
+            const shortcut = element('a', { href: unreadHref(unread.url) }, label);
             shortcut.setAttribute('aria-label', `Nepřečtené v klubu ${name}: ${label}`);
             item.append(shortcut);
           } else if (unreadCount === null) {
@@ -223,8 +253,9 @@
             unknown.setAttribute('aria-label', label);
             item.append(unknown);
           }
-          entries.push({ name, key: searchKey(name), item, unreadCount, unreadRank });
+          entries.push({ name, key: searchKey(name), item, title, board, unread, unreadCount, unreadRank });
         }
+        updateLinks();
         order.value = hasOrder(snapshot?.order) ? snapshot.order : getSettings().sortFavorites;
         if (snapshot) filter.value = snapshot.filter;
         tools.hidden = entries.length === 0;
@@ -278,6 +309,7 @@
     return {
       close: closeDrawer,
       syncDesktop,
+      updateLinks,
       handleEscape() {
         if (panel.hidden || (desktopFavorites.matches && !panel.contains(document.activeElement))) return false;
         closeDrawer(true);
@@ -286,5 +318,5 @@
     };
   }
 
-  globalThis.KiwounFavorites = Object.freeze({ mount, normalizeOrder });
+  globalThis.KiwounFavorites = Object.freeze({ mount, normalizeOrder, updateNativeLinks });
 })();

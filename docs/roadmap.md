@@ -14,8 +14,11 @@ Slice 4 ships in 0.2.18. The desktop dock makes two GETs per club switch,
 one for all favourites and one for unread favourites. Keep fresh requests
 until measurements show a reader-visible delay worth caching. Compact
 relative timestamps shipped in 0.2.19 with a shared toggle. The image viewer
-ships in 0.2.25 using Bokounapp's gesture geometry. Physical Kiwi gesture and
-Back checks are next.
+shipped in 0.2.25 using Bokounapp's gesture geometry. The reader confirmed
+Kiwi testing of the subsequent startup release. In 0.2.27, browser Back uses
+a post anchor, and favourites use Okoun's dated unread links when available.
+An explicit continue-reading shortcut or bookmarks can build on those anchors
+after daily Kiwi use.
 
 | Order | Slice | Ready when |
 | --- | --- | --- |

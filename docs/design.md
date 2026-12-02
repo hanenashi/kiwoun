@@ -74,6 +74,8 @@ URL in place.
 - `okounguts.js` is a read-only native DOM dictionary shared by enhancements.
 - `favorites.js` owns the favourites drawer, native list loading, and Back restoration.
 - `content.js` owns preferences and incremental presentation enhancements.
+- `reading-navigation.js` selects the entry post and stores a tab-history anchor
+  for each club page. It uses Okoun's own dated unread links for historical pages.
 - `styles.css` supplies the reading layout and the small settings surface.
 
 No gateway is needed by the installed extension. The developer's local gateway

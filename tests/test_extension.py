@@ -38,7 +38,9 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(set(scripts[0]["matches"]), {
             "https://www.okoun.cz/*", "https://okoun.cz/*"})
         self.assertEqual(scripts[0]["run_at"], "document_start")
-        self.assertEqual(scripts[0]["js"], ["okounguts.js", "favorites.js", "image-viewer.js", "toolbar.js", "content.js"])
+        self.assertEqual(scripts[0]["js"], [
+            "okounguts.js", "reading-navigation.js", "favorites.js", "image-viewer.js", "toolbar.js", "content.js",
+        ])
         self.assertTrue(scripts[0]["css"])
         for name in scripts[0]["js"] + scripts[0]["css"]:
             self.assertTrue((ROOT / name).is_file(), name)
@@ -53,6 +55,7 @@ class ManifestTests(unittest.TestCase):
         self.assertIn("content.js", names)
         self.assertIn("okounguts.js", names)
         self.assertIn("favorites.js", names)
+        self.assertIn("reading-navigation.js", names)
         self.assertIn("image-viewer.js", names)
         self.assertIn("toolbar.js", names)
         self.assertFalse(any(name.startswith(("tests/", "docs/", ".")) for name in names))
@@ -357,8 +360,9 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(requests, [])
         self.page.locator("#kiwoun-back").click()
         panel = self.page.locator("#kiwoun-favorites-panel")
-        panel.locator('li a[href$="/boards/synthetic"]').wait_for(state="visible")
-        self.assertTrue(panel.locator('li a[href$="/boards/synthetic?unread"]').is_visible())
+        title = panel.locator("li > a:first-child").filter(has_text="A deliberately long synthetic club name")
+        title.wait_for()
+        self.assertTrue(panel.locator('li a[href$="/boards/synthetic?unread"]').last.is_visible())
         self.assertTrue(panel.get_by_text("Všechny oblíbené kluby").is_visible())
         self.assertTrue(panel.get_by_text("Aktuální počty nových příspěvků se nepodařilo načíst.").is_visible())
         unknown = panel.get_by_role("img", name="Počet nepřečtených neznámý")
@@ -366,13 +370,97 @@ class ExtensionTests(unittest.TestCase):
         order = panel.get_by_role("combobox", name="Řazení oblíbených klubů")
         self.assertEqual(panel.locator("li:first-child a").get_attribute("href"), "https://www.okoun.cz/boards/unknown")
         order.select_option("unread-count")
-        self.assertEqual(panel.locator("li:first-child a").first.get_attribute("href"), "https://www.okoun.cz/boards/synthetic")
+        self.assertEqual(panel.locator("li:first-child a").first.get_attribute("href"), "https://www.okoun.cz/boards/synthetic?unread")
         self.page.screenshot(path="/tmp/kiwoun-unread-unknown-390.png")
         self.assertEqual(requests, ["GET"])
         self.page.keyboard.press("Escape")
         self.assertTrue(panel.is_hidden())
         self.assertEqual(self.page.url, TARGET)
         self.assertEqual(self.page.evaluate("document.activeElement.id"), "kiwoun-back")
+
+    def test_favorites_title_and_counter_use_native_boundaries_with_both_preferences(self):
+        board = "https://www.okoun.cz/boards/date_jump"
+        cursor = "?f=20060329-220336"
+        favorites = (ROOT / "tests/fixtures/favorites.html").read_text().replace(
+            '/boards/synthetic', '/boards/date_jump').replace(
+            '</a></div></div><button', f'</a><b><a href="/boards/date_jump{cursor}">32 nové</a></b></div></div><button')
+        archived = FIXTURE.replace("article-100", "article-61").replace("article-101", "article-60")
+        archived = archived.replace('class="item old" id="article-60"', 'class="item new" id="article-60"')
+        strip_query = "<script>history.replaceState(null, '', location.pathname + location.hash)</script>"
+        requests = []
+
+        def serve_board(route):
+            requests.append(route.request.url)
+            body = archived.replace('<head>', '<head>' + strip_query) if route.request.url.endswith(cursor) else FIXTURE
+            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=body)
+
+        for endpoint in ("**/favourites.jsp", "**/fav/topics", "**/fav/topics?unread"):
+            self.page.route(endpoint, lambda route: route.fulfill(
+                status=200, content_type="text/html; charset=utf-8", body=favorites))
+        self.page.route(lambda url: url in (board, board + cursor), serve_board)
+
+        self.page.locator("#kiwoun-back").click()
+        panel = self.page.locator("#kiwoun-favorites-panel")
+        panel.locator("li > a:first-child").click()
+        self.page.wait_for_function("document.activeElement.id === 'article-60'")
+        self.assertEqual(self.page.url, board + cursor + "#kiwoun-unread-20060329-220336")
+        self.assertEqual(requests, [board + cursor])
+        self.assertEqual(self.page.locator("#article-100").count(), 0)
+
+        self.open_settings()
+        self.page.get_by_role("checkbox", name="Vždy přeskočit na první nepřečtený příspěvek").uncheck()
+        self.page.get_by_text("Uloženo v tomto prohlížeči.").wait_for()
+
+        self.page.goto("https://www.okoun.cz/fav/topics")
+        title = self.page.locator("a.name")
+        title.click()
+        self.page.wait_for_function("document.activeElement.id === 'article-100'")
+        self.assertEqual(self.page.url, board + "#kiwoun-newest")
+        self.page.go_back()
+        self.page.get_by_role("link", name="32 nové").click()
+        self.page.wait_for_function("document.activeElement.id === 'article-60'")
+        self.assertEqual(self.page.url, board + cursor + "#kiwoun-unread-20060329-220336")
+        self.assertEqual(requests, [board + cursor, board, board + cursor])
+        self.page.reload()
+        self.assertEqual(self.page.url, board + cursor + "#kiwoun-unread-20060329-220336")
+        self.assertEqual(self.page.locator("#article-60").count(), 1)
+        self.assertEqual(requests, [board + cursor, board, board + cursor, board + cursor])
+
+        self.page.goto(TARGET)
+        self.page.locator("#kiwoun-back").click()
+        self.assertEqual(panel.locator("li a:first-child").get_attribute("href"), board + "#kiwoun-newest")
+        self.assertEqual(panel.locator("li a:last-child").get_attribute("href"), board + cursor + "#kiwoun-unread-20060329-220336")
+
+    def test_browser_back_restores_same_post_after_club_layout_changes(self):
+        self.page.set_viewport_size({"width": 390, "height": 560})
+        board = "https://www.okoun.cz/boards/reading_return"
+        target = "https://www.okoun.cz/boards/reading_return?contextId=101"
+        before = '<div class="content"><div class="markdown"><p>Another self-authored test paragraph.'
+        fixture = FIXTURE.replace(before, f'<div class="content"><a id="context-link" href="{target}#article-101">Post context</a>'
+                                  '<div class="markdown"><p>Another self-authored test paragraph.')
+        fixture = fixture.replace('<div class="footer">', '<div style="height:800px"></div><div class="footer">')
+        return_fixture = fixture.replace('class="content">A readable', 'class="content"><div style="height:420px"></div>A readable')
+        visits = []
+
+        def serve(route):
+            visits.append(route.request.url)
+            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=return_fixture if len(visits) > 1 else fixture)
+
+        self.page.route(board, serve)
+        self.page.goto(board)
+        self.page.locator("#kiwoun-toolbar").wait_for()
+        self.page.evaluate("""() => {
+            history.replaceState({nativeMarker: 7}, '');
+            scrollBy(0, document.getElementById('article-101').getBoundingClientRect().top - 120);
+        }""")
+        self.page.locator("#context-link").click()
+        self.page.wait_for_url(target + "#article-101")
+        self.page.go_back()
+        self.page.wait_for_function(
+            "Math.abs(document.getElementById('article-101').getBoundingClientRect().top - 120) < 2", timeout=4000)
+        self.assertEqual(visits, [board, board])
+        self.assertEqual(self.page.evaluate("history.state.nativeMarker"), 7)
+        self.assertNotEqual(self.page.evaluate("document.activeElement.id"), "article-100")
 
     def test_favorites_load_when_url_can_parse_is_unavailable(self):
         cdp = self.context.new_cdp_session(self.page)
@@ -402,7 +490,7 @@ class ExtensionTests(unittest.TestCase):
         panel = self.page.locator("#kiwoun-favorites-panel")
         club = panel.get_by_role("link", name="Synthetic club", exact=True)
         club.wait_for(timeout=3000)
-        self.assertEqual(club.get_attribute("href"), "https://www.okoun.cz/boards/synthetic")
+        self.assertEqual(club.get_attribute("href"), "https://www.okoun.cz/boards/synthetic?unread")
         unread = panel.get_by_role("link", name="Nepřečtené v klubu Synthetic club: 2 nové")
         self.assertEqual(unread.get_attribute("href"), "https://www.okoun.cz/boards/synthetic?unread")
         self.assertEqual(panel.locator("li a").count(), 2)
@@ -444,7 +532,7 @@ class ExtensionTests(unittest.TestCase):
         by_count = ["Cesta", "Chiméra", "Hrad", "Čaj", "Les", "Jaro", "Bříza"]
         self.assertEqual(names.all_text_contents(), native)
         one_new = panel.get_by_role("link", name="Nepřečtené v klubu Čaj: 1 nový")
-        self.assertEqual(one_new.get_attribute("href"), "https://www.okoun.cz/boards/caj")
+        self.assertEqual(one_new.get_attribute("href"), "https://www.okoun.cz/boards/caj#kiwoun-unread")
         self.assertEqual(panel.locator('a[href$="/boards/jaro?unread"]').count(), 0)
         self.assertEqual(panel.get_by_role("img", name="Počet nepřečtených neznámý").count(), 0)
         for mode, expected in (
@@ -519,7 +607,8 @@ class ExtensionTests(unittest.TestCase):
 
         panel.get_by_role("button", name="Zavřít").click()
         self.assertTrue(panel.is_hidden())
-        self.assertEqual(self.page.evaluate("history.state"), {"nativeMarker": 7})
+        self.assertEqual(self.page.evaluate("history.state.nativeMarker"), 7)
+        self.assertIsNone(self.page.evaluate("history.state.kiwounFavoritesReturn"))
         self.page.go_forward()
         self.assertEqual(self.page.url, board + "?unread")
         self.page.go_back()
