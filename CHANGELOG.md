@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.30
+
+- Add **Nedávné** to the favourites drawer, with up to 12 recently visited
+  clubs saved in the browser.
+- Reuse Okoun's unread shortcuts for recent favourites and restore the
+  selected list, filter, and row when going Back.
+
 ## 0.2.29
 
 - Open Okoun sign-in from favourites when the session has expired.

@@ -131,6 +131,12 @@
     const fullPage = element('a', { href: anchor.href }, 'Všechny oblíbené kluby');
     const close = element('button', { type: 'button' }, 'Zavřít');
     heading.append(fullPage, close);
+    const modes = element('div', { className: 'kiwoun-favorites-modes' });
+    modes.setAttribute('role', 'group');
+    modes.setAttribute('aria-label', 'Seznam klubů');
+    const favoritesMode = element('button', { type: 'button' }, 'Oblíbené');
+    const recentMode = element('button', { type: 'button' }, 'Nedávné');
+    modes.append(favoritesMode, recentMode);
     const tools = element('div', { className: 'kiwoun-favorites-tools', hidden: true });
     const filter = element('input', { type: 'search', placeholder: 'Filtrovat kluby' });
     filter.setAttribute('aria-label', 'Filtrovat oblíbené kluby');
@@ -143,12 +149,18 @@
     const unreadStatus = element('p');
     unreadStatus.setAttribute('role', 'status');
     const list = element('ul');
-    panel.append(heading, tools, unreadStatus, status, list);
+    panel.append(heading, modes, tools, unreadStatus, status, list);
     wrapper.append(panel);
     anchor.setAttribute('aria-controls', panel.id);
     anchor.setAttribute('aria-expanded', 'false');
     let active;
     let entries = [];
+    let recents = [];
+    let recentEntries = [];
+    let showingRecents = false;
+    let recentReady = false;
+    let favoriteReady = false;
+    let loadError = '';
     let restored = false;
     let loginHref;
     const collator = new Intl.Collator('cs');
@@ -162,19 +174,68 @@
       'unread-count': (a, b) => unreadFirst(a, b) || (b.unreadCount ?? -1) - (a.unreadCount ?? -1),
     };
     const { favoriteHref, unreadHref } = globalThis.KiwounReadingNavigation;
+    function makeEntry(board, { unread, countLink, unreadCount = null, unreadRank = 0, showUnknown = true }) {
+      const name = board.text;
+      const item = element('li');
+      item.dataset.board = board.url.origin + board.url.pathname.replace(/\/$/, '');
+      const title = element('a', {}, name);
+      item.append(title);
+      if (unread) {
+        const label = countLink ? unread.text : 'Nové';
+        const shortcut = element('a', { href: unreadHref(unread.url) }, label);
+        shortcut.setAttribute('aria-label', `Nepřečtené v klubu ${name}: ${label}`);
+        item.append(shortcut);
+      } else if (showUnknown && unreadCount === null) {
+        const label = 'Počet nepřečtených neznámý';
+        const unknown = element('span', { className: 'kiwoun-unread-unknown', title: label }, '?');
+        unknown.setAttribute('role', 'img');
+        unknown.setAttribute('aria-label', label);
+        item.append(unknown);
+      }
+      return { name, key: searchKey(name), item, title, board, unread, unreadCount, unreadRank };
+    }
+    function buildRecentEntries() {
+      const byId = new Map(entries.map(entry => [entry.board.boardId, entry]));
+      recentEntries = recents.map(({ path, name }) => {
+        const url = new URL(path, location.origin);
+        const { boardId } = globalThis.Okounguts.route(url);
+        return byId.get(boardId) || makeEntry({ url, text: name }, { showUnknown: false });
+      });
+    }
     function updateLinks() {
-      for (const { title, board, unread } of entries) {
+      for (const { title, board, unread } of showingRecents ? recentEntries : entries) {
         title.href = favoriteHref(board.url, unread?.url, getSettings().jumpToUnread);
       }
     }
     function renderFavorites() {
+      if (loginHref) return;
+      const displayed = showingRecents ? recentEntries : entries;
+      const ready = showingRecents ? recentReady : favoriteReady;
+      favoritesMode.setAttribute('aria-pressed', String(!showingRecents));
+      recentMode.setAttribute('aria-pressed', String(showingRecents));
+      tools.hidden = displayed.length === 0;
+      order.hidden = showingRecents;
+      unreadStatus.hidden = showingRecents;
       const query = searchKey(filter.value.trim());
-      const visible = entries.filter(entry => entry.key.includes(query));
-      const compare = comparators[order.value];
+      const visible = displayed.filter(entry => entry.key.includes(query));
+      const compare = !showingRecents && comparators[order.value];
       if (compare) visible.sort(compare);
+      updateLinks();
       list.replaceChildren(...visible.map(entry => entry.item));
-      status.textContent = visible.length ? '' : (entries.length ? 'Žádné odpovídající kluby.' : 'Žádné oblíbené kluby.');
+      if (!showingRecents && loadError) status.textContent = loadError;
+      else if (!ready) status.textContent = showingRecents ? 'Načítám nedávné kluby…' : 'Načítám oblíbené kluby…';
+      else if (visible.length) status.textContent = '';
+      else if (displayed.length) status.textContent = 'Žádné odpovídající kluby.';
+      else status.textContent = showingRecents ? 'Žádné nedávno navštívené kluby.' : 'Žádné oblíbené kluby.';
     }
+    favoritesMode.addEventListener('click', () => {
+      showingRecents = false;
+      renderFavorites();
+    });
+    recentMode.addEventListener('click', () => {
+      showingRecents = true;
+      renderFavorites();
+    });
     filter.addEventListener('input', renderFavorites);
     order.addEventListener('change', () => {
       updateSettings({ sortFavorites: order.value });
@@ -186,7 +247,7 @@
       const row = link.closest('li');
       saveFavoritesReturn({
         source: location.href, board: row.dataset.board, unread: link !== row.firstElementChild,
-        filter: filter.value, order: order.value, scroll: panel.scrollTop,
+        filter: filter.value, order: order.value, recent: showingRecents, scroll: panel.scrollTop,
         offset: row.getBoundingClientRect().top - panel.getBoundingClientRect().top,
       });
     });
@@ -207,6 +268,10 @@
       tools.hidden = true;
       filter.value = '';
       entries = [];
+      recents = [];
+      recentEntries = [];
+      recentReady = favoriteReady = false;
+      loadError = '';
       loginHref = undefined;
       list.replaceChildren();
       anchor.setAttribute('aria-expanded', 'false');
@@ -239,6 +304,9 @@
         return;
       }
       loginHref = href;
+      modes.hidden = tools.hidden = true;
+      unreadStatus.hidden = true;
+      list.replaceChildren();
       const link = element('a', { href }, 'Přihlásit se na Okounu');
       if (preservePage) {
         link.target = '_blank';
@@ -252,10 +320,21 @@
       anchor.setAttribute('aria-expanded', 'true');
       if (desktopFavorites.matches) document.documentElement.dataset.kiwounFavoritesDock = 'true';
       if (focus) panel.focus({ preventScroll: true });
-      status.textContent = 'Načítám oblíbené kluby…';
+      showingRecents = snapshot?.recent === true;
+      filter.value = snapshot?.filter ?? '';
+      order.value = hasOrder(snapshot?.order) ? snapshot.order : getSettings().sortFavorites;
+      modes.hidden = false;
       unreadStatus.textContent = '';
       const request = new AbortController();
       active = request;
+      renderFavorites();
+      const recentLoad = globalThis.KiwounRecentClubs.read().then(clubs => {
+        if (active !== request) return;
+        recents = clubs;
+        recentReady = true;
+        buildRecentEntries();
+        if (showingRecents) renderFavorites();
+      });
       const timeout = setTimeout(() => request.abort(), 8000);
       try {
         const [all, unreadRows] = await Promise.all([
@@ -274,34 +353,17 @@
           const { board } = row;
           const latest = unreadRows?.get(boardId);
           const unread = unreadRows ? latest && (latest.unread || row.unread) : row.unread;
-          const name = board.text;
-          const item = element('li');
-          item.dataset.board = board.url.href;
-          const title = element('a', {}, name);
-          item.append(title);
           const countLink = unreadRows ? latest?.unread : row.unread;
           const unreadCount = unreadRows && !latest ? 0 : favoriteUnreadCount(countLink?.text ?? '');
           // A shortcut or presence in the fresh unread list can establish unread
           // activity even when the exact count is missing.
           const unreadRank = unreadCount === 0 ? 1 : latest || unread ? 2 : 0;
-          if (unread) {
-            const label = countLink ? unread.text : 'Nové';
-            const shortcut = element('a', { href: unreadHref(unread.url) }, label);
-            shortcut.setAttribute('aria-label', `Nepřečtené v klubu ${name}: ${label}`);
-            item.append(shortcut);
-          } else if (unreadCount === null) {
-            const label = 'Počet nepřečtených neznámý';
-            const unknown = element('span', { className: 'kiwoun-unread-unknown', title: label }, '?');
-            unknown.setAttribute('role', 'img');
-            unknown.setAttribute('aria-label', label);
-            item.append(unknown);
-          }
-          entries.push({ name, key: searchKey(name), item, title, board, unread, unreadCount, unreadRank });
+          entries.push(makeEntry(board, { unread, countLink, unreadCount, unreadRank }));
         }
-        updateLinks();
-        order.value = hasOrder(snapshot?.order) ? snapshot.order : getSettings().sortFavorites;
-        if (snapshot) filter.value = snapshot.filter;
-        tools.hidden = entries.length === 0;
+        favoriteReady = true;
+        await recentLoad;
+        if (active !== request) return;
+        buildRecentEntries();
         renderFavorites();
         if (snapshot) restoreFavoritePosition(snapshot);
       } catch (error) {
@@ -309,7 +371,10 @@
           request.abort();
           if (error instanceof LoginRequired) presentLogin(error.href, focus);
           else {
-            status.textContent = 'Seznam nelze načíst. Otevřete stránku oblíbených klubů.';
+            loadError = 'Seznam nelze načíst. Otevřete stránku oblíbených klubů.';
+            renderFavorites();
+            await recentLoad;
+            if (snapshot?.recent && active === request) restoreFavoritePosition(snapshot);
           }
         }
       } finally {

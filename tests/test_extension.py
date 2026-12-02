@@ -49,7 +49,7 @@ class ManifestTests(unittest.TestCase):
             "https://www.okoun.cz/*", "https://okoun.cz/*"})
         self.assertEqual(scripts[0]["run_at"], "document_start")
         self.assertEqual(scripts[0]["js"], [
-            "okounguts.js", "reading-navigation.js", "reading-bookmark.js", "favorites.js",
+            "okounguts.js", "reading-navigation.js", "reading-bookmark.js", "recent-clubs.js", "favorites.js",
             "image-viewer.js", "toolbar.js", "content.js",
         ])
         self.assertTrue(scripts[0]["css"])
@@ -68,6 +68,7 @@ class ManifestTests(unittest.TestCase):
         self.assertIn("favorites.js", names)
         self.assertIn("reading-navigation.js", names)
         self.assertIn("reading-bookmark.js", names)
+        self.assertIn("recent-clubs.js", names)
         self.assertIn("image-viewer.js", names)
         self.assertIn("toolbar.js", names)
         self.assertFalse(any(name.startswith(("tests/", "docs/", ".")) for name in names))
@@ -442,6 +443,58 @@ class ExtensionTests(unittest.TestCase):
         self.page.locator("#kiwoun-back").click()
         self.assertEqual(panel.locator("li a:first-child").get_attribute("href"), board + "#kiwoun-newest")
         self.assertEqual(panel.locator("li a:last-child").get_attribute("href"), board + cursor + "#kiwoun-unread-20060329-220336")
+
+    def test_recent_clubs_share_native_unread_links_and_restore_the_drawer_on_back(self):
+        origin = "https://www.okoun.cz"
+        north = origin + "/boards/recent_north"
+        south = origin + "/boards/recent_south"
+        names = {north: "Severní klub", south: "Jižní klub"}
+        def serve_board(route):
+            url = route.request.url.split("?")[0]
+            fixture = FIXTURE.replace(TARGET.removeprefix(origin), url.removeprefix(origin)).replace(
+                "Test board</a>", f"{names[url]}</a>")
+            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=fixture)
+
+        for path in names:
+            self.page.route(path + "*", serve_board)
+        requests = []
+        favorites = ('<form action="/markFavouriteBoards.do"><div class="item">'
+                     '<a class="name" href="/boards/recent_south">Jižní klub</a>'
+                     '<b><a href="/boards/recent_south?unread">2 nové</a></b></div></form>')
+
+        def serve(route):
+            requests.append(route.request.url)
+            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=favorites)
+
+        self.page.route("**/favourites.jsp", serve)
+        self.page.route("**/fav/topics?unread", serve)
+        for url in (north, south, north):
+            self.page.goto(url)
+            self.page.locator("#kiwoun-toolbar").wait_for()
+
+        self.assertEqual(requests, [])
+        self.page.locator("#kiwoun-back").click()
+        panel = self.page.locator("#kiwoun-favorites-panel")
+        panel.get_by_role("button", name="Nedávné").click()
+        north_link = panel.get_by_role("link", name="Severní klub", exact=True)
+        north_link.wait_for()
+        south_link = panel.get_by_role("link", name="Nepřečtené v klubu Jižní klub: 2 nové")
+        south_link.wait_for()
+        self.assertEqual(panel.locator("li a:first-child").all_text_contents()[:2], ["Severní klub", "Jižní klub"])
+        self.assertEqual(north_link.count(), 1)
+        self.assertTrue(panel.get_by_role("combobox").is_hidden())
+        self.assertCountEqual(requests, [origin + "/favourites.jsp", origin + "/fav/topics?unread"])
+        self.page.screenshot(path="/tmp/kiwoun-recent-clubs-390.png")
+
+        panel.get_by_role("searchbox").fill("jizni")
+        south_link.click()
+        self.page.wait_for_url(south + "?unread")
+        self.page.go_back()
+        south_link.wait_for()
+        self.assertEqual(panel.get_by_role("button", name="Nedávné").get_attribute("aria-pressed"), "true")
+        self.assertEqual(panel.get_by_role("searchbox").input_value(), "jizni")
+        self.assertTrue(south_link.evaluate("node => node === document.activeElement"))
+        self.assertTrue(north_link.is_hidden())
 
     def test_browser_back_restores_same_post_after_club_layout_changes(self):
         self.page.set_viewport_size({"width": 390, "height": 560})

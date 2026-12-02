@@ -1,6 +1,6 @@
 {
   "name": "kiwoun",
-  "version": "0.2.29",
+  "version": "0.2.30",
   "private": true,
   "description": "Portrait-first classic Okoun browser extension",
   "scripts": {

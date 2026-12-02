@@ -691,6 +691,7 @@
         const isHome = route === 'home';
         settleHeader(isBoard, isHome);
         if (isBoard) {
+          globalThis.KiwounRecentClubs.record();
           toolbar.updateBoardTools();
           enhancePosts();
         } else if (isHome && toolbarMenu) {

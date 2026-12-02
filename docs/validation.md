@@ -1,5 +1,14 @@
 # Validation log
 
+## 0.2.30 — recently visited clubs
+
+- At 390 CSS px, the browser fixture verifies that a repeat visit moves the
+  club to the top without duplicating it. Recent favourites use the native
+  unread link already loaded by the drawer's two existing GETs.
+- Browser Back restores the Recents list, an accent-insensitive filter, and
+  focus on the unread shortcut that opened the club.
+- Physical Kiwi verification is pending.
+
 ## 0.2.29 — favourites sign-in
 
 - At 390 CSS px, Chromium fixtures verify that tapping favourites focuses the

@@ -18,9 +18,10 @@ shipped in 0.2.25 using Bokounapp's gesture geometry. The reader confirmed
 Kiwi testing of the subsequent startup release. In 0.2.27, browser Back uses
 a post anchor, and favourites use Okoun's dated unread links when available.
 Version 0.2.28 builds on those anchors with one explicitly saved reading
-bookmark per club and **Continue reading** in the reading menu. The next
-discovery slice is recently visited clubs, with a small local list and the
-same native club and unread links.
+bookmark per club and **Continue reading** in the reading menu. Version
+0.2.30 adds recently visited clubs to the favourites drawer. Back restores
+the chosen list and filter; native unread shortcuts remain available where
+Okoun supplies them.
 
 | Order | Slice | Ready when |
 | --- | --- | --- |

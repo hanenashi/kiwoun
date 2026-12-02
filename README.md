@@ -7,10 +7,11 @@ image loading.
 
 [Quick start in English and Czech](https://hanenashi.github.io/kiwoun/)
 
-Current prerelease: **[0.2.29](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.29)**.
+Current prerelease: **[0.2.30](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.30)**.
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
 
+Version 0.2.30 adds recently visited clubs to the favourites drawer.
 Version 0.2.29 opens Okoun sign-in from favourites when the session has expired.
 Version 0.2.28 adds one local reading bookmark per club.
 Version 0.2.27 adds distinct favourites jumps and restores the reading position on Back.
@@ -45,7 +46,7 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 
 ## Install on Kiwi
 
-1. Download **[kiwoun-0.2.29.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.29/kiwoun-0.2.29.zip)**.
+1. Download **[kiwoun-0.2.30.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.30/kiwoun-0.2.30.zip)**.
 2. In Kiwi open **Extensions** (`chrome://extensions`) and enable **Developer mode**.
 3. Choose **+ (from .zip/.crx/.user.js)** and select the ZIP. That label was
    observed on the installed Kiwi 137 build.
@@ -100,6 +101,9 @@ by the site, receive focusable, labelled scroll regions too.
   club name, with or without Czech accents. Use Okoun's order or Czech alphabetical order, with optional unread
   clubs first in either mode, or sort by unread count from highest to lowest.
   Kiwoun remembers your order and links the full favourites page at the top.
+  **Nedávné** shows up to 12 clubs visited in this browser, newest visit first.
+  Recent favourites show their native unread shortcuts. Back restores the
+  selected list and filter, and opening Recents makes no extra requests to Okoun.
   If the session has expired, opening favourites brings up Okoun sign-in.
   With an unsent post, the drawer offers sign-in in a separate tab.
 - Unread posts use a brighter background. Each post has a 28 px avatar, author,
@@ -239,6 +243,7 @@ settings automatically. Reading preferences stay in this browser.
 | `toolbar.js` | Compact header, menus, club tools, and pager |
 | `reading-navigation.js` | Favourites entry targets and reading position in browser history |
 | `reading-bookmark.js` | Explicit local reading bookmark for each club |
+| `recent-clubs.js` | Small local history of visited club names and links |
 | `content.js` | Local reading preferences and incremental enhancements |
 | `styles.css` | Responsive layout, typography and reader palettes |
 | [Okounguts notes](docs/okounguts.md) | Verified selectors, routes and native behavior |
@@ -265,7 +270,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.2.29.zip`, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.2.30.zip`, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

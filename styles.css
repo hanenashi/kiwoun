@@ -359,6 +359,10 @@ button, input[type="submit"], .yui-button button { min-height: 2.45rem !importan
 #kiwoun-jump-unread, #kiwoun-compact-header { flex: 0 0 auto; accent-color: var(--kiwoun-link); }
 #kiwoun-compact-header-note { display: block; margin: -.5rem 0 .75rem; color: var(--kiwoun-muted); }
 #kiwoun-favorites-panel[hidden] { display: none !important; }
+.kiwoun-favorites-modes { display: flex; gap: 6px; margin: 8px 0; }
+.kiwoun-favorites-modes[hidden], .kiwoun-favorites-tools > select[hidden] { display: none !important; }
+.kiwoun-favorites-modes button { flex: 1; min-height: 44px !important; }
+.kiwoun-favorites-modes button[aria-pressed="true"] { background: var(--kiwoun-unread) !important; box-shadow: inset 0 -2px var(--kiwoun-link); }
 .kiwoun-favorites-tools[hidden] { display: none !important; }
 .kiwoun-favorites-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .kiwoun-favorites-tools input, .kiwoun-favorites-tools select { min-height: 44px; max-width: 100%; padding: 6px; border: 1px solid var(--kiwoun-border); border-radius: 5px; background: var(--kiwoun-surface); color: var(--kiwoun-text); font: inherit; }
