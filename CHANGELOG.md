@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.23
+
+- Remove the browser focus rectangle from posts focused by the unread jump.
+  Keyboard controls and deliberate post highlights keep their indicators.
+
 ## 0.2.22
 
 - Use the compact header on favourites and other pages with the standard

@@ -247,6 +247,7 @@ div.item[id^="article-"] > .content { display: flow-root; clear: both !important
 .kiwoun-fold-welcome-native > form.expcol input { visibility: visible !important; }
 #kiwoun-board-tools h3 { color: var(--kiwoun-text) !important; font: 600 1rem/1.4 system-ui, sans-serif !important; }
 /* Keep native state meaning visible without changing its expand/reveal logic. */
+div.item[id^="article-"]:focus:not(.hilited, .kiwoun-thread-focus) { outline: none !important; }
 div.item[id^="article-"].hilited { outline: 2px solid var(--kiwoun-link); outline-offset: -2px; }
 div.item[id^="article-"] { scroll-margin-top: 60px; }
 div.item[id^="article-"].ignored .ignored-body::after { background: linear-gradient(transparent, var(--kiwoun-bg)) !important; }

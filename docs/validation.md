@@ -1,5 +1,13 @@
 # Validation log
 
+## 0.2.23 — unread jump focus
+
+- Inspected the Pixel's current Kiwi screen over cellular through Shizuku.
+  The focused unread post had a browser focus rectangle around the full post.
+- The Chromium unread-entry fixture verifies that the jump still focuses
+  the oldest unread post, its outline is gone, and Tab moves to a visible
+  focus indicator on a control inside the post.
+
 ## 0.2.22 — compact site header and native fallback
 
 - The live Kiwi favourites page at `/fav/topics` had a standard native
