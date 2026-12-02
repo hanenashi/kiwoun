@@ -17,7 +17,6 @@
   let controls;
   let favoritesDrawer;
   let toolbarMenu;
-  let threadView;
   let preferencesReady = !globalThis.chrome?.storage?.local;
   let compactHeaderForPage;
   let entryDecided = false;
@@ -737,58 +736,69 @@
     return { id, href: url.href, sameBoard, lookup };
   }
 
-  function replyGraph(posts) {
+  const olderReplies = new Map();
+  const OLDER_REPLY_CACHE_LIMIT = 64;
+  const OLDER_REPLIES_PER_SEARCH = 3;
+
+  function replyEntries(posts) {
     const boardPath = document.querySelector('#kiwoun-toolbar h2 a[href]')?.pathname || location.pathname;
     const entries = new Map();
-    const links = new Map();
     for (const post of posts) {
       const parts = globalThis.Okounguts.postParts(post);
       if (!parts?.id) continue;
       const reference = parentReference(post, parts.parent, boardPath);
       entries.set(post.id, { post, parts, reference });
-      if (!reference?.sameBoard) continue;
-      if (!links.has(post.id)) links.set(post.id, new Set());
-      if (!links.has(reference.id)) links.set(reference.id, new Set());
-      links.get(post.id).add(reference.id);
-      links.get(reference.id).add(post.id);
     }
-    return { entries, links };
+    return entries;
   }
 
-  function replyHistory(entry, entries) {
+  function replyHistory(entry, entries, includeCached = false) {
     const seen = new Set([entry.post.id]);
     const history = [];
+    const limit = includeCached ? 4 : 8;
     let reference = entry.reference;
-    while (reference && history.length < 8 && !seen.has(reference.id)) {
+    while (reference && history.length < limit && !seen.has(reference.id)) {
       seen.add(reference.id);
       const parent = reference.sameBoard ? entries.get(reference.id) : null;
       const parts = parent?.parts;
       const visible = parts && !parent.post.classList.contains('ignored')
         && !parent.post.classList.contains('held-item');
-      history.push({ ...reference, parts: visible ? parts : null, lookup: parent ? null : reference.lookup });
-      reference = visible ? parent.reference : null;
+      const remote = includeCached && !parent ? olderReplies.get(reference.lookup) : null;
+      history.push({ ...reference, parts: visible ? parts : null, remote });
+      reference = visible ? parent.reference : remote?.parent;
     }
     return history;
   }
 
-  function previewAvatar(parts, isParent, author = parts?.author?.textContent.trim()) {
+  function previewAvatar(parts, isParent, author = parts?.author?.textContent.trim(), remoteAvatar) {
     const badge = element('span', { className: 'kiwoun-parent-icon' },
       Array.from(author || '↳')[0].toLocaleUpperCase('cs'));
     badge.classList.toggle('kiwoun-parent-immediate', isParent);
     badge.setAttribute('aria-hidden', 'true');
+    if (remoteAvatar) {
+      const image = element('img', { alt: '', decoding: 'async', referrerPolicy: 'no-referrer' });
+      image.addEventListener('load', () => badge.replaceChildren(image), { once: true });
+      image.src = remoteAvatar;
+      return badge;
+    }
     const img = parts?.avatar?.querySelector('img');
-    if (!img?.complete || !img.naturalWidth || !img.naturalHeight) return badge;
-    // Paint the loaded avatar without another image request.
-    const canvas = element('canvas', { width: 48, height: 48 });
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return badge;
-    const size = Math.min(img.naturalWidth, img.naturalHeight);
-    try {
-      ctx.drawImage(img, (img.naturalWidth - size) / 2, (img.naturalHeight - size) / 2,
-        size, size, 0, 0, 48, 48);
-      badge.replaceChildren(canvas);
-    } catch {
-      // Keep the initial when the browser cannot paint the avatar.
+    if (img) {
+      const paint = () => {
+        if (!img.naturalWidth || !img.naturalHeight) return;
+        const canvas = element('canvas', { width: 48, height: 48 });
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const size = Math.min(img.naturalWidth, img.naturalHeight);
+        try {
+          ctx.drawImage(img, (img.naturalWidth - size) / 2, (img.naturalHeight - size) / 2,
+            size, size, 0, 0, 48, 48);
+          badge.replaceChildren(canvas);
+        } catch {
+          // Keep the initial if the browser cannot paint the avatar.
+        }
+      };
+      if (img.complete) paint();
+      else img.addEventListener('load', paint, { once: true });
     }
     return badge;
   }
@@ -826,7 +836,7 @@
     const original = element('a', { href, className: 'kiwoun-parent-original' });
     original.title = author ? `Otevřít původní příspěvek: ${author}` : 'Otevřít původní příspěvek';
     original.setAttribute('aria-label', original.title);
-    original.append(previewAvatar(parts, false, author));
+    original.append(previewAvatar(parts, false, author, remote?.avatar));
     const date = remote?.date || parts?.date?.textContent.trim() || '';
     header.append(makeTimestamp(date) || element('span', {}, date),
       element('strong', {}, author || 'Původní příspěvek'), original);
@@ -873,7 +883,10 @@
         break;
       }
     }
+    const avatarSrc = parts.avatar?.querySelector('img[src]')?.getAttribute('src')?.trim();
+    const avatar = avatarSrc ? parseUrl(avatarSrc, response.url) : null;
     return {
+      avatar: avatar?.protocol === 'https:' && !avatar.username && !avatar.password ? avatar.href : null,
       date: parts.date?.textContent.trim(), author: parts.author?.textContent.trim(),
       title: parts.title?.textContent.trim(),
       text: body?.textContent.trim() || '',
@@ -882,26 +895,14 @@
     };
   }
 
-  const OLDER_REPLIES_PER_SEARCH = 3;
-  const OLDER_REPLIES_LIMIT = 12;
-  const REPLY_PREVIEW_LIMIT = 20;
-
-  function renderReplyPreview(state, entry, entries) {
+  function renderReplyPreview(state) {
     state.request?.abort();
     const request = new AbortController();
     state.request = request;
-    const { preview, history } = state;
+    const { preview, entry } = state;
     preview.replaceChildren();
-    const tail = history.at(-1);
-    const pending = tail?.lookup ? tail : null;
-    for (const item of history) {
-      if (item !== pending) preview.append(replyCard(item));
-    }
-    if (!pending) return;
-
-    const seen = new Set([entry.post.id, ...history.slice(0, -1).map(item => item.id)]);
-    let next = pending;
-    let attempts = 0;
+    const seen = new Set([entry.post.id]);
+    let next = entry.reference;
     const footer = element('div', { className: 'kiwoun-parent-card' });
     preview.append(footer);
 
@@ -911,9 +912,9 @@
       loading.setAttribute('role', 'status');
       footer.replaceChildren(loading);
       let batch = 0;
-      while (next && !seen.has(next.id) && seen.size <= REPLY_PREVIEW_LIMIT) {
+      while (next && !seen.has(next.id)) {
         const { id, href, lookup } = next;
-        const local = next.sameBoard ? entries.get(id) : null;
+        const local = next.sameBoard ? state.entries.get(id) : null;
         if (local || !lookup) {
           const parts = local && !local.parts.ignored && !local.post.classList.contains('held-item') ? local.parts : null;
           seen.add(id);
@@ -921,26 +922,30 @@
           next = parts ? local.reference : null;
           continue;
         }
-        if (batch === OLDER_REPLIES_PER_SEARCH || attempts === OLDER_REPLIES_LIMIT) break;
-        batch++;
-        attempts++;
-        seen.add(id);
-        let remote;
-        try {
-          remote = await fetchOlderReply(next, request.signal);
-        } catch {
-          // The native permalink remains available if the lookup fails.
+        let remote = olderReplies.get(lookup);
+        if (!remote) {
+          if (batch === OLDER_REPLIES_PER_SEARCH) break;
+          batch++;
+          try {
+            remote = await fetchOlderReply(next, request.signal);
+          } catch {
+            // The native permalink remains available if the lookup fails.
+          }
+          if (request.signal.aborted || !state.details.open || !footer.isConnected) return;
+          if (remote) {
+            if (olderReplies.size === OLDER_REPLY_CACHE_LIMIT) olderReplies.delete(olderReplies.keys().next().value);
+            olderReplies.set(lookup, remote);
+          }
         }
-        if (request.signal.aborted || !state.details.open || !footer.isConnected) return;
+        seen.add(id);
         footer.before(replyCard({ href, remote, message: 'Starší příspěvek se nepodařilo načíst.' }));
         next = remote?.parent;
       }
+      updateReplyStrip(state);
       if (!next || seen.has(next.id)) {
         footer.remove();
-      } else if (attempts === OLDER_REPLIES_LIMIT || seen.size > REPLY_PREVIEW_LIMIT) {
-        footer.replaceWith(replyCard({ href: next.href, message: 'Dosažen limit hledání starších příspěvků.' }));
       } else {
-        const more = element('button', { type: 'button' }, 'Hledat další 3 příspěvky');
+        const more = element('button', { type: 'button' }, 'Načíst další');
         more.addEventListener('click', search, { once: true });
         footer.replaceChildren(more);
       }
@@ -969,7 +974,7 @@
       state = { details, summary, preview };
       histories.set(post, state);
       details.addEventListener('toggle', () => {
-        if (details.open) renderReplyPreview(state, state.entry, state.entries);
+        if (details.open) renderReplyPreview(state);
         else {
           state.request?.abort();
           preview.replaceChildren();
@@ -977,97 +982,41 @@
       });
     }
     const history = replyHistory(entry, entries);
-    const fingerprint = JSON.stringify(history.map(({ parts, href }) => [
-      href, Boolean(parts), parts?.author?.textContent, parts?.avatar?.querySelector('img')?.naturalWidth,
-    ]));
     const changed = history.length !== state.history?.length || history.some((item, index) => {
       const previous = state.history[index];
-      return item.href !== previous.href || item.parts?.element !== previous.parts?.element || item.lookup !== previous.lookup;
+      return item.href !== previous.href || item.parts?.element !== previous.parts?.element;
     });
     Object.assign(state, { history, entry, entries });
-    if (changed && state.details.open) renderReplyPreview(state, entry, entries);
+    if (changed && state.details.open) renderReplyPreview(state);
+    updateReplyStrip(state);
+  }
+
+  function updateReplyStrip(state) {
+    const history = replyHistory(state.entry, state.entries, true);
+    const fingerprint = JSON.stringify(history.map(({ parts, href, remote }) => [
+      href, Boolean(parts), parts?.author?.textContent, parts?.avatar?.querySelector('img')?.naturalWidth,
+      remote?.author, remote?.avatar,
+    ]));
     if (state.fingerprint === fingerprint) return;
     state.fingerprint = fingerprint;
-    const author = history[0]?.parts?.author?.textContent.trim();
+    const author = history[0]?.parts?.author?.textContent.trim() || history[0]?.remote?.author;
     const label = author ? `Kontext odpovědi na: ${author}` : 'Kontext odpovědi';
     state.summary.setAttribute('aria-label', label);
     state.summary.title = label;
-    state.summary.replaceChildren(...history.slice(0, 4).reverse().map(({ parts }, index, strip) =>
-      previewAvatar(parts, index === strip.length - 1)));
-  }
-
-  function threadMembers(id, graph) {
-    const seen = new Set([id]);
-    const queue = [id];
-    for (const current of queue) {
-      for (const neighbor of graph.links.get(current) || []) {
-        if (seen.has(neighbor)) continue;
-        seen.add(neighbor);
-        queue.push(neighbor);
-      }
-    }
-    return new Set(queue.filter(member => graph.entries.has(member)));
-  }
-
-  function applyThread(graph) {
-    const visible = threadView && threadMembers(threadView.id, graph);
-    for (const { post } of graph.entries.values()) {
-      post.classList.toggle('kiwoun-thread-hidden', Boolean(visible && !visible.has(post.id)));
-      post.classList.toggle('kiwoun-thread-focus', post.id === threadView?.id);
-    }
-    return visible;
-  }
-
-  function closeThread() {
-    if (!threadView) return;
-    const { banner, id, opener, offset, scroll } = threadView;
-    banner.remove();
-    threadView = null;
-    delete document.documentElement.dataset.kiwounThread;
-    document.querySelectorAll('.kiwoun-thread-hidden, .kiwoun-thread-focus').forEach(post =>
-      post.classList.remove('kiwoun-thread-hidden', 'kiwoun-thread-focus'));
-    const post = document.getElementById(id);
-    const focus = opener?.getClientRects().length ? opener : post;
-    if (focus === post && post && !post.hasAttribute('tabindex')) post.tabIndex = -1;
-    focus?.focus({ preventScroll: true });
-    const top = post?.getClientRects().length ? window.scrollY + post.getBoundingClientRect().top - offset : scroll;
-    window.scrollTo({ top, behavior: 'instant' });
-    schedule();
-  }
-
-  function openThread(post, opener) {
-    if (threadView) return;
-    const header = document.getElementById('kiwoun-toolbar') || document.querySelector('.head') || controls?.root;
-    if (!header) return;
-    const graph = replyGraph(globalThis.Okounguts.allPosts());
-    if (threadMembers(post.id, graph).size < 2) return;
-    const banner = element('div', { id: 'kiwoun-thread-banner' });
-    const button = element('button', { type: 'button' }, 'Zpět do klubu');
-    button.addEventListener('click', closeThread);
-    banner.append(element('strong', {}, 'Načtené vlákno'), button);
-    threadView = { id: post.id, offset: post.getBoundingClientRect().top, scroll: window.scrollY, opener, banner };
-    closeMenus();
-    document.documentElement.dataset.kiwounThread = 'true';
-    header.after(banner);
-    applyThread(graph);
-    if (!post.hasAttribute('tabindex')) post.tabIndex = -1;
-    post.focus({ preventScroll: true });
-    post.scrollIntoView({ block: 'start', behavior: 'instant' });
+    state.summary.replaceChildren(...history.reverse().map(({ parts, remote }, index, strip) =>
+      previewAvatar(parts, index === strip.length - 1, remote?.author, remote?.avatar)));
   }
 
   function enhancePosts() {
-    const graph = replyGraph(globalThis.Okounguts.allPosts());
-    const group = applyThread(graph);
+    const entries = replyEntries(globalThis.Okounguts.allPosts());
     let previous;
-    for (const entry of graph.entries.values()) {
+    for (const entry of entries.values()) {
       const { post, parts: { avatar, meta, date }, reference } = entry;
       post.classList.remove('kiwoun-parent-adjacent');
-      if (!group || group.has(post.id)) {
-        if (previous?.reference?.sameBoard && previous.reference.id === post.id) {
-          previous.post.classList.add('kiwoun-parent-adjacent');
-        }
-        previous = entry;
+      if (previous?.reference?.sameBoard && previous.reference.id === post.id) {
+        previous.post.classList.add('kiwoun-parent-adjacent');
       }
+      previous = entry;
       let header = post.querySelector(':scope > .kiwoun-post-header');
       if (!header && meta) {
         header = element('div', { className: 'kiwoun-post-header' });
@@ -1078,47 +1027,40 @@
       mountPostTimestamp(date);
       const { actions, reply } = entry.parts;
       if (actions) actions.classList.add('kiwoun-post-actions');
-      if (reply && header && !header.querySelector('.kiwoun-post-menu')) {
-        const menu = element('details', { className: 'kiwoun-post-menu' });
+      const nativeThread = actions?.querySelector('a.thread[href]');
+      const threadHref = nativeThread?.origin === location.origin ? nativeThread.href : null;
+      let menu = header?.querySelector('.kiwoun-post-menu');
+      if (header && (reply || threadHref) && !menu) {
+        menu = element('details', { className: 'kiwoun-post-menu' });
         menu.dataset.kiwounFold = 'post-actions';
         const summary = element('summary');
         summary.append(icon('menu'));
         summary.setAttribute('aria-label', 'Akce příspěvku');
         summary.title = 'Akce příspěvku';
-        const action = element('button', { className: 'kiwoun-post-reply', type: 'button' }, 'Odpovědět');
-        action.addEventListener('click', () => {
-          menu.open = false;
-          summary.focus({ preventScroll: true });
-          globalThis.Okounguts.postParts(post)?.reply?.click();
-        });
-        menu.append(summary, action);
+        menu.append(summary, element('div', { className: 'kiwoun-post-menu-panel' }));
         header.append(menu);
         menu.addEventListener('toggle', () => { if (menu.open) closeMenus(menu); });
       }
-      updateReplyHistory(entry, graph.entries);
-      const context = post.querySelector(':scope > .kiwoun-parent');
-      const nativeThread = actions?.querySelector('a.thread[href]');
-      let threadLink = context?.querySelector(':scope > .kiwoun-native-thread');
-      if (context && nativeThread?.origin === location.origin) {
-        if (!threadLink) {
-          threadLink = element('a', { className: 'kiwoun-native-thread' }, 'Vlákno na Okounu');
-          context.append(threadLink);
+      if (menu) {
+        const panel = menu.querySelector('.kiwoun-post-menu-panel');
+        if (reply && !panel.querySelector('.kiwoun-post-reply')) {
+          const action = element('button', { className: 'kiwoun-post-reply', type: 'button' }, 'Odpovědět');
+          action.addEventListener('click', () => {
+            menu.open = false;
+            menu.querySelector('summary').focus({ preventScroll: true });
+            globalThis.Okounguts.postParts(post)?.reply?.click();
+          });
+          panel.prepend(action);
         }
-        if (threadLink.href !== nativeThread.href) threadLink.href = nativeThread.href;
-      } else threadLink?.remove();
-      const hasThread = [...(graph.links.get(post.id) || [])].some(id =>
-        graph.entries.has(id) || graph.links.get(id).size > 1);
-      let threadButton = post.querySelector(':scope > .kiwoun-thread-open, :scope > .kiwoun-parent > .kiwoun-thread-open');
-      if (hasThread && !threadButton) {
-        threadButton = element('button', { className: 'kiwoun-thread-open', type: 'button' },
-          'Zobrazit načtené vlákno');
-        threadButton.addEventListener('click', () => openThread(post, threadButton));
+        let threadLink = panel.querySelector('.kiwoun-native-thread');
+        if (threadHref && !threadLink) {
+          threadLink = element('a', { className: 'kiwoun-native-thread', href: threadHref }, 'Vlákno na Okounu');
+          panel.append(threadLink);
+        } else if (threadHref && threadLink.href !== threadHref) {
+          threadLink.href = threadHref;
+        } else if (!threadHref) threadLink?.remove();
       }
-      if (threadButton) {
-        const host = context || post;
-        if (threadButton.parentElement !== host) host.append(threadButton);
-        threadButton.hidden = !hasThread;
-      }
+      updateReplyHistory(entry, entries);
     }
   }
 
@@ -1229,9 +1171,6 @@
       event.preventDefault();
       openMenu.open = false;
       openMenu.querySelector('summary')?.focus();
-    } else if (threadView) {
-      event.preventDefault();
-      closeThread();
     }
   });
   applySettings(DEFAULTS);

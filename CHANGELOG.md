@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.24
+
+- Open reply ancestry inline from the avatar strip. Show the available
+  ancestors immediately and use **Načíst další** for older batches.
+- Load older authors' avatars and reuse successful lookups on the current
+  page. Keep Okoun's native thread link in the post menu.
+
 ## 0.2.23
 
 - Remove the browser focus rectangle from posts focused by the unread jump.

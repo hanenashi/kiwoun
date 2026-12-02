@@ -5,10 +5,11 @@ mobile layout and responsive desktop controls. It keeps page navigation compact
 and bundles its styles locally, so it does not wait for GitHub downloads or
 image loading.
 
-Current prerelease: **[0.2.23](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.23)**.
+Current prerelease: **[0.2.24](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.24)**.
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
 
+Version 0.2.24 simplifies reply reading and restores older avatars.
 Version 0.2.23 removes the focus rectangle from the unread-post jump.
 Version 0.2.22 uses the compact toolbar on favourites and other compatible
 Okoun pages, with a native header fallback in reading settings.
@@ -26,7 +27,7 @@ loading in Kiwi. Version 0.2.12 updates the light and dark palettes, keeps
 unread posts lighter than the page, and adds
 **Klasický Okoun**. The extension also includes the responsive
 toolbar and favourites dock, unread counts, reply ancestry with bounded
-older-post lookup, and the isolated view of related posts already on the page.
+older-post lookup, and inline reply previews.
 Native reply and composer forms, club search, welcome expansion, and readable
 code and formulas in dark mode remain available. The
 [Okoun Night review](docs/okounnight-review.md) records the adopted native-DOM
@@ -37,7 +38,7 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 
 ## Install on Kiwi
 
-1. Download **[kiwoun-0.2.23.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.23/kiwoun-0.2.23.zip)**.
+1. Download **[kiwoun-0.2.24.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.24/kiwoun-0.2.24.zip)**.
    This repository is private, so GitHub downloads require access to it.
 2. In Kiwi open **Extensions** (`chrome://extensions`) and enable **Developer mode**.
 3. Choose **+ (from .zip/.crx/.user.js)** and select the ZIP. That label was
@@ -48,7 +49,7 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 5. Finish or preserve any unsent draft, then open a normal Okoun club URL.
    Keep Kiwi's **Desktop site** off.
 
-The 0.2.23 ZIP is for the Kiwi test pass.
+The 0.2.24 ZIP is for the Kiwi test pass.
 
 The reader shares one toolbar and menu across home, club, favourites, and
 other pages with the standard Okoun header. Pages that lack the required
@@ -67,14 +68,14 @@ On wider screens the panels align with their buttons and the homepage toolbar
 adds direct club search. Homepage directory sections can sit beside the
 discussion list when the native page provides the expected sections.
 
-On club pages, the avatar strip under a reply opens its ancestry in flat preview
-cards. For older posts, Kiwoun follows Okoun's direct links up to three times per
-search. You can search again up to a limit of 12 older-post requests per opening.
-An adjacent parent is marked with a dotted divider. Select a card's avatar to
-open the original post. **Zobrazit načtené vlákno** in the reply context isolates
-related posts already on the page. **Zpět do klubu** or Escape restores the club position. A compact pager
-shows the nearby page links first on narrow screens, with the other native
-destinations available in the page picker.
+On club pages, tap the avatar strip under a reply to open its ancestors
+inline. Kiwoun shows posts already on the page and follows up to three older
+links on opening. Use **Načíst další** for each further batch. Successful
+lookups, including avatar URLs, are reused
+on the current page. The adjacent parent is marked with a dotted divider.
+A card's avatar opens the original post, and the post menu keeps the native
+**Vlákno na Okounu** link when Okoun provides one. The narrow-screen pager
+shows nearby pages first and keeps other destinations in the page picker.
 
 ## Reading and writing
 
@@ -155,7 +156,7 @@ See the [development roadmap](docs/roadmap.md) for the next navigation slices.
 
 ## Current verification
 
-**48 automated checks pass**: 41 browser and manifest checks with the actual
+**49 automated checks pass**: 42 browser and manifest checks with the actual
 extension loaded in isolated Chromium 145, plus seven JavaScript checks. Coverage
 includes native-form POST navigation to `/postArticle.do`, composer/reply draft
 retention, form ownership, saved preferences, early rendering, and 320/390/412/1280 px
@@ -233,7 +234,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.2.23.zip`, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.2.24.zip`, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

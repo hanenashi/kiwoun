@@ -616,7 +616,7 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(requests, [])
         self.assertEqual(self.page.url, TARGET)
 
-    def test_older_reply_preview_loads_in_confirmed_batches_and_stops_at_the_limit(self):
+    def test_older_reply_preview_loads_in_confirmed_batches_until_the_root(self):
         fixture = FIXTURE.replace(
             '<a class="reply" href="?replyTo=101">',
             '<a class="prev" href="?contextId=99#article-99">Older parent</a>'
@@ -627,11 +627,13 @@ class ExtensionTests(unittest.TestCase):
         def older_post(route):
             post_id = int(route.request.url.rsplit("=", 1)[-1])
             requests.append((route.request.method, post_id))
+            parent = (f'<a class="prev" href="?contextId={post_id - 1}#article-{post_id - 1}">Older</a>'
+                      if post_id > 85 else '')
             body = f'''
                 <div class="item old" id="article-{post_id}">
                   <div class="meta"><span class="user">Earlier fixture writer</span></div>
                   <div class="content">Older text {post_id}<span hidden>Hidden fixture text</span></div>
-                  <div class="actions"><a class="prev" href="?contextId={post_id - 1}#article-{post_id - 1}">Older</a></div>
+                  <div class="actions">{parent}</div>
                 </div>'''
             route.fulfill(status=200, content_type="text/html", body=body)
 
@@ -642,35 +644,73 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(requests, [])
         context.click()
         preview = self.page.locator("#article-101 .kiwoun-parent-preview")
-        more = preview.get_by_role("button", name="Hledat další 3 příspěvky")
-        for count in (3, 6, 9):
+        more = preview.get_by_role("button", name="Načíst další")
+        for count in (3, 6, 9, 12):
             more.wait_for()
             self.assertEqual(requests, [("GET", post_id) for post_id in range(99, 99 - count, -1)])
             more.click()
-        preview.get_by_text("Dosažen limit hledání starších příspěvků.").wait_for()
-        self.assertEqual(requests, [("GET", post_id) for post_id in range(99, 87, -1)])
+        preview.get_by_text("Older text 85", exact=True).wait_for()
+        self.assertEqual(requests, [("GET", post_id) for post_id in range(99, 84, -1)])
         self.assertEqual(preview.get_by_text("Older text 99", exact=True).count(), 1)
         self.assertNotIn("Hidden fixture text", preview.inner_text())
-        self.assertEqual(preview.get_by_role("link").last.get_attribute("href"), TARGET + "?contextId=87#article-87")
+        self.assertEqual(preview.get_by_role("link").last.get_attribute("href"), TARGET + "?contextId=85#article-85")
         self.assertEqual(more.count(), 0)
         self.assertEqual(self.page.url, TARGET)
 
-    def test_older_reply_preview_stops_when_the_parent_chain_loops(self):
+    def test_reply_preview_opens_all_ancestors_available_on_the_page(self):
+        self.page.locator("#article-100 .actions").evaluate("""node => {
+            node.insertAdjacentHTML('afterbegin', '<a class="prev" href="#article-90">Parent</a>');
+            const ancestors = Array.from({length: 10}, (_, index) => {
+                const id = 90 - index;
+                const parent = index < 9 ? `<a class="prev" href="#article-${id - 1}">Parent</a>` : '';
+                return `<div class="item old" id="article-${id}"><div class="content">Ancestor ${id}</div>
+                    <div class="actions">${parent}</div></div>`;
+            });
+            node.closest('.articles').insertAdjacentHTML('beforeend', ancestors.join(''));
+        }""")
+        self.page.locator("#article-100 .kiwoun-parent > summary").click()
+        preview = self.page.locator("#article-100 .kiwoun-parent-preview")
+        preview.get_by_text("Ancestor 81", exact=True).wait_for()
+        self.assertEqual(preview.locator(".kiwoun-parent-excerpt").all_text_contents(),
+                         [f"Ancestor {id}" for id in range(90, 80, -1)])
+        self.assertEqual(preview.get_by_role("button", name="Načíst další").count(), 0)
+
+    def test_older_reply_preview_reuses_the_avatar_and_stops_at_a_cycle(self):
         fixture = FIXTURE.replace(
             '<a class="reply" href="?replyTo=101">',
             '<a class="prev" href="?contextId=99#article-99">Older parent</a>'
             '<a class="reply" href="?replyTo=101">')
         self.page.route(TARGET, lambda route: route.fulfill(status=200, content_type="text/html", body=fixture))
-        self.page.route(f"{TARGET}?contextId=99", lambda route: route.fulfill(
-            status=200, content_type="text/html", body='''
-                <div class="item old" id="article-99"><div class="content">Older fixture text</div>
-                <div class="actions"><a class="prev" href="?contextId=101#article-101">Cycle</a></div></div>'''))
+        older_requests = []
+
+        def older_post(route):
+            older_requests.append(route.request.method)
+            route.fulfill(status=200, content_type="text/html", body='''
+                <div class="item old" id="article-99">
+                <div class="ico user"><img src="/older-avatar.svg" alt=""></div>
+                <div class="meta"><span class="user">Older author</span></div>
+                <div class="content">Older fixture text</div>
+                <div class="actions"><a class="prev" href="?contextId=101#article-101">Cycle</a></div></div>''')
+
+        self.page.route(f"{TARGET}?contextId=99", older_post)
+        self.page.route("**/older-avatar.svg", lambda route: route.fulfill(
+            status=200, content_type="image/svg+xml",
+            body='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="teal"/></svg>'))
         self.page.goto(TARGET)
-        self.page.locator("#article-101 > .kiwoun-parent > summary").click()
+        context = self.page.locator("#article-101 > .kiwoun-parent > summary")
+        context.click()
         preview = self.page.locator("#article-101 .kiwoun-parent-preview")
         preview.get_by_text("Older fixture text").wait_for()
+        preview.locator(".kiwoun-parent-heading img").wait_for()
+        context.locator("img").wait_for()
         self.assertEqual(preview.locator(".kiwoun-parent-card").count(), 1)
         self.assertEqual(preview.get_by_role("button").count(), 0)
+        context.click()
+        self.assertTrue(preview.is_hidden())
+        context.click()
+        preview.locator(".kiwoun-parent-heading img").wait_for()
+        self.assertEqual(older_requests, ["GET"])
+        self.assertEqual(preview.locator("a.kiwoun-parent-original").get_attribute("href"), TARGET + "?contextId=99#article-99")
 
     def test_image_only_parent_shows_a_thumbnail_instead_of_the_text_fallback(self):
         fixture = FIXTURE.replace(
@@ -685,7 +725,7 @@ class ExtensionTests(unittest.TestCase):
         preview.get_by_role("img", name="Wide sample").wait_for()
         self.assertEqual(preview.locator(".kiwoun-parent-excerpt").count(), 0)
 
-    def test_adjacent_reply_and_loaded_thread_keep_the_native_post_nodes(self):
+    def test_avatar_strip_opens_inline_and_native_thread_stays_in_post_menu(self):
         parent = ('<a class="prev" href="#article-101">Parent</a>'
                   '<a class="thread" href="?rootId=101#article-100">Vlákno</a>')
         fixture = FIXTURE.replace('<a class="reply" href="?replyTo=100">', parent + '<a class="reply" href="?replyTo=100">')
@@ -698,45 +738,30 @@ class ExtensionTests(unittest.TestCase):
         summary = post.locator(".kiwoun-parent > summary")
         summary.wait_for()
         self.assertEqual(post.evaluate("node => getComputedStyle(node).borderBottomStyle"), "dotted")
-        self.page.evaluate("window.unrelatedPost = document.querySelector('#article-201')")
-        self.page.evaluate("window.scrollTo(0, 180)")
-        summary.click()
-        self.assertEqual(post.get_by_role("link", name="Vlákno na Okounu").get_attribute("href"),
-                         TARGET + "?rootId=101#article-100")
-        thread_button = post.get_by_role("button", name="Zobrazit načtené vlákno")
         self.page.evaluate("""() => {
-            document.documentElement.style.overflowAnchor = 'none';
-            document.querySelector('.footer').style.minHeight = '100vh';
+            window.unrelatedPost = document.querySelector('#article-201');
             window.threadDraft = document.querySelector('#post-body');
-            window.threadDraft.value = 'Unsent draft across thread navigation';
+            window.threadDraft.value = 'Unsent draft while reading replies';
         }""")
-        thread_button.scroll_into_view_if_needed()
-        before = self.page.evaluate("window.scrollY")
-        offset = post.evaluate("node => node.getBoundingClientRect().top")
         requests = []
         self.page.on("request", lambda request: requests.append(request.url))
-        thread_button.click()
-        self.assertTrue(self.page.locator("#kiwoun-thread-banner").is_visible())
-        self.assertTrue(self.page.locator("#article-201").is_hidden())
-        self.assertTrue(self.page.locator("#article-101").is_visible())
-        self.assertEqual(self.page.evaluate("document.activeElement.id"), "article-100")
-        post.evaluate("""node => {
-            const spacer = document.createElement('div');
-            spacer.style.height = '180px';
-            node.before(spacer);
-        }""")
-        self.page.get_by_role("button", name="Zpět do klubu").click()
+        summary.click()
+        preview = post.locator(".kiwoun-parent-preview")
+        preview.get_by_text("Another self-authored test paragraph.").wait_for()
+        self.assertEqual(preview.locator(".kiwoun-parent-card").count(), 1)
+        self.assertEqual(preview.get_by_role("button", name="Načíst další").count(), 0)
+        self.assertEqual(self.page.get_by_role("button", name="Zobrazit načtené vlákno").count(), 0)
         self.assertTrue(self.page.locator("#article-201").is_visible())
         self.assertTrue(self.page.evaluate("window.unrelatedPost === document.querySelector('#article-201')"))
-        self.assertEqual(self.page.evaluate("window.scrollY"), before + 180)
-        self.assertAlmostEqual(post.evaluate("node => node.getBoundingClientRect().top"), offset, delta=1)
-        self.assertTrue(thread_button.evaluate("node => node === document.activeElement"))
-        thread_button.click()
-        self.page.keyboard.press("Escape")
-        self.assertTrue(self.page.locator("#kiwoun-thread-banner").is_hidden())
-        self.assertAlmostEqual(post.evaluate("node => node.getBoundingClientRect().top"), offset, delta=1)
+        menu = post.locator(".kiwoun-post-menu")
+        self.assertTrue(menu.get_by_text("Vlákno na Okounu").is_hidden())
+        menu.locator("summary").click()
+        link = menu.get_by_role("link", name="Vlákno na Okounu")
+        self.assertTrue(link.is_visible())
+        self.assertEqual(link.get_attribute("href"), TARGET + "?rootId=101#article-100")
+        self.assertEqual(post.locator(":scope > .actions a.thread").count(), 1)
         self.assertTrue(self.page.evaluate("""window.threadDraft === document.querySelector('#post-body')
-            && window.threadDraft.value === 'Unsent draft across thread navigation'"""))
+            && window.threadDraft.value === 'Unsent draft while reading replies'"""))
         self.assertEqual(requests, [])
         self.assertEqual(self.page.url, TARGET)
 

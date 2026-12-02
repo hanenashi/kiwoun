@@ -1,5 +1,16 @@
 # Validation log
 
+## 0.2.24 — inline reply ancestry and older avatars
+
+- The Chromium fixtures open a ten-post chain already on the page with a
+  single avatar tap. The club and current draft stay in place, and Okoun's
+  native thread link remains in the post menu.
+- Older replies load in groups of at most three requests per tap. The
+  fixture follows 15 older posts, removes **Načíst další** at the root and
+  verifies that a circular chain stops.
+- Older avatars appear in both the card and the avatar strip. Reopening
+  the same preview reuses the successful per-page lookup.
+
 ## 0.2.23 — unread jump focus
 
 - Inspected the Pixel's current Kiwi screen over cellular through Shizuku.

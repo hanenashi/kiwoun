@@ -173,8 +173,9 @@ div.item[id^="article-"] > .content > .confirm.reply > .item > :is(.title, .cont
 .kiwoun-timestamp:focus-visible, .kiwoun-timestamp-link:focus-visible { outline-offset: -2px; }
 .kiwoun-post-menu { position: relative; flex: 0 0 32px; min-width: 32px; align-self: flex-start; }
 .kiwoun-post-menu > summary { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; margin: 0; color: var(--kiwoun-muted); font: 24px/1 system-ui, sans-serif; list-style: none; cursor: pointer; }
-.kiwoun-post-reply { position: absolute; z-index: 500; inset-block-start: 100%; inset-inline-end: 0; width: max-content; white-space: nowrap; min-height: 44px !important; margin: 0 !important; padding: 6px 14px !important; border: 1px solid var(--kiwoun-border) !important; border-radius: 6px; background: var(--kiwoun-surface) !important; color: var(--kiwoun-link) !important; font: 15px/1.4 system-ui, sans-serif !important; box-shadow: 0 6px 22px #0002; }
-.kiwoun-post-menu:not([open]) > .kiwoun-post-reply, div.item[id^="article-"] > .kiwoun-post-actions:not(.replyForm) { display: none !important; }
+.kiwoun-post-menu-panel { position: absolute; z-index: 500; inset-block-start: 100%; inset-inline-end: 0; width: max-content; white-space: nowrap; border: 1px solid var(--kiwoun-border); border-radius: 6px; background: var(--kiwoun-surface); box-shadow: 0 6px 22px #0002; }
+.kiwoun-post-menu-panel > :is(button, a) { display: flex; align-items: center; min-height: 44px !important; width: 100%; margin: 0 !important; padding: 6px 14px !important; border: 0 !important; background: transparent !important; color: var(--kiwoun-link) !important; font: 15px/1.4 system-ui, sans-serif !important; }
+.kiwoun-post-menu:not([open]) > .kiwoun-post-menu-panel, div.item[id^="article-"] > .kiwoun-post-actions:not(.replyForm) { display: none !important; }
 /* Native actions retain their direct post parent, including dynamic reply editing. */
 .kiwoun-post-actions a { display: inline-flex; align-items: center; min-height: 40px; padding: 6px !important; }
 div.item[id^="article-"] .kiwoun-post-actions.replyForm a.reply { display: inline-flex; align-items: center; min-height: 44px; width: auto !important; height: auto !important; margin: 0 0 8px !important; padding: 6px 14px !important; border: 1px solid var(--kiwoun-border) !important; border-radius: 6px; background: var(--kiwoun-surface) !important; color: var(--kiwoun-link) !important; font: 15px/1.4 system-ui, sans-serif !important; text-decoration: none; }
@@ -187,7 +188,7 @@ div.item[id^="article-"] > .kiwoun-post-actions.replyForm { position: static !im
 .kiwoun-parent[open] > summary::after { transform: translateY(1px) rotate(225deg); }
 .kiwoun-parent-icon { display: grid; flex: none; place-items: center; width: 19px; height: 19px; background: var(--kiwoun-bg); color: var(--kiwoun-link); border: 1px solid var(--kiwoun-border); border-radius: 50%; overflow: hidden; }
 .kiwoun-parent-immediate { width: 27px; height: 27px; }
-.kiwoun-parent-icon canvas { display: block; width: 100%; height: 100%; }
+.kiwoun-parent-icon :is(canvas, img) { display: block; width: 100%; height: 100%; object-fit: cover; }
 .kiwoun-parent-preview { display: grid; gap: 6px; color: var(--kiwoun-text); overflow-wrap: anywhere; }
 .kiwoun-parent-card { min-width: 0; padding: 4px 10px 8px; border-radius: 8px; background: color-mix(in srgb, var(--kiwoun-bg) 60%, var(--kiwoun-border)); }
 .kiwoun-parent-heading { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; color: var(--kiwoun-muted); font: 13px/1.4 system-ui, sans-serif; }
@@ -199,18 +200,6 @@ div.item[id^="article-"] > .kiwoun-post-actions.replyForm { position: static !im
 .kiwoun-parent-original { display: inline-grid; place-items: center; flex: 0 0 44px; min-height: 44px; border-radius: 50%; }
 .kiwoun-parent-original:hover .kiwoun-parent-icon { border-color: var(--kiwoun-link); }
 div.item[id^="article-"].kiwoun-parent-adjacent { border-bottom-style: dotted !important; }
-div.item[id^="article-"].kiwoun-thread-hidden { display: none !important; }
-[data-kiwoun-thread] div.item[id^="article-"] { scroll-margin-top: 114px; }
-.kiwoun-thread-focus { outline: 2px solid var(--kiwoun-link); outline-offset: -2px; }
-.kiwoun-thread-open { display: block; margin: 4px 0 0 auto; min-height: 44px !important; font-size: .85rem !important; }
-.kiwoun-parent > .kiwoun-thread-open { display: inline-flex; align-items: center; margin-inline-start: 0; }
-.kiwoun-parent > .kiwoun-native-thread + .kiwoun-thread-open { margin-inline-start: 8px; }
-.kiwoun-thread-open[hidden], [data-kiwoun-thread] .kiwoun-thread-open, .kiwoun-parent:not([open]) > .kiwoun-thread-open { display: none !important; }
-.kiwoun-native-thread { display: inline-flex; align-items: center; min-height: 44px; font-size: .85rem; }
-.kiwoun-parent:not([open]) > .kiwoun-native-thread { display: none; }
-#kiwoun-thread-banner { position: sticky; top: 0; z-index: 9999; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 10px; background: var(--kiwoun-surface); border-bottom: 1px solid var(--kiwoun-border); font: 14px/1.4 system-ui, sans-serif; }
-#kiwoun-toolbar + #kiwoun-thread-banner { top: 48px; }
-#kiwoun-thread-banner button { min-height: 44px !important; }
 div.item[id^="article-"] > .title { position: static !important; clear: both !important; width: 100% !important; max-width: 100% !important; margin: 0 0 4px !important; padding: 0 !important; font: 600 1rem/1.4 system-ui, sans-serif !important; color: var(--kiwoun-text) !important; overflow-wrap: anywhere; }
 div.item[id^="article-"] > .content { display: flow-root; clear: both !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; font-family: inherit !important; font-size: 1rem !important; line-height: 1.5 !important; color: var(--kiwoun-text) !important; overflow-wrap: anywhere !important; word-break: normal !important; }
 .item .content p { margin: .5em 0 !important; }
@@ -247,7 +236,7 @@ div.item[id^="article-"] > .content { display: flow-root; clear: both !important
 .kiwoun-fold-welcome-native > form.expcol input { visibility: visible !important; }
 #kiwoun-board-tools h3 { color: var(--kiwoun-text) !important; font: 600 1rem/1.4 system-ui, sans-serif !important; }
 /* Keep native state meaning visible without changing its expand/reveal logic. */
-div.item[id^="article-"]:focus:not(.hilited, .kiwoun-thread-focus) { outline: none !important; }
+div.item[id^="article-"]:focus:not(.hilited) { outline: none !important; }
 div.item[id^="article-"].hilited { outline: 2px solid var(--kiwoun-link); outline-offset: -2px; }
 div.item[id^="article-"] { scroll-margin-top: 60px; }
 div.item[id^="article-"].ignored .ignored-body::after { background: linear-gradient(transparent, var(--kiwoun-bg)) !important; }
