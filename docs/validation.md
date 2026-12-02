@@ -1,5 +1,20 @@
 # Validation log
 
+## 0.2.15 — favourites return
+
+- At 390 CSS px, isolated Chromium followed the original unread shortcut,
+  used Back, and verified the restored filter, sort, scroll and link focus.
+  The test verifies one native history entry for the club navigation,
+  preservation of existing site history state, and dismissal of the drawer
+  without navigating. Forward and Back leave the dismissed view closed.
+- Installed the ZIP as an update on the Pixel 10a. In Kiwi 137 at 374 CSS px,
+  synthetic Okoun responses exercised favourites → unread club → loaded
+  thread → club → favourites. The thread Back button restored post position
+  and kept an unsent draft. The phone's Back action restored the drawer and
+  focused the same unread shortcut. Kiwi reported a `back_forward` navigation.
+- The round trip used fixture responses. Live-account behavior and a
+  back-forward cache hit remain outside this verification.
+
 ## 0.2.14 — thread return and unread count availability
 
 - The Chromium thread fixture inserts 180 px above the originating post while

@@ -6,7 +6,8 @@ round trip. Native links, forms, posting, and account controls remain the
 foundation. The [brainstorm](../brainstorming.md) records the ideas behind this
 order.
 
-Slice 1 ships in 0.2.14 with fixture coverage. Slice 2 is next.
+Slice 1 ships in 0.2.14. Slice 2 ships in 0.2.15. The synthetic round trip
+passes on the Pixel in Kiwi. Live verification of the same path is next.
 
 | Order | Slice | Ready when |
 | --- | --- | --- |

@@ -18,6 +18,7 @@
     ['unread-count', 'Nejvíc nových nahoře'],
   ];
   const STORAGE_KEY = 'kiwounSettings';
+  const FAVORITES_RETURN_KEY = 'kiwounFavoritesReturn';
   const desktopFavorites = matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)');
   let settings = { ...DEFAULTS };
   let timer;
@@ -230,6 +231,28 @@
     return Number.isSafeInteger(count) ? count : null;
   }
 
+  function isSameTabClick(event, anchor) {
+    return !event.defaultPrevented && event.button === 0 && !event.ctrlKey && !event.metaKey
+      && !event.shiftKey && !event.altKey && (!anchor.target || anchor.target === '_self')
+      && !anchor.hasAttribute('download');
+  }
+
+  function saveFavoritesReturn(snapshot) {
+    const state = history.state;
+    if (state !== null && Object.getPrototypeOf(state) !== Object.prototype) return;
+    const next = { ...state };
+    if (snapshot) next[FAVORITES_RETURN_KEY] = snapshot;
+    else {
+      if (!Object.hasOwn(next, FAVORITES_RETURN_KEY)) return;
+      delete next[FAVORITES_RETURN_KEY];
+    }
+    try {
+      history.replaceState(next, '');
+    } catch {
+      // History can reject writes. The native club link still navigates.
+    }
+  }
+
   async function loadFavoriteRows(href, signal) {
     const guts = globalThis.Okounguts;
     const response = await fetch(href, {
@@ -296,6 +319,7 @@
     anchor.setAttribute('aria-expanded', 'false');
     let active;
     let entries = [];
+    let restored = false;
     const collator = new Intl.Collator('cs');
     const searchKey = text => text.toLocaleLowerCase('cs').normalize('NFD').replace(/\p{M}/gu, '');
     const byName = (a, b) => collator.compare(a.name, b.name);
@@ -319,10 +343,29 @@
       saveSettings({ ...settings, sortFavorites: order.value });
       renderFavorites();
     });
+    list.addEventListener('click', event => {
+      const link = event.target.closest('a[href]');
+      if (!link || !isSameTabClick(event, link) || link.href.split('#')[0] === location.href.split('#')[0]) return;
+      const row = link.closest('li');
+      saveFavoritesReturn({
+        source: location.href, board: row.firstElementChild.href, unread: link !== row.firstElementChild,
+        filter: filter.value, order: order.value, scroll: panel.scrollTop,
+        offset: row.getBoundingClientRect().top - panel.getBoundingClientRect().top,
+      });
+    });
+    function restoreFavoritePosition(snapshot) {
+      const row = [...list.children].find(item => item.firstElementChild.href === snapshot.board);
+      const link = (snapshot.unread && row?.querySelector('a:nth-child(2)')) || row?.firstElementChild;
+      const top = row ? panel.scrollTop + row.getBoundingClientRect().top - panel.getBoundingClientRect().top - snapshot.offset
+        : snapshot.scroll;
+      panel.scrollTop = top;
+      (link || panel).focus({ preventScroll: true });
+    }
     function hideFavorites() {
       if (panel.hidden) return;
       active?.abort();
       active = null;
+      restored = false;
       panel.hidden = true;
       tools.hidden = true;
       filter.value = '';
@@ -333,11 +376,12 @@
     }
     closeFavorites = (restoreFocus = false) => {
       if (panel.hidden || (desktopFavorites.matches && !restoreFocus)) return;
+      saveFavoritesReturn(null);
       hideFavorites();
       if (desktopFavorites.matches) saveSettings({ ...settings, desktopFavoritesOpen: false });
       if (restoreFocus) anchor.focus({ preventScroll: true });
     };
-    async function openFavorites(focus) {
+    async function openFavorites(focus, snapshot) {
       panel.hidden = false;
       anchor.setAttribute('aria-expanded', 'true');
       if (desktopFavorites.matches) document.documentElement.dataset.kiwounFavoritesDock = 'true';
@@ -386,9 +430,11 @@
           }
           entries.push({ name, key: searchKey(name), item, unreadCount, unreadRank });
         }
-        order.value = settings.sortFavorites;
+        order.value = FAVORITE_ORDERS.some(([value]) => value === snapshot?.order) ? snapshot.order : settings.sortFavorites;
+        if (snapshot) filter.value = snapshot.filter;
         tools.hidden = entries.length === 0;
         renderFavorites();
+        if (snapshot) restoreFavoritePosition(snapshot);
       } catch {
         if (active === request) {
           request.abort();
@@ -401,8 +447,7 @@
     }
     close.addEventListener('click', () => closeFavorites(true));
     anchor.addEventListener('click', event => {
-      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
-          || event.shiftKey || event.altKey || anchor.target && anchor.target !== '_self') return;
+      if (!isSameTabClick(event, anchor)) return;
       event.preventDefault();
       if (!panel.hidden) {
         closeFavorites(true);
@@ -415,12 +460,25 @@
     syncDesktopFavorites = () => {
       if (!desktopFavorites.matches) return;
       if (settings.desktopFavoritesOpen && panel.hidden) void openFavorites(false);
-      else if (!settings.desktopFavoritesOpen) hideFavorites();
+      else if (!settings.desktopFavoritesOpen && !restored) hideFavorites();
     };
     desktopFavorites.addEventListener('change', () => {
       hideFavorites();
       syncDesktopFavorites();
     });
+    function restoreFavorites() {
+      const snapshot = history.state?.[FAVORITES_RETURN_KEY];
+      if (snapshot?.source !== location.href || typeof snapshot.board !== 'string'
+          || typeof snapshot.filter !== 'string' || !Number.isFinite(snapshot.scroll) || !Number.isFinite(snapshot.offset)) return;
+      restored = true;
+      if (panel.hidden) void openFavorites(false, snapshot);
+      else if (!active) restoreFavoritePosition(snapshot);
+    }
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) requestAnimationFrame(restoreFavorites);
+    });
+    if (performance.getEntriesByType('navigation')[0]?.type === 'back_forward') restoreFavorites();
+    else saveFavoritesReturn(null);
     syncDesktopFavorites();
   }
 

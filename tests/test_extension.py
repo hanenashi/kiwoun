@@ -465,6 +465,56 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(names.all_text_contents(), by_count)
         self.assertCountEqual(requests, [("all", "GET"), ("unread", "GET")] * 2)
 
+    def test_browser_back_restores_favorites_context_after_club_navigation(self):
+        self.page.set_viewport_size({"width": 390, "height": 620})
+        board = "https://www.okoun.cz/boards/roundtrip_15"
+        rows = "".join(
+            f'<div class="item"><a class="name" href="/boards/roundtrip_{index:02}">Roundtrip {index:02}</a>'
+            f'<b><a href="/boards/roundtrip_{index:02}?unread">2 nové</a></b></div>'
+            for index in reversed(range(24))
+        )
+        fixture = f'<form action="/markFavouriteBoards.do">{rows}<div class="item"><a class="name" href="/boards/other">Other club</a></div></form>'
+        for endpoint in ("**/favourites.jsp", "**/fav/topics?unread"):
+            self.page.route(endpoint, lambda route: route.fulfill(
+                status=200, content_type="text/html; charset=utf-8", body=fixture))
+        self.page.evaluate("history.replaceState({nativeMarker: 7}, '')")
+        initial_history = self.page.evaluate("history.length")
+        star = self.page.locator("#kiwoun-back")
+        panel = self.page.locator("#kiwoun-favorites-panel")
+        query = panel.get_by_role("searchbox")
+        order = panel.get_by_role("combobox")
+        star.click()
+        query.fill("roundtrip")
+        order.select_option("alphabetical")
+        selected = panel.get_by_role("link", name="Nepřečtené v klubu Roundtrip 15: 2 nové")
+        selected.evaluate("node => node.scrollIntoView({block:'center'})")
+        scroll = panel.evaluate("node => node.scrollTop")
+        self.assertGreater(scroll, 100)
+        self.assertTrue(panel.get_by_role("link", name="Other club").is_hidden())
+        selected.click()
+        self.page.wait_for_url(board + "?unread")
+        self.assertTrue(panel.is_hidden())
+        self.assertEqual(self.page.evaluate("history.length"), initial_history + 1)
+
+        self.page.go_back()
+        self.assertEqual(self.page.url, TARGET)
+        selected.wait_for()
+        self.assertEqual(query.input_value(), "roundtrip")
+        self.assertEqual(order.input_value(), "alphabetical")
+        self.assertAlmostEqual(panel.evaluate("node => node.scrollTop"), scroll, delta=1)
+        self.assertTrue(selected.evaluate("node => node === document.activeElement"))
+        self.assertEqual(self.page.evaluate("history.state.nativeMarker"), 7)
+        self.page.screenshot(path="/tmp/kiwoun-favourites-return-390.png")
+
+        panel.get_by_role("button", name="Zavřít").click()
+        self.assertTrue(panel.is_hidden())
+        self.assertEqual(self.page.evaluate("history.state"), {"nativeMarker": 7})
+        self.page.go_forward()
+        self.assertEqual(self.page.url, board + "?unread")
+        self.page.go_back()
+        star.wait_for()
+        self.assertTrue(panel.is_hidden())
+
     def test_desktop_favorites_dock_centers_the_board_and_stays_open_across_clubs(self):
         favorite = 'https://www.okoun.cz/boards/another_club'
         self.page.route('**/favourites.jsp', lambda route: route.fulfill(

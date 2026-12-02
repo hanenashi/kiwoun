@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.15
+
+- Browser Back from a club opened through favourites restores the drawer's
+  filter, sort, scroll position and focus on the selected club or unread link.
+  Closing the drawer dismisses that saved view locally.
+
 ## 0.2.14
 
 - Return to the originating post and viewport position when closing a loaded
