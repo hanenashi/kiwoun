@@ -1,0 +1,68 @@
+:root {
+  color-scheme: light;
+  --paper: #f6f3ed;
+  --ink: #202a27;
+  --muted: #4f5c55;
+  --accent: #195643;
+  --rule: #cfcec2;
+  font: 17px/1.6 system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  max-width: 58rem;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 5vw, 3.25rem);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+a { color: var(--accent); text-underline-offset: .16em; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+  padding: .65rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.brand { font-weight: 750; text-decoration: none; letter-spacing: -.025em; }
+nav { display: flex; flex-wrap: wrap; gap: .65rem; }
+nav a { display: flex; align-items: center; min-height: 44px; font-size: .85rem; }
+nav a[aria-current] { color: var(--ink); text-decoration: none; font-weight: 700; }
+
+section { padding: 1.6rem 0; border-bottom: 1px solid var(--rule); }
+.intro { padding-block: clamp(2.5rem, 8vw, 5rem) clamp(1.6rem, 5vw, 3rem); }
+h1, h2, h3, p { margin: 0; }
+
+h1 {
+  font: 600 clamp(2.35rem, 8vw, 4.7rem)/1.02 Georgia, serif;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+  margin-bottom: 1.1rem;
+}
+
+p { max-width: 63ch; }
+.intro p { font-size: 1.1rem; }
+.download { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; margin-top: 1.35rem; }
+.download-link { display: inline-block; padding: .65rem .95rem; border-radius: .25rem; background: var(--accent); color: #fff; font-weight: 650; text-decoration: none; }
+.download-link:hover { background: #123e32; }
+.download span, .install-note, footer { color: var(--muted); font-size: .88rem; }
+
+h2 { font-size: 1.4rem; line-height: 1.3; letter-spacing: -.025em; margin-bottom: .6rem; }
+h3 { font-size: 1rem; margin-bottom: .45rem; }
+.install-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.7rem; padding-top: .55rem; }
+ol { margin: 0; padding-inline-start: 1.25rem; }
+li + li { margin-top: .4rem; }
+code { font-size: .87em; overflow-wrap: anywhere; }
+.install-note { margin-top: 1.15rem; }
+footer { display: flex; flex-wrap: wrap; gap: .3rem 1.25rem; padding-block: 1rem 1.4rem; }
+
+@media (max-width: 40rem) {
+  .install-grid { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+}

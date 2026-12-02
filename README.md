@@ -5,6 +5,8 @@ mobile layout and responsive desktop controls. It keeps page navigation compact
 and bundles its styles locally, so it does not wait for GitHub downloads or
 image loading.
 
+[Quick start in English and Czech](https://hanenashi.github.io/kiwoun/)
+
 Current prerelease: **[0.2.25](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.25)**.
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
@@ -40,17 +42,21 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 ## Install on Kiwi
 
 1. Download **[kiwoun-0.2.25.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.25/kiwoun-0.2.25.zip)**.
-   This repository is private, so GitHub downloads require access to it.
 2. In Kiwi open **Extensions** (`chrome://extensions`) and enable **Developer mode**.
 3. Choose **+ (from .zip/.crx/.user.js)** and select the ZIP. That label was
-   observed on the installed Kiwi 137 build. Desktop Chromium uses an extracted
-   folder with **Load unpacked**.
+   observed on the installed Kiwi 137 build.
 4. Disable older Kiwoun copies (0.1.0 and the early 0.2.0 preview), and disable
    the **cssokoun** userscript for Okoun so only one layout runs.
 5. Finish or preserve any unsent draft, then open a normal Okoun club URL.
    Keep Kiwi's **Desktop site** off.
 
-The 0.2.25 ZIP is for the Kiwi test pass.
+## Install on desktop Chrome
+
+1. Download the same ZIP and extract it.
+2. Open `chrome://extensions` and enable **Developer mode**.
+3. Click **Load unpacked** and select the extracted folder containing
+   `manifest.json`.
+4. Open a normal Okoun club URL. Keep only one Kiwoun copy enabled.
 
 The reader shares one toolbar and menu across home, club, favourites, and
 other pages with the standard Okoun header. Pages that lack the required
