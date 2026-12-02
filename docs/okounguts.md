@@ -73,6 +73,7 @@ This is additional reference evidence, not a new live DOM audit.
 | Favourite rows `div.item`, `a.name[href^='/boards/']`, `b a[href^='/boards/']`, `.date`, `.descr`, checkbox | Detailed row hooks from the reference; known form/action and h3/item grouping were previously live verified. New row details remain reference-only. |
 | Post `.hilited`, `.ignored`, `.ignored-body` | Native hash highlighting verified on Pixel; ignored-state CSS and reveal handler read from native sources, with synthetic behavior checks. No real ignore preference was changed. |
 | Direct post child `.title` | Verified as a direct `div.title` on Pixel, including the authorized test post. Excludes unrelated titles nested in body HTML. |
+| Native inline reply quote | Live Kiwi verified `div.item[id^="article-"] > .content > .confirm.reply > .item` with direct `.ico.user`, `.meta > .user` and `.content`. Its legacy desktop gutter can constrain the author even when no date is present. |
 
 Only native forms/rows are returned; the archive's custom drawer and generated
 controls are not native selectors. No background fetching or source importing

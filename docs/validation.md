@@ -1,5 +1,15 @@
 # Validation log
 
+## 0.2.20 — native inline reply quote
+
+- Inspected the current live Kiwi tab at 374 CSS px. Native reply quotes
+  reserved a desktop gutter and date column, splitting the author across
+  four lines and leaving a 50 px avatar. Applied a CSS preview in place.
+  The author fit on one line, the avatar box measured 22 px, and the quoted
+  body used the full quote width.
+- Installed the ZIP and checked the same geometry on a synthetic board in
+  Kiwi. Chromium covers the legacy gutter, author, and quoted body at 320 px.
+
 ## 0.2.19 — shared timestamp style
 
 - Confirmed that the live Okoun permalink uses Czech dates with a written

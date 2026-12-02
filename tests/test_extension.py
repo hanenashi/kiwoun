@@ -1087,6 +1087,42 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.page.locator("#article-101 .ico img").count(), 0)
         self.assertTrue(self.page.locator("#article-101 .content").is_visible())
 
+    def test_native_inline_reply_quote_uses_compact_avatar_and_full_width(self):
+        self.page.set_viewport_size({"width": 320, "height": 760})
+        post = self.page.locator("#article-100")
+        post.locator(":scope > .content").evaluate("""node => {
+            node.insertAdjacentHTML('beforeend', `
+              <style>
+                .confirm.reply > .item > .ico.user { float:left; width:50px; height:50px; }
+                .confirm.reply > .item > .meta { margin-left:64px; padding-right:229px; }
+                .confirm.reply > .item > .content { padding-left:64px; }
+              </style>
+              <div class="confirm reply"><div class="item reset-f new">
+                <div class="ico user"><img width="50" height="50" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"></div>
+                <div class="meta"><span class="user">Synthetic reply author</span></div>
+                <div class="content"><div class="markdown">Synthetic quoted reply</div></div>
+              </div></div>`);
+        }""")
+        quote = post.locator(":scope > .content > .confirm.reply > .item")
+        metrics = quote.evaluate("""node => {
+            const rect = selector => node.querySelector(selector).getBoundingClientRect();
+            const avatar = rect('.ico.user img'), meta = rect('.meta'), author = rect('.meta .user');
+            const body = rect(':scope > .content');
+            return {avatar: avatar.width, meta: meta.width, authorHeight: author.height,
+                aligned: Math.abs(avatar.top + avatar.height / 2 - (meta.top + meta.height / 2)) < 1,
+                body: body.width, quote: node.getBoundingClientRect().width,
+                padding: getComputedStyle(node.querySelector(':scope > .content')).paddingLeft};
+        }""")
+        self.assertEqual(metrics["avatar"], 22)
+        self.assertGreater(metrics["meta"], 120)
+        self.assertLess(metrics["authorHeight"], 30)
+        self.assertTrue(metrics["aligned"])
+        self.assertAlmostEqual(metrics["body"], metrics["quote"], delta=1)
+        self.assertEqual(metrics["padding"], "0px")
+        self.assertEqual(post.locator(".kiwoun-post-header img").bounding_box()["width"], 28)
+        self.assertTrue(quote.get_by_text("Synthetic quoted reply").is_visible())
+        self.page.screenshot(path="/tmp/kiwoun-native-reply-320.png")
+
     def test_timestamp_toggle_updates_all_posts_and_preserves_permalinks(self):
         prague = ZoneInfo("Europe/Prague")
         now = datetime.now(timezone.utc)

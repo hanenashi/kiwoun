@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.20
+
+- Keep the author on one line in native inline reply quotes, use a 22 px
+  avatar, and make the quoted text full width.
+
 ## 0.2.19
 
 - Show compact Czech relative timestamps. Tap a date to switch all post
