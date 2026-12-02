@@ -102,7 +102,7 @@ post was required. No captured private HTML or screenshot belongs in this repo.
 | Posts | `div.item[id^='article-']` | Scope by ID prefix; generic `.item` also means board rows and other objects. |
 | Unread posts | `div.item.new[id^='article-']` | Verified on a longer board; `.o-first` is separate and does not mean unread. |
 | Avatar | `.ico.user` within a post | Contains an `.ico-wrapper`, link, and image. |
-| Metadata | `.meta` within a post | Author `span.user`, optional description, date/permalink. |
+| Metadata | `.meta` within a post | Author `span.user`, optional description, date/permalink. The live Kiwi header also includes linked user appeals as direct `a.hpdescr` siblings of `span.descr`. |
 | Author | `.meta span.user` within a post | Return the node, not an invented account identifier. |
 | Permalink/date | `.meta a.date.link` within a post | Inside `.permalink`. Preserve original URL and hash. |
 | Content | `.content` within a post | `.content.yui-base` observed. Arbitrary user HTML can be nested here. |

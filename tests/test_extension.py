@@ -1132,6 +1132,10 @@ class ExtensionTests(unittest.TestCase):
         raw = [f"{date.day}.{months[date.month - 1]} {date.year} {date:%H:%M:%S}" for date in dates]
         exact = [f"{date.day}.{date.month}.{date.year} {date:%H:%M}" for date in dates]
         fixture = FIXTURE.replace('>Today</a>', f'>{raw[0]}</a>').replace('>Yesterday</a>', f'>{raw[1]}</a>')
+        fixture = fixture.replace('</head>', '''<style>.meta .permalink {max-width:106px !important}
+            .meta button {width:82px !important}</style></head>''')
+        fixture = fixture.replace('<span class="permalink">', '<a class="hpdescr" href="/appeal">Custom appeal</a><span class="permalink">')
+        fixture = fixture.replace('A readable post', '<a class="hpdescr" href="/body-link">Regular post link</a> A readable post')
         fixture = fixture.replace('<a class="reply" href="?replyTo=100">',
             '<a class="prev" href="#article-101">Parent</a><a class="reply" href="?replyTo=100">')
         self.page.route(TARGET, lambda route: route.fulfill(
@@ -1147,6 +1151,9 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(permalink.text_content(), raw[0])
         self.assertEqual(permalink.get_attribute("href"), "?p=100")
         self.assertEqual(first.get_attribute("title"), raw[0])
+        self.assertTrue(self.page.locator("#article-100 .meta a.hpdescr").is_hidden())
+        self.assertTrue(self.page.locator("#article-100 .meta .user a").is_visible())
+        self.assertTrue(self.page.get_by_role("link", name="Regular post link").is_visible())
         self.page.locator("#article-100 .kiwoun-parent > summary").click()
         preview = self.page.locator("#article-100 .kiwoun-parent-heading .kiwoun-timestamp")
         preview.click()

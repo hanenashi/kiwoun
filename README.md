@@ -5,10 +5,11 @@ mobile layout and responsive desktop controls. It keeps page navigation compact
 and bundles its styles locally, so it does not wait for GitHub downloads or
 image loading.
 
-Current prerelease: **[0.2.20](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.20)**.
+Current prerelease: **[0.2.21](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.21)**.
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
 
+Version 0.2.21 hides linked user appeals and gives full timestamps room.
 Version 0.2.20 fixes author wrapping and oversized avatars in native reply quotes.
 Version 0.2.19 adds compact timestamps. Tap one date to switch all dates
 between relative and exact labels. Use **#** to follow the original post link.
@@ -33,7 +34,7 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 
 ## Install on Kiwi
 
-1. Download **[kiwoun-0.2.20.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.20/kiwoun-0.2.20.zip)**.
+1. Download **[kiwoun-0.2.21.zip](https://github.com/hanenashi/kiwoun/releases/download/v0.2.21/kiwoun-0.2.21.zip)**.
    This repository is private, so GitHub downloads require access to it.
 2. In Kiwi open **Extensions** (`chrome://extensions`) and enable **Developer mode**.
 3. Choose **+ (from .zip/.crx/.user.js)** and select the ZIP. That label was
@@ -44,7 +45,7 @@ The standalone Android preview bundles the same reader in GeckoView. See the
 5. Finish or preserve any unsent draft, then open a normal Okoun club URL.
    Keep Kiwi's **Desktop site** off.
 
-The 0.2.20 ZIP is for the Kiwi test pass.
+The 0.2.21 ZIP is for the Kiwi test pass.
 
 The reader shares one toolbar and menu across home and club pages.
 **Hledat kluby**, **Hledat v klubu**, **Čtení**, and **Účet a zprávy** each open
@@ -224,7 +225,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.2.20.zip`, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.2.21.zip`, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

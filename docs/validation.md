@@ -1,5 +1,18 @@
 # Validation log
 
+## 0.2.21 — linked appeals and timestamp width
+
+- In the current live Kiwi tab, linked user appeals used a separate
+  `a.hpdescr` element. The timestamp also clipped when that element was absent.
+  The in-place preview hid linked appeals and gave the timestamp its full
+  intrinsic width. Visible date labels fit and the page measured 374 CSS px
+  across, matching the phone viewport.
+- The Chromium timestamp fixture includes native width constraints and a
+  linked appeal. It verifies unclipped exact labels at 320 px, an intact
+  author profile link, and an unaffected link in the post body.
+- Installed the ZIP and verified on a synthetic board in Kiwi at 374 px
+  that both timestamp styles fit and the linked appeal is hidden.
+
 ## 0.2.20 — native inline reply quote
 
 - Inspected the current live Kiwi tab at 374 CSS px. Native reply quotes

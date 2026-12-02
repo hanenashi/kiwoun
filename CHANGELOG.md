@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.21
+
+- Hide linked custom user appeals in post headers and size timestamps to
+  show the full label alongside the permalink.
+
 ## 0.2.20
 
 - Keep the author on one line in native inline reply quotes, use a 22 px
