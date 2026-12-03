@@ -43,7 +43,6 @@ html[data-kiwoun-track-child] .kiwoun-home-directory ul[hidden] { display: none 
   min-height: 44px !important; font: inherit !important;
 }
 .kiwoun-club-tabs button[aria-pressed="true"] { box-shadow: inset 0 -2px var(--kiwoun-link); }
-.kiwoun-pane-tools .kiwoun-pane-reload { margin-inline-start: auto; min-width: 44px; }
 .kiwoun-pane-tools input, .kiwoun-pane-tools select { flex: 1 1 9rem; min-width: 0; min-height: 44px; font: inherit; }
 .kiwoun-pane-list { list-style: none; margin: 0; padding: 0 10px; }
 .kiwoun-pane-list li { display: flex; gap: 10px; align-items: center; border-bottom: 1px solid var(--kiwoun-border); }
@@ -85,8 +84,9 @@ html:is([data-kiwoun-track], [data-kiwoun-track-child]) #kiwoun-toolbar[data-pag
 .kiwoun-thread-header-cue .kiwoun-parent-icon + .kiwoun-parent-icon { margin-inline-start: -3px; }
 
 .kiwoun-pull-hint {
-  position: fixed; inset: 54px auto auto 50%; transform: translateX(-50%); z-index: 16000;
-  padding: 5px 12px; border-radius: 16px; background: var(--kiwoun-toolbar-bg);
-  border: 1px solid var(--kiwoun-border); color: var(--kiwoun-text); white-space: nowrap;
-  font: 14px/1.4 system-ui, sans-serif; pointer-events: none;
+  position: fixed; inset: 0 auto auto 50%; transform: translate(-50%, var(--kiwoun-pull-y));
+  z-index: 16000; display: grid; place-items: center; width: 40px; height: 40px;
+  border-radius: 50%; background: var(--kiwoun-toolbar-bg); border: 1px solid var(--kiwoun-border);
+  color: var(--kiwoun-text); font: 26px/1 system-ui, sans-serif; pointer-events: none;
 }
+.kiwoun-pull-hint[data-ready] { color: var(--kiwoun-link); border-color: currentColor; }

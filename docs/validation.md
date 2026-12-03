@@ -1,5 +1,9 @@
 # Validation log
 
+## 0.3.10-sliding.11 — refresh arrow and compact startup
+
+Chromium touch tests checked the circular arrow before and after the refresh threshold and confirmed that only a completed pull requests favourites. The startup fixture held a parser-blocking script past the old deadline and verified that the compact toolbar was the first visible header. The plain-Okoun link opened a new tab with neither the extension toolbar nor its CSS.
+
 ## 0.3.9-sliding.10 — pull to refresh
 
 On Pixel Kiwi, a short pull on Home cancelled and a longer pull refreshed Home inside the track. Checked refresh of the favourites list, a direct club and its loaded frame. A temporary draft blocked refresh, and a subsequent pull fetched the club with GET. The Chromium fixture checks that a short pull leaves the request count unchanged and a full pull retrieves favourites once.

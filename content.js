@@ -1,13 +1,16 @@
 /* Kiwoun: native Okoun controls, bundled styling, local preferences. */
 (() => {
   'use strict';
-  if (window !== window.top && !globalThis.KiwounSliding.isManagedFrame()) return;
+  if (window !== window.top && !globalThis.KiwounSliding.isManagedFrame()) {
+    document.documentElement.dataset.kiwounNativeHeader = '';
+    return;
+  }
   if (globalThis.__kiwounLoaded) return;
   globalThis.__kiwounLoaded = true;
 
   const DEFAULTS = Object.freeze({
     fontSize: 18, theme: 'light', jumpToUnread: true, sortFavorites: 'native', desktopFavoritesOpen: false,
-    exactTimestamps: false, compactHeader: true,
+    exactTimestamps: false,
   });
   const MIN_FONT_SIZE = 12;
   const MAX_FONT_SIZE = 36;
@@ -19,7 +22,7 @@
   let favoritesDrawer;
   let toolbarMenu;
   let preferencesReady = !globalThis.chrome?.storage?.local;
-  let compactHeaderForPage;
+  let headerSettled;
   const readingNavigation = globalThis.KiwounReadingNavigation.create();
   const readingBookmark = globalThis.KiwounReadingBookmark.create({
     element, closeMenus() {
@@ -31,27 +34,12 @@
     element, icon, parseUrl, getSettings: () => settings, closeMenus,
     updateSettings: changes => saveSettings({ ...settings, ...changes }),
   });
-  const headerDeadline = setTimeout(() => {
-    compactHeaderForPage ??= false;
-    showHeader();
-  }, 1500);
-
-  function showHeader() {
-    clearTimeout(headerDeadline);
-    document.documentElement?.removeAttribute('data-kiwoun-header-pending');
-  }
-
   function settleHeader(isBoard, isHome) {
-    if (!preferencesReady || compactHeaderForPage !== undefined) return;
-    compactHeaderForPage = settings.compactHeader;
-    try {
-      if (compactHeaderForPage) {
-        const mounted = toolbar.mount(isBoard, isHome, controls);
-        if (mounted) ({ toolbarMenu, favoritesDrawer } = mounted);
-      }
-    } finally {
-      showHeader();
-    }
+    if (headerSettled) return;
+    headerSettled = true;
+    const mounted = toolbar.mount(isBoard, isHome, controls);
+    if (mounted) ({ toolbarMenu, favoritesDrawer } = mounted);
+    else document.documentElement.dataset.kiwounNativeHeader = '';
   }
 
   function normalize(value) {
@@ -63,7 +51,6 @@
       sortFavorites: globalThis.KiwounFavorites.normalizeOrder(value?.sortFavorites),
       desktopFavoritesOpen: value?.desktopFavoritesOpen === true,
       exactTimestamps: value?.exactTimestamps === true,
-      compactHeader: value?.compactHeader !== false,
     };
   }
 
@@ -81,7 +68,6 @@
       controls.fontExact.value = String(settings.fontSize);
       controls.theme.value = settings.theme;
       controls.jump.checked = settings.jumpToUnread;
-      controls.compact.checked = settings.compactHeader;
       controls.size.textContent = `${settings.fontSize} px`;
     }
     favoritesDrawer?.syncDesktop();
@@ -203,18 +189,16 @@
     const jumpLabel = element('label', { htmlFor: jump.id, className: 'kiwoun-checkbox' });
     jumpLabel.append(jump, ' Vždy přeskočit na první nepřečtený příspěvek');
     const theme = makeSelect('kiwoun-theme', 'Vzhled', THEMES);
-    const compact = element('input', { id: 'kiwoun-compact-header', type: 'checkbox' });
-    compact.setAttribute('aria-describedby', 'kiwoun-compact-header-note');
-    const compactLabel = element('label', { htmlFor: compact.id, className: 'kiwoun-checkbox' });
-    compactLabel.append(compact, ' Kompaktní záhlaví');
-    const compactNote = element('small', { id: 'kiwoun-compact-header-note' }, 'Platí při příštím otevření stránky.');
+    const plain = element('a', {
+      id: 'kiwoun-plain-home', href: '/?kiwoun=off', target: '_blank', rel: 'noopener',
+    }, 'Otevřít původní Okoun v nové kartě');
     const reset = element('button', { id: 'kiwoun-reset', type: 'button' }, 'Obnovit výchozí');
     const status = element('p', { id: 'kiwoun-status' });
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     panel.append(heading, element('label', { htmlFor: font.id }, 'Velikost textu'), fontRow);
     readingBookmark?.mountSettings(panel);
-    panel.append(jumpLabel, theme.label, compactLabel, compactNote, reset, status);
+    panel.append(jumpLabel, theme.label, reset, plain, status);
     root.append(toggle, panel);
     const header = document.querySelector('.head');
     (header || document.body).append(root);
@@ -224,7 +208,7 @@
       if (open) font.focus({ preventScroll: true });
       else toggle.focus();
     };
-    controls = { root, panel, toggle, size, font, fontExact, jump, compact, theme: theme.select, status, setOpen };
+    controls = { root, panel, toggle, size, font, fontExact, jump, theme: theme.select, status, setOpen };
     applySettings(settings);
     toggle.addEventListener('click', () => {
       if (!toolbarMenu) setOpen(panel.hidden);
@@ -240,10 +224,6 @@
       if (event.key === 'Enter') fontExact.blur();
     });
     jump.addEventListener('change', () => saveSettings({ ...settings, jumpToUnread: jump.checked }));
-    compact.addEventListener('change', () => {
-      status.textContent = '';
-      saveSettings({ ...settings, compactHeader: compact.checked });
-    });
     theme.select.addEventListener('change', () => saveSettings({ ...settings, theme: theme.select.value }));
     reset.addEventListener('click', () => saveSettings(DEFAULTS));
     document.addEventListener('pointerdown', event => {
@@ -709,7 +689,6 @@
       ensureViewport();
       if (document.documentElement && !document.documentElement.dataset.kiwoun) {
         document.documentElement.dataset.kiwoun = 'true';
-        if (compactHeaderForPage === undefined) document.documentElement.dataset.kiwounHeaderPending = '';
         applySettings(settings);
       }
       if (document.readyState !== 'loading') {
@@ -804,10 +783,6 @@
     chrome.storage.local.get(STORAGE_KEY, values => {
       if (!chrome.runtime.lastError) applySettings(values[STORAGE_KEY]);
       preferencesReady = true;
-      if (!settings.compactHeader) {
-        compactHeaderForPage ??= false;
-        showHeader();
-      }
       enhance();
     });
     chrome.storage.onChanged.addListener((changes, area) => {

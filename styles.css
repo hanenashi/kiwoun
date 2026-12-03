@@ -79,7 +79,7 @@ h4 { font-size: 1rem !important; }
 #adwrapper-lb, #adwrapper-bs, #adwrapper-sb { display: none !important; }
 /* The only permanent board chrome is one compact club toolbar. */
 #kiwoun-toolbar { display: flex; align-items: center; gap: 4px; position: sticky; top: 0; z-index: 10000; width: 100%; min-width: 0; min-height: var(--kiwoun-header-height); height: var(--kiwoun-header-height); padding: 2px 6px; border-bottom: 1px solid var(--kiwoun-border); background: var(--kiwoun-toolbar-bg); color: var(--kiwoun-text); }
-html[data-kiwoun-header-pending] :is(#body, body) > .head {
+html:not([data-kiwoun-native-header]) :is(#body, body) > .head {
   visibility: hidden !important;
   overflow: hidden !important;
   height: var(--kiwoun-header-height) !important;
@@ -356,8 +356,8 @@ button, input[type="submit"], .yui-button button { min-height: 2.45rem !importan
 #kiwoun-font-size { width: 100%; min-width: 0; height: 44px; margin: 0; accent-color: var(--kiwoun-link); }
 #kiwoun-font-exact { width: 100%; min-height: 44px; text-align: center; }
 #kiwoun-settings .kiwoun-checkbox { display: flex; align-items: center; gap: 8px; min-height: 44px; }
-#kiwoun-jump-unread, #kiwoun-compact-header { flex: 0 0 auto; accent-color: var(--kiwoun-link); }
-#kiwoun-compact-header-note { display: block; margin: -.5rem 0 .75rem; color: var(--kiwoun-muted); }
+#kiwoun-jump-unread { flex: 0 0 auto; accent-color: var(--kiwoun-link); }
+#kiwoun-plain-home { display: block; padding-block: 12px; }
 #kiwoun-favorites-panel[hidden] { display: none !important; }
 .kiwoun-favorites-modes { display: flex; gap: 6px; margin: 8px 0; }
 .kiwoun-favorites-modes[hidden], .kiwoun-favorites-tools > select[hidden] { display: none !important; }

@@ -7,7 +7,7 @@
   const cacheKey = `kiwounSlidingFavorites:${location.origin}`;
   const storage = globalThis.chrome?.storage?.local;
   const favorites = '/fav/topics';
-  let list, status, filter, order, reload, manage, getSettings, setOrder;
+  let list, status, filter, order, manage, getSettings, setOrder;
   let rows, recent = [], mode = 'favorites', loading, loadError;
 
   const directoryHeadings = { active: 'Aktuální diskuse', new: 'Nové kluby', topics: 'Témata' };
@@ -159,7 +159,7 @@
   function render() {
     if (!list) return;
     for (const [name, button] of tabs) button.setAttribute('aria-pressed', String(mode === name));
-    reload.hidden = manage.hidden = order.hidden = mode !== 'favorites';
+    manage.hidden = order.hidden = mode !== 'favorites';
     const byPath = new Map();
     for (const row of rows ?? []) {
       const url = boardUrl(row?.href);
@@ -345,15 +345,33 @@
   }
 
   function installTouch(documentRoot, onDrag, onRelease) {
-    let touch, hint;
+    const refreshThreshold = 80;
+    let touch, hint, armed = false;
     function pullHint(distance) {
-      if (!distance) { hint?.remove(); hint = null; return; }
+      if (!distance) {
+        hint?.remove();
+        hint = null;
+        armed = false;
+        return;
+      }
       if (!hint) {
         hint = node('div', '', { className: 'kiwoun-pull-hint' });
+        hint.setAttribute('aria-hidden', 'true');
+        hint.append(node('span', '↻'));
         (shell || document.body).append(hint);
       }
-      const text = distance >= 80 ? 'Uvolněte pro obnovení' : 'Táhněte pro obnovení';
-      if (hint.textContent !== text) hint.textContent = text;
+      hint.style.setProperty('--kiwoun-pull-y', `${Math.min(52, distance * .65) - 44}px`);
+      const ready = distance >= refreshThreshold;
+      if (ready && !armed) {
+        navigator.vibrate?.(12);
+        if (!reducedMotion.matches) {
+          hint.firstElementChild.animate([
+            { rotate: '0deg' }, { rotate: '24deg' }, { rotate: '-14deg' }, { rotate: '0deg' },
+          ], { duration: 240, easing: 'ease-in-out' });
+        }
+      }
+      armed = ready;
+      hint.toggleAttribute('data-ready', ready);
     }
     let suppressUntil = 0;
     documentRoot.addEventListener('touchstart', event => {
@@ -395,7 +413,7 @@
       suppressUntil = performance.now() + 300;
       if (pull) {
         pullHint(0);
-        if (event.type === 'touchend' && delta >= 80) {
+        if (event.type === 'touchend' && delta >= refreshThreshold) {
           if (isManagedFrame()) send('refresh');
           else void refreshPane();
         }
@@ -636,9 +654,6 @@
       tabs.set(name, button);
       bar.append(button);
     }
-    reload = node('button', '↻', { type: 'button', className: 'kiwoun-pane-reload' });
-    reload.setAttribute('aria-label', 'Obnovit oblíbené');
-    reload.addEventListener('click', () => { void refresh(); });
     filter = node('input', '', { type: 'search', placeholder: 'Filtrovat kluby' });
     filter.setAttribute('aria-label', 'Filtrovat kluby');
     filter.addEventListener('input', render);
@@ -649,7 +664,7 @@
     topicBack = node('button', '', { type: 'button' });
     topicBack.addEventListener('click', () => showList('topics', null));
     container.before(bar);
-    controls.append(topicBack, filter, order, reload);
+    controls.append(topicBack, filter, order);
     status = node('p', '', { className: 'kiwoun-pane-status' });
     status.setAttribute('role', 'status');
     list = node('ul', '', { className: 'kiwoun-pane-list' });

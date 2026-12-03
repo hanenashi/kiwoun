@@ -659,8 +659,12 @@ class ExtensionTests(unittest.TestCase):
             touch("touchStart", 180, 280)
             touch("touchMove", 180, 305)
             touch("touchMove", 180, 280 + distance)
+            indicator = self.page.locator(".kiwoun-pull-hint")
+            self.assertEqual(indicator.inner_text(), "↻")
+            self.assertEqual(indicator.get_attribute("data-ready") is not None, distance >= 80)
             touch("touchEnd")
 
+        self.assertEqual(panes.nth(2).locator(".kiwoun-pane-reload").count(), 0)
         pull(42)
         self.assertEqual(requests.count(favorites), 1)
         with self.page.expect_response(favorites):
@@ -1853,17 +1857,12 @@ class ExtensionTests(unittest.TestCase):
                     self.assertTrue(page.locator("#article-101 > .content").is_visible())
                     self.assertEqual(page.locator("#kiwoun-toolbar").count(), 0)
                     if timeout:
-                        header.wait_for(timeout=4500)
+                        page.wait_for_timeout(1700)
+                        self.assertTrue(header.is_hidden())
                     scripts[0].fulfill(status=200, content_type="text/javascript", body="")
                     page.wait_for_load_state("domcontentloaded")
-                    if timeout:
-                        self.assertTrue(header.is_visible())
-                        self.assertEqual(page.locator("#kiwoun-toolbar").count(), 0)
-                        self.assertTrue(page.locator("#kiwoun-toggle").is_visible())
-                    else:
-                        page.locator("#kiwoun-toolbar").wait_for()
-                        self.assertEqual(header.count(), 0)
-                    self.assertIsNone(page.locator("html").get_attribute("data-kiwoun-header-pending"))
+                    page.locator("#kiwoun-toolbar").wait_for()
+                    self.assertEqual(header.count(), 0)
                 finally:
                     page.close()
 
@@ -1891,33 +1890,20 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.page.locator("#kiwoun-toolbar").count(), 0)
         self.assertTrue(self.page.locator(".head .menu form").is_visible())
 
-    def test_native_header_fallback_applies_on_next_navigation(self):
-        compact = self.page.get_by_role("checkbox", name="Kompaktní záhlaví")
-        toolbar = self.page.locator("#kiwoun-toolbar")
-        self.page.locator("#post-body").evaluate("node => node.value = 'Unsent native draft'")
+    def test_plain_home_opens_without_extension_assets(self):
         self.open_settings()
-        compact.uncheck()
-        self.page.get_by_text("Uloženo v tomto prohlížeči.").wait_for()
-        self.assertEqual(self.page.url, TARGET)
-        self.assertTrue(toolbar.is_visible())
-        self.assertEqual(self.page.locator("#post-body").input_value(), "Unsent native draft")
-        self.assertEqual(self.page.evaluate("window.fixtureSubmits"), 0)
-        self.page.goto(TARGET + "?f=20")
-        self.page.locator("#article-100 .kiwoun-post-header").wait_for()
-        self.assertEqual(toolbar.count(), 0)
-        native = self.page.locator(".head")
-        self.assertTrue(native.locator(".menu form").is_visible())
-        self.assertTrue(native.locator(".user #logout-form").is_visible())
-        self.assertTrue(native.locator("h1 a").is_visible())
-        native.get_by_role("button", name="Nastavení Kiwoun").click()
-        self.assertFalse(compact.is_checked())
-        self.page.screenshot(path="/tmp/kiwoun-header-fallback.png")
-        compact.check()
-        self.page.get_by_text("Uloženo v tomto prohlížeči.").wait_for()
-        self.assertEqual(toolbar.count(), 0)
-        self.page.goto(TARGET)
-        toolbar.wait_for()
-        self.assertEqual(self.page.locator(".head .menu form").count(), 1)
+        self.assertEqual(self.page.locator("#kiwoun-compact-header").count(), 0)
+        with self.page.expect_popup() as popup:
+            self.page.get_by_role("link", name="Otevřít původní Okoun v nové kartě").click()
+        plain = popup.value
+        try:
+            plain.wait_for_load_state("domcontentloaded")
+            self.assertTrue(plain.url.endswith("/?kiwoun=off"))
+            self.assertEqual(plain.locator("#kiwoun-toolbar").count(), 0)
+            self.assertEqual(plain.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--kiwoun-header-height')"), "")
+            self.assertTrue(plain.locator("#body > .head").is_visible())
+        finally:
+            plain.close()
 
     def test_home_toolbar_and_directory_reflow_with_one_search_form(self):
         home = "https://www.okoun.cz/"
