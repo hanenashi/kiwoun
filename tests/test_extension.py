@@ -515,6 +515,8 @@ class ExtensionTests(unittest.TestCase):
             '<div class="actions"><a class="thread" href="?rootId=100">Vlákno</a><a class="reply" href="?replyTo=100">')
         club_fixture = club_fixture.replace('<a class="reply" href="?replyTo=101">',
             '<a class="thread" href="?rootId=100">Vlákno</a><a class="reply" href="?replyTo=101">')
+        club_fixture = club_fixture.replace('<a class="reply" href="?replyTo=101">',
+            '<a class="prev" href="#article-100">Parent</a><a class="reply" href="?replyTo=101">')
         directory = ('<section><h3>Aktuální diskuse</h3><ul><li><a href="/boards/active">Active club</a></li></ul></section>'
                      '<section><h3>Nové kluby</h3><ul><li><a href="/boards/new">New club</a></li></ul></section>'
                      '<section><h3>Témata</h3><div><a href="/topics/test">Test topic</a></div></section>')
@@ -624,6 +626,26 @@ class ExtensionTests(unittest.TestCase):
         body = club_frame.locator("#post-body")
         body.evaluate("element => element.value = 'Unsent draft'")
         cue = club_frame.locator("#article-100").get_by_role("link", name="Zobrazit vlákno")
+        reply_cue = club_frame.locator("#article-99 .kiwoun-track-thread")
+
+        def hold(control):
+            control.scroll_into_view_if_needed()
+            bounds = control.bounding_box()
+            x = bounds["x"] + bounds["width"] / 2
+            y = bounds["y"] + bounds["height"] / 2
+            touch("touchStart", x, y)
+            self.page.wait_for_timeout(510)
+            touch("touchEnd")
+
+        hold(reply_cue)
+        self.assertEqual(club_frame.locator(".kiwoun-track-thread[data-kiwoun-inline]").count(), 2)
+        self.assertEqual(reply_cue.get_attribute("aria-expanded"), "false")
+        reply_cue.click()
+        club_frame.locator("#article-99 .kiwoun-parent[open] .kiwoun-parent-card").first.wait_for()
+        self.assertEqual(track.get_attribute("data-active"), "club")
+        hold(reply_cue)
+        self.assertEqual(club_frame.locator(".kiwoun-track-thread[data-kiwoun-inline]").count(), 0)
+        self.assertEqual(track.get_attribute("data-active"), "club")
         cue.click()
         wait_active("thread")
         panes.nth(4).frame_locator("iframe").locator("#article-100").wait_for()

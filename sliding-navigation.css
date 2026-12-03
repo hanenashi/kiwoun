@@ -29,6 +29,10 @@ html[data-kiwoun-zoomed] .kiwoun-track-content { touch-action: auto; }
   min-width: 44px; min-height: 44px; margin-inline-start: auto; padding-inline: 4px;
   color: var(--kiwoun-link); text-decoration: none !important;
 }
+.kiwoun-track-thread { -webkit-touch-callout: none; user-select: none; }
+.kiwoun-parent[hidden], .kiwoun-parent > summary[hidden] { display: none !important; }
+.kiwoun-track-thread[data-kiwoun-inline]::after { content: '⌄'; }
+.kiwoun-track-thread[data-kiwoun-inline][aria-expanded="true"]::after { rotate: 180deg; }
 .kiwoun-track-thread::after { content: '›'; font: 22px/1 system-ui, sans-serif; }
 .kiwoun-track-pane:focus { outline: none; }
 [data-pane="favorites"] > .kiwoun-track-content { touch-action: auto; }

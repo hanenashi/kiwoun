@@ -10,7 +10,7 @@
 
   const DEFAULTS = Object.freeze({
     fontSize: 18, theme: 'light', jumpToUnread: true, sortFavorites: 'native', desktopFavoritesOpen: false,
-    exactTimestamps: false, lightbox: false, hideHome: false, saveDrafts: true,
+    exactTimestamps: false, lightbox: false, hideHome: false, saveDrafts: true, inlineReplies: false,
   });
   const MIN_FONT_SIZE = 12;
   const MAX_FONT_SIZE = 36;
@@ -54,6 +54,7 @@
       lightbox: value?.lightbox === true,
       hideHome: value?.hideHome === true,
       saveDrafts: value?.saveDrafts !== false,
+      inlineReplies: value?.inlineReplies === true,
     };
   }
 
@@ -61,7 +62,9 @@
     const next = normalize(value);
     const timestampsChanged = next.exactTimestamps !== settings.exactTimestamps;
     const jumpChanged = next.jumpToUnread !== settings.jumpToUnread;
+    const replyModeChanged = next.inlineReplies !== settings.inlineReplies;
     settings = next;
+    if (replyModeChanged) syncThreadCues();
     if (preferencesReady) globalThis.KiwounDrafts.prepare(settings.saveDrafts);
     globalThis.KiwounImageViewer.configure(settings.lightbox);
     globalThis.KiwounSliding.syncHome(settings.hideHome);
@@ -512,6 +515,18 @@
     state.request = request;
     const { preview, entry } = state;
     preview.replaceChildren();
+    if (!entry.reference && state.cue) {
+      for (const reply of state.entries.values()) {
+        if (reply.reference?.sameBoard && reply.reference.id === entry.post.id &&
+            !reply.parts.ignored && !reply.post.classList.contains('held-item')) {
+          preview.append(replyCard({ parts: reply.parts, href: '#' + reply.post.id }));
+        }
+      }
+      if (!preview.childElementCount) {
+        preview.append(element('a', { href: state.cue.href, className: 'kiwoun-native-thread' }, 'Otevřít celé vlákno'));
+      }
+      return;
+    }
     const seen = new Set([entry.post.id]);
     let next = entry.reference;
     const footer = element('div', { className: 'kiwoun-parent-card' });
@@ -568,10 +583,10 @@
   const threadStrips = new WeakMap();
   const histories = new WeakMap();
 
-  function updateReplyHistory(entry, entries) {
+  function updateReplyHistory(entry, entries, cue = null) {
     const { post, reference } = entry;
     let state = histories.get(post);
-    if (!reference) {
+    if (!reference && !cue) {
       state?.request?.abort();
       state?.details.remove();
       histories.delete(post);
@@ -586,6 +601,7 @@
       state = { details, summary, preview };
       histories.set(post, state);
       details.addEventListener('toggle', () => {
+        if (settings.inlineReplies) state.cue?.setAttribute('aria-expanded', String(details.open));
         if (details.open) renderReplyPreview(state);
         else {
           state.request?.abort();
@@ -598,7 +614,11 @@
       const previous = state.history[index];
       return item.href !== previous.href || item.parts?.element !== previous.parts?.element;
     });
-    Object.assign(state, { history, entry, entries });
+    Object.assign(state, { history, entry, entries, cue });
+    state.summary.hidden = Boolean(cue);
+    if (cue) syncThreadCue(cue, state.details);
+    else state.details.hidden = false;
+
     if (changed && state.details.open) renderReplyPreview(state);
     updateReplyStrip(state);
   }
@@ -618,6 +638,59 @@
     state.summary.replaceChildren(...history.reverse().map(({ parts, remote }, index, strip) =>
       previewAvatar(parts, index === strip.length - 1, remote?.author, remote?.avatar)));
   }
+
+  function syncThreadCue(cue, details) {
+    cue.toggleAttribute('data-kiwoun-inline', settings.inlineReplies);
+    details.hidden = !settings.inlineReplies;
+    if (settings.inlineReplies) {
+      cue.setAttribute('aria-label', 'Zobrazit odpovědi v příspěvku');
+      cue.setAttribute('aria-expanded', String(details.open));
+    } else {
+      details.open = false;
+      cue.setAttribute('aria-label', 'Zobrazit vlákno');
+      cue.removeAttribute('aria-expanded');
+    }
+  }
+
+  function syncThreadCues() {
+    document.querySelectorAll('.kiwoun-track-thread').forEach(cue => {
+      const state = histories.get(cue.parentElement);
+      if (state) syncThreadCue(cue, state.details);
+    });
+  }
+
+  let cuePress;
+  let heldCue;
+  function cancelCuePress() {
+    if (cuePress) clearTimeout(cuePress.timer);
+    cuePress = null;
+  }
+  document.addEventListener('pointerdown', event => {
+    cancelCuePress();
+    heldCue = null;
+    const cue = event.target.closest('.kiwoun-track-thread');
+    if (!cue || !event.isPrimary || event.button !== 0) return;
+    cuePress = { x: event.clientX, y: event.clientY, timer: setTimeout(() => {
+      cuePress = null;
+      if (!cue.isConnected) return;
+      heldCue = cue;
+      saveSettings({ ...settings, inlineReplies: !settings.inlineReplies });
+    }, 450) };
+  }, { passive: true });
+  document.addEventListener('pointermove', event => {
+    if (cuePress && Math.hypot(event.clientX - cuePress.x, event.clientY - cuePress.y) > 10) cancelCuePress();
+  }, { passive: true });
+  document.addEventListener('pointerup', cancelCuePress);
+  document.addEventListener('pointercancel', cancelCuePress);
+  document.addEventListener('contextmenu', event => {
+    if (event.pointerType === 'touch' && event.target.closest('.kiwoun-track-thread')) event.preventDefault();
+  });
+  document.addEventListener('click', event => {
+    if (!heldCue?.contains(event.target)) return;
+    heldCue = null;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
 
   function enhancePosts() {
     const entries = replyEntries(globalThis.Okounguts.allPosts());
@@ -675,19 +748,21 @@
         readingBookmark?.mountPost(panel, entry.parts.id);
       }
       if (threadHref && globalThis.KiwounSliding.canOpenThread()) {
-        const inline = histories.get(post);
-        if (inline) {
-          inline.request?.abort();
-          inline.details.remove();
-          histories.delete(post);
-        }
         let cue = post.querySelector(':scope > .kiwoun-track-thread');
         if (!cue) {
           cue = element('a', { className: 'kiwoun-track-thread' });
-          cue.setAttribute('aria-label', 'Zobrazit vlákno');
+          cue.addEventListener('click', event => {
+            if (!settings.inlineReplies || event.defaultPrevented || event.button !== 0 ||
+                event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            const state = histories.get(post);
+            if (!state) return;
+            event.preventDefault();
+            state.details.open = !state.details.open;
+          });
           post.append(cue);
         }
         if (cue.href !== threadHref) cue.href = threadHref;
+        updateReplyHistory(entry, entries, cue);
         const parents = replyHistory(entry, entries, true).reverse();
         const strip = parents.length ? parents : [{ parts: entry.parts }];
         const fingerprint = JSON.stringify(strip.map(({ href, parts, remote }) =>
