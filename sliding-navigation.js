@@ -362,13 +362,10 @@
       }
       hint.style.setProperty('--kiwoun-pull-y', `${Math.min(52, distance * .65) - 44}px`);
       const ready = distance >= refreshThreshold;
-      if (ready && !armed) {
-        if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(12);
-        if (!reducedMotion.matches) {
-          hint.firstElementChild.animate([
-            { rotate: '0deg' }, { rotate: '24deg' }, { rotate: '-14deg' }, { rotate: '0deg' },
-          ], { duration: 240, easing: 'ease-in-out' });
-        }
+      if (ready && !armed && !reducedMotion.matches) {
+        hint.firstElementChild.animate([
+          { rotate: '0deg' }, { rotate: '24deg' }, { rotate: '-14deg' }, { rotate: '0deg' },
+        ], { duration: 240, easing: 'ease-in-out' });
       }
       armed = ready;
       hint.toggleAttribute('data-ready', ready);
@@ -418,6 +415,8 @@
       if (pull) {
         pullHint(0);
         if (event.type === 'touchend' && delta >= refreshThreshold) {
+          // A touch grants user activation on release, after the arrow reaches its threshold.
+          if (event.isTrusted && navigator.userActivation?.isActive) navigator.vibrate?.(12);
           if (isManagedFrame()) send('refresh');
           else void refreshPane();
         }
