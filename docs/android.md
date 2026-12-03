@@ -68,8 +68,7 @@ native sign-in.
 ## Saved Okoun login
 
 Kiwoun shows a native save prompt when Gecko detects a submitted Okoun login.
-Choose **Uložit** to save it. On the signed-out page, open **Uložené přihlášení**
-and tap a username to fill the original form. Press Okoun’s sign-in button to
+Choose **Uložit** to save it. On the signed-out page, focus either field in the Okoun login form, then open **Uložené přihlášení** and tap a username to fill the original form. Press Okoun’s sign-in button to
 submit. To remove one saved account, choose **Spravovat účty**, tap the username,
 then confirm **Zapomenout**.
 

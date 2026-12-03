@@ -1,7 +1,9 @@
 package dev.hanenashi.kiwoun;
 
+import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.util.SparseArray;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.Toast;
@@ -19,18 +21,35 @@ final class LoginFillControl implements Autofill.Delegate {
     private final OkounLogins logins;
     private final Button button;
     private URI page;
+    private Fields pressedFields;
 
+    @SuppressLint("ClickableViewAccessibility")
     LoginFillControl(GeckoSession session, OkounLogins logins, Button button) {
         this.session = session;
         this.systemAutofill = session.getAutofillDelegate();
         this.logins = logins;
         this.button = button;
+        button.setOnTouchListener((view, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                pressedFields = findFields();
+            } else if (event.getActionMasked() == MotionEvent.ACTION_UP
+                    || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                // Let the native click consume the focused fields before Gecko handles blur.
+                final Fields released = pressedFields;
+                button.postDelayed(() -> {
+                    if (pressedFields == released) pressedFields = null;
+                    refresh();
+                }, 200);
+            }
+            return false;
+        });
         button.setOnClickListener(view -> showActions());
         button.setVisibility(View.GONE);
         session.setAutofillDelegate(this);
     }
 
     void locationChanged(String location) {
+        pressedFields = null;
         try {
             page = URI.create(location);
         } catch (IllegalArgumentException ignored) {
@@ -47,6 +66,7 @@ final class LoginFillControl implements Autofill.Delegate {
 
     @Override
     public void onSessionCancel(GeckoSession source) {
+        pressedFields = null;
         if (systemAutofill != null) systemAutofill.onSessionCancel(source);
         button.setVisibility(View.GONE);
     }
@@ -72,6 +92,7 @@ final class LoginFillControl implements Autofill.Delegate {
     @Override
     public void onNodeUpdate(GeckoSession source, Autofill.Node node, Autofill.NodeData data) {
         if (systemAutofill != null) systemAutofill.onNodeUpdate(source, node, data);
+        refresh();
     }
 
     @Override
@@ -83,14 +104,15 @@ final class LoginFillControl implements Autofill.Delegate {
     @Override
     public void onNodeBlur(GeckoSession source, Autofill.Node node, Autofill.NodeData data) {
         if (systemAutofill != null) systemAutofill.onNodeBlur(source, node, data);
+        button.post(this::refresh);
     }
 
     private void refresh() {
-        button.setVisibility(findFields() == null ? View.GONE : View.VISIBLE);
+        button.setVisibility(pressedFields == null && findFields() == null ? View.GONE : View.VISIBLE);
     }
 
     private void showActions() {
-        Fields shown = findFields();
+        Fields shown = pressedFields != null ? pressedFields : findFields();
         if (shown == null) {
             refresh();
             return;
@@ -127,7 +149,8 @@ final class LoginFillControl implements Autofill.Delegate {
     }
 
     private void fill(Fields shown, String id) {
-        Fields current = findFields();
+        if (!shown.page.equals(page)) return;
+        Fields current = findFields(shown.username);
         if (current == null || current.username != shown.username || current.password != shown.password) return;
         Autocomplete.LoginEntry login = logins.readAccount(current.host, id);
         if (login == null) {
@@ -142,12 +165,17 @@ final class LoginFillControl implements Autofill.Delegate {
     }
 
     private Fields findFields() {
-        if (page == null || page.getRawAuthority() == null) return null;
+        return findFields(session.getAutofillSession().getFocused());
+    }
+
+    private Fields findFields(Autofill.Node focused) {
+        if (focused == null || page == null || page.getRawAuthority() == null) return null;
         String host = OkounLogins.originHost(page.getScheme() + "://" + page.getRawAuthority());
         if (!logins.hasSavedLogin(host)) return null;
 
-        Fields found = null;
-        for (Autofill.Node form : session.getAutofillSession().getRoot().getChildren()) {
+        var autofill = session.getAutofillSession();
+
+        for (Autofill.Node form : autofill.getRoot().getChildren()) {
             if (!"form".equals(form.getTag()) || !host.equals(OkounLogins.originHost(form.getDomain()))
                     || !isLoginForm(form)) continue;
             Autofill.Node username = null;
@@ -159,11 +187,11 @@ final class LoginFillControl implements Autofill.Delegate {
                 if ("login".equals(name) && field.getHint() == Autofill.Hint.USERNAME) username = field;
                 if ("password".equals(name) && field.getHint() == Autofill.Hint.PASSWORD) password = field;
             }
-            if (username == null || password == null) continue;
-            if (found != null) return null;
-            found = new Fields(host, username, password);
+            if (username != null && password != null && (focused == username || focused == password)) {
+                return new Fields(page, host, username, password);
+            }
         }
-        return found;
+        return null;
     }
 
     private boolean isLoginForm(Autofill.Node form) {
@@ -173,21 +201,24 @@ final class LoginFillControl implements Autofill.Delegate {
                 || !"post".equalsIgnoreCase(form.getAttribute("method")) || action == null) return false;
         try {
             URI target = page.resolve(action);
+            String path = target.getPath();
             return target.getRawAuthority() != null
                     && OkounLogins.originHost(target.getScheme() + "://" + target.getRawAuthority()) != null
                     && page.getHost().equalsIgnoreCase(target.getHost())
-                    && "/".equals(target.getPath());
+                    && ("/".equals(path) || "/login.do".equals(path) || page.getPath().equals(path));
         } catch (IllegalArgumentException ignored) {
             return false;
         }
     }
 
     private static final class Fields {
+        final URI page;
         final String host;
         final Autofill.Node username;
         final Autofill.Node password;
 
-        Fields(String host, Autofill.Node username, Autofill.Node password) {
+        Fields(URI page, String host, Autofill.Node username, Autofill.Node password) {
+            this.page = page;
             this.host = host;
             this.username = username;
             this.password = password;
