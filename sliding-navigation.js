@@ -363,7 +363,7 @@
       hint.style.setProperty('--kiwoun-pull-y', `${Math.min(52, distance * .65) - 44}px`);
       const ready = distance >= refreshThreshold;
       if (ready && !armed) {
-        navigator.vibrate?.(12);
+        if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(12);
         if (!reducedMotion.matches) {
           hint.firstElementChild.animate([
             { rotate: '0deg' }, { rotate: '24deg' }, { rotate: '-14deg' }, { rotate: '0deg' },
