@@ -86,8 +86,8 @@
     return result;
   }
 
-  async function loadDirectory() {
-    if (directory?.[mode] || directoryRequest) return;
+  async function loadDirectory(force = false) {
+    if ((!force && directory?.[mode]) || directoryRequest) return;
     directoryError = false;
     directoryRequest = true;
     render();
@@ -310,16 +310,65 @@
     return point.clientX + (window.frameElement?.getBoundingClientRect().left ?? 0);
   }
 
+  function atRefreshTop(target) {
+    const child = isManagedFrame();
+    if (child ? !['home', 'club'].includes(kind()) : pending || current === SETTINGS) return false;
+    const scroller = child ? document.scrollingElement : slots[current].content;
+    if (!scroller || scroller.scrollTop > 1 || !scroller.contains(target)) return false;
+    for (let el = target; el && el !== scroller; el = el.parentElement) {
+      if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) return false;
+    }
+    return true;
+  }
+
+  async function refreshPane() {
+    if (pending || current === SETTINGS) return;
+    if (current === FAVORITES) {
+      if (mode === 'favorites') return refresh();
+      if (mode === 'recent') return selectMode('recent');
+      if (mode === 'topics' && selectedTopic) {
+        if (topicLists.get(selectedTopic.url.href)?.loading) return;
+        topicLists.delete(selectedTopic.url.href);
+        return openTopic(selectedTopic);
+      }
+      return loadDirectory(true);
+    }
+    const slot = slots[current];
+    const doc = slot.native ? document : slot.frame?.contentDocument;
+    if (!doc || !['club', 'home'].includes(kind(new URL(doc.URL)))) return;
+    if (hasDraft(doc)) {
+      window.alert('Obnovení přeskočeno. Máte rozepsaný příspěvek.');
+      return;
+    }
+    slot.href = doc.URL;
+    mountNativePage(current, true);
+  }
+
   function installTouch(documentRoot, onDrag, onRelease) {
-    let touch;
+    let touch, hint;
+    function pullHint(distance) {
+      if (!distance) { hint?.remove(); hint = null; return; }
+      if (!hint) {
+        hint = node('div', '', { className: 'kiwoun-pull-hint' });
+        (shell || document.body).append(hint);
+      }
+      const text = distance >= 80 ? 'Uvolněte pro obnovení' : 'Táhněte pro obnovení';
+      if (hint.textContent !== text) hint.textContent = text;
+    }
     let suppressUntil = 0;
     documentRoot.addEventListener('touchstart', event => {
-      if (event.touches.length !== 1 || getSelection()?.isCollapsed === false
+      if (event.touches.length !== 1) {
+        if (touch?.active && !touch.pull) onRelease(0);
+        touch = null;
+        pullHint(0);
+        return;
+      }
+      if (getSelection()?.isCollapsed === false
           || document.querySelector('dialog[open], #kiwoun-overflow[open], .kiwoun-post-menu[open]')
           || event.target.closest('.kiwoun-club-tabs, input, button, select, textarea, img, video, pre, table, iframe, [contenteditable], .kiwoun-table-scroll, .kiwoun-math-scroll-region')) return;
       const first = event.touches[0];
       if (first.clientX < 16 || first.clientX > innerWidth - 16) return;
-      touch = { id: first.identifier, x: trackX(first), y: first.clientY, delta: 0 };
+      touch = { id: first.identifier, x: trackX(first), y: first.clientY, delta: 0, atTop: atRefreshTop(event.target) };
     }, { passive: true });
     documentRoot.addEventListener('touchmove', event => {
       if (!touch || event.touches.length !== 1) return;
@@ -329,20 +378,28 @@
       const dy = Math.abs(point.clientY - touch.y);
       if (!touch.active) {
         if (Math.max(Math.abs(dx), dy) < 8) return;
-        if (Math.abs(dx) < dy * 1.25) { touch = null; return; }
+        touch.pull = touch.atTop && point.clientY > touch.y && dy > Math.abs(dx) * 1.4;
+        if (!touch.pull && Math.abs(dx) < dy * 1.25) { touch = null; return; }
         touch.active = true;
       }
       if (event.cancelable) event.preventDefault();
-      touch.delta = dx;
-      onDrag(dx);
+      touch.delta = touch.pull ? Math.max(0, point.clientY - touch.y) : dx;
+      if (touch.pull) pullHint(touch.delta);
+      else onDrag(dx);
     }, { passive: false });
     function finish(event) {
       if (!touch || ![...event.changedTouches].some(point => point.identifier === touch.id)) return;
-      const { active, delta } = touch;
+      const { active, delta, pull } = touch;
       touch = null;
       if (!active) return;
       suppressUntil = performance.now() + 300;
-      onRelease(event.type === 'touchcancel' ? 0 : delta);
+      if (pull) {
+        pullHint(0);
+        if (event.type === 'touchend' && delta >= 80) {
+          if (isManagedFrame()) send('refresh');
+          else void refreshPane();
+        }
+      } else onRelease(event.type === 'touchcancel' ? 0 : delta);
     }
     documentRoot.addEventListener('touchend', finish);
     documentRoot.addEventListener('touchcancel', finish);
@@ -395,7 +452,7 @@
   }
 
   function hasDraft(root) {
-    return [...(root?.querySelectorAll('#article-form-main textarea, #article-form-main input[name="title"], .replyForm textarea') ?? [])]
+    return [...(root?.querySelectorAll('#article-form-main textarea, #article-form-main input[name="title"], .replyForm textarea, .replyForm input[name="title"]') ?? [])]
       .some(field => field.value);
   }
 
@@ -472,10 +529,10 @@
     }
   }
 
-  function mountNativePage(index) {
+  function mountNativePage(index, force = false) {
     const slot = slots[index];
     const href = slot.href || (index === HOME ? new URL('/', location.origin).href : null);
-    if (!href || slot.loadedHref === href || (slot.native && !slot.href)) return;
+    if (!href || (!force && slot.loadedHref === href) || (slot.native && !slot.href)) return;
     const iframe = node('iframe', '', { name: `kiwoun-track-${slot.name}`, title: slot.title, src: href });
     iframe.setAttribute('referrerpolicy', 'same-origin');
     const fallback = node('p', '', { className: 'kiwoun-track-fallback', hidden: true });
@@ -612,7 +669,8 @@
     const slot = slots[current];
     if (event.source !== slot.frame?.contentWindow) return;
     const { type, value } = event.data;
-    if (type === 'drag') drag(value);
+    if (type === 'refresh') void refreshPane();
+    else if (type === 'drag') drag(value);
     else if (type === 'release') release(value);
     else if (type === 'thread' && current === CLUB) void openThread(value?.href, value?.postId);
     else if (type === 'threadReady' && current === THREAD) showThreadCue();

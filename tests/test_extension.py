@@ -655,6 +655,18 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.page.url, home)
         self.assertEqual(self.page.evaluate("trackDocumentMarker"), marker)
         self.assertEqual(panes.count(), 5)
+        def pull(distance):
+            touch("touchStart", 180, 280)
+            touch("touchMove", 180, 305)
+            touch("touchMove", 180, 280 + distance)
+            touch("touchEnd")
+
+        pull(42)
+        self.assertEqual(requests.count(favorites), 1)
+        with self.page.expect_response(favorites):
+            pull(110)
+        self.assertEqual(requests.count(favorites), 2)
+        self.assertEqual(track.get_attribute("data-active"), "favorites")
         cdp.detach()
 
     def test_browser_back_restores_same_post_after_club_layout_changes(self):

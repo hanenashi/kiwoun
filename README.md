@@ -17,10 +17,10 @@ Selecting a club or native thread opens Okoun in its own slot. The thread header
 to the club keeps the native page and its unsent draft in place. Browser
 Back steps through the slots you visited. The address bar shows the outer
 document; Okoun's links and forms inside a slot retain their native targets.
-Short drags cancel and reduced motion keeps navigation instant.
+Pull down at the top of Home, Kluby, Club or Thread and release at the prompt to refresh the current pane. A draft in the current club or thread blocks refresh. Short drags cancel and reduced motion keeps navigation instant.
 
-Experimental release **0.3.8-sliding.9**. The ZIP is
-[`kiwoun-0.3.8.zip`](https://github.com/hanenashi/kiwoun/releases/download/v0.3.8-sliding.9/kiwoun-0.3.8.zip).
+Experimental release **0.3.9-sliding.10**. The ZIP is
+[`kiwoun-0.3.9.zip`](https://github.com/hanenashi/kiwoun/releases/download/v0.3.9-sliding.10/kiwoun-0.3.9.zip).
 
 A browser extension for reading **classic www.okoun.cz**, with a readable
 mobile layout and responsive desktop controls. It keeps page navigation compact
@@ -292,7 +292,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.3.8.zip` on the sliding branch, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.3.9.zip` on the sliding branch, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

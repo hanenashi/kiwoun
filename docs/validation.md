@@ -1,5 +1,9 @@
 # Validation log
 
+## 0.3.9-sliding.10 — pull to refresh
+
+On Pixel Kiwi, a short pull on Home cancelled and a longer pull refreshed Home inside the track. Checked refresh of the favourites list, a direct club and its loaded frame. A temporary draft blocked refresh, and a subsequent pull fetched the club with GET. The Chromium fixture checks that a short pull leaves the request count unchanged and a full pull retrieves favourites once.
+
 ## 0.3.8-sliding.9 — Home navigation
 
 On Pixel Kiwi, checked the centered Home title and tapped both directions. Kluby still populated Aktuální after hiding the directory on Home. Opened club search through the menu and checked the native create-club link. Also opened Home from a club and tapped Kluby inside the embedded Home page.

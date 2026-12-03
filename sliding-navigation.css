@@ -83,3 +83,10 @@ html:is([data-kiwoun-track], [data-kiwoun-track-child]) #kiwoun-toolbar[data-pag
 }
 .kiwoun-thread-header-cue .kiwoun-parent-icon { width: 17px; height: 17px; font: 10px/1 system-ui, sans-serif; }
 .kiwoun-thread-header-cue .kiwoun-parent-icon + .kiwoun-parent-icon { margin-inline-start: -3px; }
+
+.kiwoun-pull-hint {
+  position: fixed; inset: 54px auto auto 50%; transform: translateX(-50%); z-index: 16000;
+  padding: 5px 12px; border-radius: 16px; background: var(--kiwoun-toolbar-bg);
+  border: 1px solid var(--kiwoun-border); color: var(--kiwoun-text); white-space: nowrap;
+  font: 14px/1.4 system-ui, sans-serif; pointer-events: none;
+}
