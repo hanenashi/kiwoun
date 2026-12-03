@@ -347,6 +347,23 @@
   function installTouch(documentRoot, onDrag, onRelease) {
     const refreshThreshold = 80;
     let touch, hint, armed = false;
+    // A frame has its own visual viewport, but browser pinch zoom belongs to the top page.
+    const viewport = window.top.visualViewport;
+    const zoomed = () => (viewport?.scale ?? 1) > 1.01;
+    function syncZoom() {
+      document.documentElement.toggleAttribute('data-kiwoun-zoomed', zoomed());
+      if (!zoomed() || !touch) return;
+      if (touch.active && !touch.pull) onRelease(0);
+      touch = null;
+      pullHint(0);
+    }
+    function observeZoom() {
+      syncZoom();
+      viewport?.addEventListener('resize', syncZoom);
+    }
+    observeZoom();
+    window.addEventListener('pageshow', observeZoom);
+    window.addEventListener('pagehide', () => viewport?.removeEventListener('resize', syncZoom));
     function pullHint(distance) {
       if (!distance) {
         hint?.remove();
@@ -372,7 +389,7 @@
     }
     let suppressUntil = 0;
     documentRoot.addEventListener('touchstart', event => {
-      if (event.touches.length !== 1) {
+      if (event.touches.length !== 1 || zoomed()) {
         if (touch?.active && !touch.pull) onRelease(0);
         touch = null;
         pullHint(0);

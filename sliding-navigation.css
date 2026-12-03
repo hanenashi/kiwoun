@@ -14,6 +14,8 @@ html[data-kiwoun-track] body { overflow: hidden !important; }
 .kiwoun-track-content > iframe[hidden], .kiwoun-track-fallback[hidden] { display: none !important; }
 .kiwoun-track-empty, .kiwoun-track-fallback { padding: 16px; color: var(--kiwoun-muted); }
 html[data-kiwoun-track-child] { touch-action: pan-y pinch-zoom; overscroll-behavior: contain; }
+html[data-kiwoun-zoomed][data-kiwoun-track-child],
+html[data-kiwoun-zoomed] .kiwoun-track-content { touch-action: auto; }
 
 .kiwoun-track-pane #kiwoun-settings {
   position: static !important; max-width: none !important; max-height: none;
