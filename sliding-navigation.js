@@ -278,6 +278,12 @@
     const link = event.target.closest('a[href]');
     if (!link || !plainClick(event, link)) return;
     const destination = new URL(link.href);
+    if (isManagedFrame() && destination.origin !== location.origin
+        && ['http:', 'https:'].includes(destination.protocol) && !link.hasAttribute('download')) {
+      link.target = '_blank';
+      link.relList.add('noopener');
+      return;
+    }
     if (kind(destination) === 'home'
         && ((isManagedFrame() && window.name !== 'kiwoun-track-home') || (shell && current !== HOME))) {
       event.preventDefault();

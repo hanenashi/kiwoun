@@ -19,8 +19,8 @@ Back steps through the slots you visited. The address bar shows the outer
 document; Okoun's links and forms inside a slot retain their native targets.
 Pull down at the top of Home, Kluby, Club or Thread and release when the circular arrow changes colour to refresh the current pane. Kiwoun silently saves one draft per club in extension-local storage. A main draft is filled on return. A reply draft is filled when its reply editor opens. Turn off draft saving in Settings to clear saved drafts and discard the current draft when leaving. Removing the extension clears its saved drafts. Short drags cancel and reduced motion keeps navigation instant.
 
-Experimental release **0.3.17-sliding.18**. The ZIP is
-[`kiwoun-0.3.17.zip`](https://github.com/hanenashi/kiwoun/releases/download/v0.3.17-sliding.18/kiwoun-0.3.17.zip).
+Experimental release **0.3.18-sliding.19**. The ZIP is
+[`kiwoun-0.3.18.zip`](https://github.com/hanenashi/kiwoun/releases/download/v0.3.18-sliding.19/kiwoun-0.3.18.zip).
 
 A browser extension for reading **classic www.okoun.cz**, with a readable
 mobile layout and responsive desktop controls. It keeps page navigation compact
@@ -289,7 +289,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.3.17.zip` on the sliding branch, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.3.18.zip` on the sliding branch, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.
