@@ -50,7 +50,7 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(scripts[0]["run_at"], "document_start")
         self.assertEqual(scripts[0]["js"], [
             "okounguts.js", "reading-navigation.js", "reading-bookmark.js", "recent-clubs.js", "sliding-navigation.js", "favorites.js",
-            "image-viewer.js", "toolbar.js", "content.js",
+            "image-viewer.js", "toolbar.js", "drafts.js", "content.js",
         ])
         self.assertTrue(scripts[0]["css"])
         for name in scripts[0]["js"] + scripts[0]["css"]:
@@ -104,6 +104,10 @@ class ExtensionTests(unittest.TestCase):
         self.page.goto(TARGET)
         self.page.locator("#kiwoun-toggle").wait_for(state="attached")
         self.open_settings()
+        # Drafts survive navigation and tests reuse the same browser profile and club URL.
+        autosave = self.page.locator("#kiwoun-save-drafts")
+        autosave.uncheck()
+        self.page.locator("#post-body").evaluate("field => field.value = ''")
         self.page.locator("#kiwoun-reset").click()
         self.page.locator("#kiwoun-menu-close").click()
         self.page.evaluate("document.querySelectorAll('details').forEach(node => node.open = false)")
@@ -665,6 +669,7 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.page.url, home)
         self.assertEqual(self.page.evaluate("trackDocumentMarker"), marker)
         self.assertEqual(panes.count(), 5)
+        self.assertEqual(body.input_value(), "Unsent draft")
         def pull(distance):
             touch("touchStart", 180, 280)
             touch("touchMove", 180, 305)
@@ -1548,6 +1553,43 @@ class ExtensionTests(unittest.TestCase):
         self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"), 391)
         self.assertEqual(self.page.locator("form form").count(), 0)
         self.page.screenshot(path="/tmp/kiwoun-post-result-fixture.png", full_page=False)
+
+    def test_drafts_restore_per_club_and_can_be_disabled(self):
+        first = self.page.locator("#article-form-main textarea")
+        title = self.page.locator("#article-form-main input[name=title]")
+        self.page.locator("#kiwoun-compose").click()
+        title.fill("Fixture draft title")
+        first.fill("Fixture draft text")
+        self.page.goto("https://www.okoun.cz/boards/other_fixture")
+        self.page.locator("#kiwoun-compose").click()
+        self.assertEqual(first.input_value(), "")
+        first.fill("Draft from another club")
+        self.page.goto(TARGET)
+        self.page.wait_for_function("document.querySelector('#post-body')?.value === 'Fixture draft text'")
+        self.assertEqual(title.input_value(), "Fixture draft title")
+        def open_reply():
+            self.page.locator("#article-100 .kiwoun-post-menu > summary").click()
+            self.page.locator("#article-100 .kiwoun-post-menu").get_by_role("button", name="Odpovědět").click()
+
+        open_reply()
+        reply = self.page.locator("#article-100 .replyForm textarea")
+        reply.fill("Fixture reply draft")
+        self.page.reload()
+        open_reply()
+        self.page.wait_for_function("document.querySelector('#article-100 .replyForm textarea')?.value === 'Fixture reply draft'")
+        self.page.locator("#kiwoun-compose").click()
+        first.fill("Fixture draft text")
+        self.open_settings()
+        self.page.locator("#kiwoun-save-drafts").uncheck()
+        self.page.get_by_text("Uloženo v tomto prohlížeči.").wait_for()
+        self.assertEqual(first.input_value(), "Fixture draft text")
+        self.page.reload()
+        self.page.locator("#kiwoun-compose").click()
+        self.assertEqual(first.input_value(), "")
+        first.fill("Discard this draft")
+        self.page.reload()
+        self.page.locator("#kiwoun-compose").click()
+        self.assertEqual(first.input_value(), "")
 
     def test_native_composer_has_no_avatar_gutter_and_wraps_tools(self):
         self.page.locator("#kiwoun-compose").click()

@@ -10,7 +10,7 @@
 
   const DEFAULTS = Object.freeze({
     fontSize: 18, theme: 'light', jumpToUnread: true, sortFavorites: 'native', desktopFavoritesOpen: false,
-    exactTimestamps: false, lightbox: false, hideHome: false,
+    exactTimestamps: false, lightbox: false, hideHome: false, saveDrafts: true,
   });
   const MIN_FONT_SIZE = 12;
   const MAX_FONT_SIZE = 36;
@@ -53,6 +53,7 @@
       exactTimestamps: value?.exactTimestamps === true,
       lightbox: value?.lightbox === true,
       hideHome: value?.hideHome === true,
+      saveDrafts: value?.saveDrafts !== false,
     };
   }
 
@@ -61,6 +62,7 @@
     const timestampsChanged = next.exactTimestamps !== settings.exactTimestamps;
     const jumpChanged = next.jumpToUnread !== settings.jumpToUnread;
     settings = next;
+    if (preferencesReady) globalThis.KiwounDrafts.prepare(settings.saveDrafts);
     globalThis.KiwounImageViewer.configure(settings.lightbox);
     globalThis.KiwounSliding.syncHome(settings.hideHome);
     if (document.documentElement) {
@@ -86,6 +88,7 @@
   }
 
   function saveSettings(value) {
+    if (settings.saveDrafts && value.saveDrafts === false) globalThis.KiwounDrafts.clearSaved();
     applySettings(value);
     if (!globalThis.chrome?.storage?.local) {
       if (controls) controls.status.textContent = 'Nastavení nelze uložit v tomto prohlížeči.';
@@ -196,6 +199,7 @@
     const options = new Map();
     const optionLabels = [
       ['lightbox', 'kiwoun-lightbox', ' Otevírat obrázky v prohlížeči Kiwoun'],
+      ['saveDrafts', 'kiwoun-save-drafts', ' Automaticky ukládat rozepsané příspěvky'],
       ['hideHome', 'kiwoun-hide-home', ' Skrýt úvodní obrazovku Okounu'],
     ].map(([key, id, text]) => {
       const checkbox = element('input', { id, type: 'checkbox' });
@@ -718,6 +722,7 @@
           globalThis.KiwounRecentClubs.record();
           toolbar.updateBoardTools();
           enhancePosts();
+          if (preferencesReady) globalThis.KiwounDrafts.prepare(settings.saveDrafts);
         } else if (isHome && toolbarMenu) {
           document.documentElement.dataset.kiwounHome = 'true';
           toolbar.arrangeHomeDirectory();

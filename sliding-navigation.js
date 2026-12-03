@@ -337,10 +337,6 @@
     const slot = slots[current];
     const doc = slot.native ? document : slot.frame?.contentDocument;
     if (!doc || !['club', 'home'].includes(kind(new URL(doc.URL)))) return;
-    if (hasDraft(doc)) {
-      window.alert('Obnovení přeskočeno. Máte rozepsaný příspěvek.');
-      return;
-    }
     slot.href = doc.URL;
     mountNativePage(current, true);
   }
@@ -508,22 +504,11 @@
     void go(target);
   }
 
-  function hasDraft(root) {
-    return [...(root?.querySelectorAll('#article-form-main textarea, #article-form-main input[name="title"], .replyForm textarea, .replyForm input[name="title"]') ?? [])]
-      .some(field => field.value);
-  }
-
   function assignPage(index, href) {
     const target = boardUrl(href);
     if (!target || ![CLUB, THREAD].includes(index)) return false;
     const slot = slots[index];
     if (slot.href === target.href) return true;
-    if (hasDraft(slot.native ? document : slot.frame?.contentDocument)) {
-      const notice = index === CLUB ? 'V klubu je rozepsaný příspěvek.' : 'Ve vlákně je rozepsaný příspěvek.';
-      if (status && current === FAVORITES) status.textContent = notice;
-      else window.alert(notice);
-      return false;
-    }
     slot.href = target.href;
     return true;
   }
@@ -657,6 +642,10 @@
       try { await animation.finished; } catch { /* Resize can cancel the snap. */ }
     }
     current = homeHidden && index === HOME ? FAVORITES : index;
+    if (previous !== current && [CLUB, THREAD].includes(previous) && !getSettings().saveDrafts) {
+      const old = slots[previous];
+      globalThis.KiwounDrafts.discard(old.native ? old.content : old.frame?.contentDocument);
+    }
     position(paneOffset(current));
     animation?.cancel();
     animation = null;
