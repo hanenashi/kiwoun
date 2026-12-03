@@ -67,7 +67,7 @@
     globalThis.KiwounSliding.syncHome(settings.hideHome);
     if (document.documentElement) {
       document.documentElement.style.setProperty('--kiwoun-font-size', `${settings.fontSize}px`);
-      document.documentElement.dataset.kiwounTheme = settings.theme;
+      globalThis.KiwounSliding.applyTheme(settings.theme);
     }
     if (controls) {
       controls.font.value = String(settings.fontSize);

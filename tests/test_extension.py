@@ -629,6 +629,24 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(header_cue.first.inner_text(), cue.locator(".kiwoun-parent-icon").first.inner_text())
         self.assertTrue(thread_frame.locator("#kiwoun-toolbar .kiwoun-favorites").is_hidden())
         self.assertTrue(club_frame.locator("#kiwoun-toolbar .kiwoun-favorites").is_hidden())
+        # Change the selected theme while both embedded reading panes are mounted.
+        self.page.go_back()
+        wait_active("club")
+        for pane_name in ("favorites", "home", "settings"):
+            track.locator("section[data-active]").focus()
+            self.page.keyboard.press("ArrowLeft")
+            wait_active(pane_name)
+        settings.locator("#kiwoun-theme").select_option("dark")
+        for frame_name in ("club", "thread"):
+            theme = self.page.locator(f"iframe[name=kiwoun-track-{frame_name}]").evaluate(
+                "frame => frame.contentDocument.documentElement.dataset.kiwounTheme")
+            self.assertEqual(theme, "dark")
+        for pane_name in ("home", "favorites", "club"):
+            track.locator("section[data-active]").focus()
+            self.page.keyboard.press("ArrowRight")
+            wait_active(pane_name)
+        cue.click()
+        wait_active("thread")
         self.assertEqual(requests, [home, favorites, club, thread])
         self.page.go_back()
         wait_active("club")

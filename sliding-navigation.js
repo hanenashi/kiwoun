@@ -470,6 +470,20 @@
     send('paneReady');
   }
 
+  function applyTheme(theme) {
+    const root = document.documentElement;
+    if (isManagedFrame() && window.frameElement) {
+      // The parent may have a live setting that has not reached frame storage yet.
+      root.dataset.kiwounTheme = window.frameElement.ownerDocument.documentElement.dataset.kiwounTheme || theme;
+      return;
+    }
+    root.dataset.kiwounTheme = theme;
+    for (const slot of slots) {
+      const frameRoot = slot.frame?.contentDocument?.documentElement;
+      if (frameRoot) frameRoot.dataset.kiwounTheme = theme;
+    }
+  }
+
   function syncHome(hidden) {
     if (homeHidden === hidden) return;
     homeHidden = hidden;
@@ -597,6 +611,7 @@
     });
     slot.reveal = () => {
       clearTimeout(preparationDeadline);
+      applyTheme(getSettings().theme);
       fallback.hidden = true;
       iframe.hidden = false;
       delete iframe.dataset.kiwounPreparing;
@@ -830,7 +845,7 @@
   }
 
   globalThis.KiwounSliding = Object.freeze({
-    prepare, isManagedFrame, syncHome,
+    prepare, isManagedFrame, syncHome, applyTheme,
     openFavorites: () => open(FAVORITES),
     openSettings: () => open(SETTINGS),
     onMobileFavorites: () => phone.matches && kind() === 'favorites',
