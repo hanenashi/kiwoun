@@ -8,7 +8,7 @@
   const storage = globalThis.chrome?.storage?.local;
   const favorites = '/fav/topics';
   let list, status, filter, order, manage, getSettings, setOrder;
-  let rows, recent = [], mode = 'favorites', loading, loadError;
+  let rows, recent = [], mode = 'favorites', loading, loadError, refreshQueued;
 
   const directoryHeadings = { active: 'Aktuální diskuse', new: 'Nové kluby', topics: 'Témata' };
   const tabLabels = { favorites: 'Oblíbené', active: 'Aktuální', new: 'Nové', recent: 'Nedávné', topics: 'Témata' };
@@ -225,11 +225,14 @@
     } else if (!visible.length) status.textContent = 'Žádné kluby.';
   }
 
-  async function refresh() {
-    if (loading) return;
+  async function refresh(afterReading = false) {
+    if (loading) {
+      if (afterReading) refreshQueued = true;
+      return;
+    }
     loadError = null;
     loading = new AbortController();
-    render();
+    if (!rows) render();
     const timeout = setTimeout(() => loading?.abort(), 8000);
     try {
       rows = await globalThis.KiwounFavorites.loadPaneRows(loading.signal);
@@ -243,7 +246,14 @@
     } finally {
       clearTimeout(timeout);
       loading = null;
+      const pane = slots[FAVORITES].content;
+      const top = pane.scrollTop;
       render();
+      pane.scrollTop = top;
+      if (refreshQueued) {
+        refreshQueued = false;
+        void refresh();
+      }
     }
   }
 
@@ -622,7 +632,7 @@
     slot.content.replaceChildren(iframe, fallback);
   }
 
-  function populate(index) {
+  function populate(index, returningFromClub = false) {
     const slot = slots[index];
     if (index === SETTINGS && !slot.populated) {
       slot.populated = true;
@@ -633,7 +643,7 @@
       buildList(slot.content);
       void cache.then(() => {
         render();
-        if (!rows) void refresh();
+        if (!rows && !returningFromClub) void refresh();
       });
       void globalThis.KiwounRecentClubs.read().then(clubs => {
         recent = clubs;
@@ -671,7 +681,11 @@
     animation?.cancel();
     animation = null;
     showActive(current);
-    populate(current);
+    const returningFromClub = current === FAVORITES && (previous === CLUB || previous === THREAD);
+    populate(current, returningFromClub);
+    if (returningFromClub) {
+      void cache.then(() => refresh(true));
+    }
     if (!fromHistory && previous !== current && historyTarget === undefined) updateHistory({ [trackKey]: current, kiwounPreviousPane: previous }, true);
     pending = false;
     if (historyTarget !== undefined) {

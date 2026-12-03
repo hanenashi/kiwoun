@@ -527,7 +527,10 @@ class ExtensionTests(unittest.TestCase):
         def serve(route):
             url = route.request.url
             requests.append(url)
-            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=responses[url])
+            html = responses[url]
+            if url == favorites and requests.count(favorites) > 2:
+                html = html.replace("2 nové", "1 nový")
+            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=html)
 
         self.page.route(lambda url: url in responses, serve)
         self.page.add_init_script("window.trackDocumentMarker = Math.random()")
@@ -632,7 +635,11 @@ class ExtensionTests(unittest.TestCase):
         # Change the selected theme while both embedded reading panes are mounted.
         self.page.go_back()
         wait_active("club")
-        for pane_name in ("favorites", "home", "settings"):
+        with self.page.expect_response(favorites):
+            track.locator("section[data-active]").focus()
+            self.page.keyboard.press("ArrowLeft")
+            wait_active("favorites")
+        for pane_name in ("home", "settings"):
             track.locator("section[data-active]").focus()
             self.page.keyboard.press("ArrowLeft")
             wait_active(pane_name)
@@ -647,7 +654,7 @@ class ExtensionTests(unittest.TestCase):
             wait_active(pane_name)
         cue.click()
         wait_active("thread")
-        self.assertEqual(requests, [home, favorites, club, thread])
+        self.assertEqual(requests, [home, favorites, club, thread, favorites])
         self.page.go_back()
         wait_active("club")
         for post_id in ("article-99", "article-100"):
@@ -657,7 +664,7 @@ class ExtensionTests(unittest.TestCase):
             wait_active("club")
             self.page.wait_for_function("""id => document.querySelector('iframe[name="kiwoun-track-club"]')
                 .contentDocument.activeElement?.id === id""", arg=post_id)
-        self.assertEqual(requests, [home, favorites, club, thread])
+        self.assertEqual(requests, [home, favorites, club, thread, favorites])
         self.assertEqual(body.input_value(), "Unsent draft")
         # Drag on an inline picture inside the already-loaded, moving club frame.
         surface = club_frame.locator("#article-99")
@@ -681,8 +688,10 @@ class ExtensionTests(unittest.TestCase):
             self.page.wait_for_function("""expected => Math.abs(
                 document.querySelector('[data-pane=club]').getBoundingClientRect().left - expected) < 2""",
                 arg=x - 80, timeout=1500)
-        touch("touchEnd")
-        wait_active("favorites")
+        with self.page.expect_response(favorites):
+            touch("touchEnd")
+            wait_active("favorites")
+        panes.nth(2).get_by_text("1 nový", exact=True).wait_for()
         self.assertEqual(club_frame.locator("#kiwoun-image-viewer[open]").count(), 0)
         self.assertEqual(self.page.url, home)
         self.assertEqual(self.page.evaluate("trackDocumentMarker"), marker)
@@ -699,10 +708,10 @@ class ExtensionTests(unittest.TestCase):
 
         self.assertEqual(panes.nth(2).locator(".kiwoun-pane-reload").count(), 0)
         pull(42)
-        self.assertEqual(requests.count(favorites), 1)
+        self.assertEqual(requests.count(favorites), 3)
         with self.page.expect_response(favorites):
             pull(110)
-        self.assertEqual(requests.count(favorites), 2)
+        self.assertEqual(requests.count(favorites), 4)
         self.assertEqual(track.get_attribute("data-active"), "favorites")
         panes.nth(2).focus()
         self.page.keyboard.press("ArrowLeft")
