@@ -7,6 +7,7 @@
   const cacheKey = `kiwounSlidingFavorites:${location.origin}`;
   const storage = globalThis.chrome?.storage?.local;
   const favorites = '/fav/topics';
+  const manageQuery = '?kiwoun=manage';
   let list, status, filter, order, manage, getSettings, setOrder;
   let rows, recent = [], mode = 'favorites', loading, loadError, refreshQueued;
 
@@ -129,7 +130,7 @@
       return;
     }
     storage.get(cacheKey, data => {
-      if (!chrome.runtime.lastError && Array.isArray(data[cacheKey])) rows = data[cacheKey];
+      if (!rows && !chrome.runtime.lastError && Array.isArray(data[cacheKey])) rows = data[cacheKey];
       resolve();
     });
   });
@@ -748,7 +749,7 @@
       event.preventDefault();
       void go(CLUB, link.href);
     });
-    manage = node('a', 'Správa oblíbených', { href: favorites, className: 'kiwoun-pane-manage' });
+    manage = node('a', 'Správa oblíbených', { href: favorites + manageQuery, className: 'kiwoun-pane-manage' });
     container.append(controls, status, list, manage);
     render();
   }
@@ -801,7 +802,12 @@
 
   function prepare(settings, controls, closeMenus, saveOrder) {
     if (window !== window.top) { prepareChild(); return; }
-    if (shell || !phone.matches || !['home', 'club'].includes(kind()) || !controls) return;
+    if (shell || !phone.matches || !controls || location.search === manageQuery) return;
+    const page = kind();
+    const guts = globalThis.Okounguts;
+    const favoritesForm = guts.route().type === 'favorites' && !guts.loginParts().password
+      ? document.querySelector(guts.selectors.favoriteMarkForm) : null;
+    if (!favoritesForm && !['home', 'club'].includes(page)) return;
     const native = document.getElementById('body');
     const toolbar = document.getElementById('kiwoun-toolbar');
     if (!native || !toolbar) return;
@@ -809,15 +815,22 @@
     setOrder = saveOrder;
     searchClose = closeMenus;
     readingControls = controls;
-    initial = current = kind() === 'home' ? HOME : CLUB;
+    initial = current = favoritesForm ? FAVORITES : page === 'home' ? HOME : CLUB;
     shell = node('div', '', { id: 'kiwoun-track-viewport' });
     track = node('div', '', { id: 'kiwoun-track' });
     track.append(...slots.map(buildRail));
     shell.append(track);
     const scroll = scrollY;
     const focused = document.activeElement;
-    slots[initial].content.replaceChildren(native);
-    slots[initial].native = true;
+    if (favoritesForm) {
+      closeMenus();
+      rows = globalThis.KiwounFavorites.readPaneRows(favoritesForm);
+      if (storage && !guts.route().unreadOnly) storage.set({ [cacheKey]: rows }, () => { void chrome.runtime.lastError; });
+      native.classList.add('kiwoun-track-source');
+    } else {
+      slots[initial].content.replaceChildren(native);
+      slots[initial].native = true;
+    }
     if (initial === CLUB) slots[CLUB].loadedHref = location.href;
     if (initial === HOME) prepareHome(native);
     slots[HOME].pane.hidden = homeHidden;
@@ -829,7 +842,7 @@
     showActive(current);
     populate(current);
     slots[current].content.scrollTop = scroll;
-    if (native.contains(focused)) focused.focus({ preventScroll: true });
+    if (!favoritesForm && native.contains(focused)) focused.focus({ preventScroll: true });
     updateHistory({ [trackKey]: current });
     new ResizeObserver(() => {
       if (shell.clientWidth === width) return;
@@ -863,6 +876,7 @@
     openFavorites: () => open(FAVORITES),
     openSettings: () => open(SETTINGS),
     onMobileFavorites: () => phone.matches && kind() === 'favorites',
+    onMobileFavoritesManagement: () => phone.matches && location.search === manageQuery,
     canOpenThread: () => Boolean(shell && slots[CLUB].native)
       || (isManagedFrame() && window.name === 'kiwoun-track-club'),
   });

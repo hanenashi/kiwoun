@@ -135,24 +135,37 @@
     if (!form || !response.ok || !['/fav/topics', '/favourites.jsp'].includes(url.pathname)
         || guts.route(url).unreadOnly !== guts.route(new URL(href, location.href)).unreadOnly) throw new Error();
 
+    return parseRows(form, url, parseUrl);
+  }
+
+  function parseRows(form, base, parseUrl) {
     const rows = new Map();
-    for (const row of guts.favoritesParts(form).rows) {
-      const pair = readFavoriteRow(row, url, parseUrl);
+    for (const row of globalThis.Okounguts.favoritesParts(form).rows) {
+      const pair = readFavoriteRow(row, base, parseUrl);
       if (pair && !rows.has(pair.board.boardId)) rows.set(pair.board.boardId, pair);
     }
     return rows;
   }
 
-  async function loadPaneRows(signal) {
-    const rows = await loadFavoriteRows('/fav/topics', signal, (href, base) => {
-      try { return new URL(href, base); }
-      catch { return null; }
-    });
+  function parsePaneUrl(href, base) {
+    try { return new URL(href, base); }
+    catch { return null; }
+  }
+
+  function paneRows(rows) {
     return [...rows.values()].map(({ board, unread }) => ({
       name: board.text,
       href: board.url.href,
       unread: unread ? { text: unread.text, href: unread.url.href } : null,
     }));
+  }
+
+  function readPaneRows(form) {
+    return paneRows(parseRows(form, location.href, parsePaneUrl));
+  }
+
+  async function loadPaneRows(signal) {
+    return paneRows(await loadFavoriteRows('/fav/topics', signal, parsePaneUrl));
   }
 
   function mount(wrapper, anchor, { element, parseUrl, getSettings, updateSettings, closeMenus, showLogin }) {
@@ -456,5 +469,5 @@
     };
   }
 
-  globalThis.KiwounFavorites = Object.freeze({ mount, sortEntries, fillOrderOptions, favoriteUnreadCount, normalizeOrder, updateNativeLinks, loadPaneRows, LOGIN_HASH });
+  globalThis.KiwounFavorites = Object.freeze({ mount, sortEntries, fillOrderOptions, favoriteUnreadCount, normalizeOrder, updateNativeLinks, loadPaneRows, readPaneRows, LOGIN_HASH });
 })();

@@ -57,7 +57,10 @@
       title.classList.add('kiwoun-toolbar-title');
       title.title = title.textContent.trim();
       toolbar.append(title);
-      if (favorites) {
+      if (globalThis.KiwounSliding.onMobileFavoritesManagement()) {
+        const clubs = element('a', { href: '/fav/topics', className: 'kiwoun-management-back' }, '‹ Kluby');
+        toolbar.prepend(clubs);
+      } else if (favorites) {
         const wrapper = element('div', { className: 'kiwoun-favorites' });
         favorites.id = 'kiwoun-back';
         favorites.title = 'Oblíbené kluby';

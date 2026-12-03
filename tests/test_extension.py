@@ -750,6 +750,31 @@ class ExtensionTests(unittest.TestCase):
         self.assertTrue(panes.nth(1).is_hidden())
         cdp.detach()
 
+    def test_mobile_signed_in_favorites_lands_in_kluby_with_native_management_available(self):
+        url = "https://okoun.cz/fav/topics"
+        fixture = (ROOT / "tests/fixtures/favorites.html").read_text()
+        requests = []
+
+        def serve(route):
+            requests.append(route.request.url)
+            route.fulfill(status=200, content_type="text/html", body=fixture)
+
+        self.page.route(lambda href: href.startswith(url), serve)
+        cdp = self.context.new_cdp_session(self.page)
+        cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 2})
+        self.page.goto(url + "#kiwoun-login")
+        track = self.page.locator('#kiwoun-track[data-active="favorites"]')
+        track.wait_for()
+        track.locator('.kiwoun-pane-list a[data-club="/boards/synthetic"]').wait_for()
+        self.assertEqual(requests, [url], "Use the already loaded signed-in list")
+        self.assertTrue(self.page.locator("form[action='/markFavouriteBoards.do']").is_hidden())
+        track.get_by_role("link", name="Správa oblíbených").click()
+        self.page.wait_for_url(url + "?kiwoun=manage")
+        self.page.locator("form[action='/markFavouriteBoards.do']").wait_for()
+        self.page.get_by_role("link", name="‹ Kluby").click()
+        track.wait_for()
+        cdp.detach()
+
     def test_browser_back_restores_same_post_after_club_layout_changes(self):
         self.page.set_viewport_size({"width": 390, "height": 560})
         board = "https://www.okoun.cz/boards/reading_return"
