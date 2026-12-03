@@ -1,5 +1,9 @@
 # Validation log
 
+## 0.3.12-sliding.13 — reveal prepared panes
+
+Pixel Kiwi showed no unprepared frames during a Home pull refresh or Club entry. The probe observed four Home frames and seventeen Club frames before setup, with the embedded page hidden in all of them. The refreshed Home rendered the compact header and kept the native directory hidden.
+
 ## 0.3.11-sliding.12 — club startup and inline images
 
 The Chromium startup fixture nests the masthead in an extra wrapper and delays parsing. It checks the masthead, club title, settings, context and welcome area before the toolbar mounts. The touch fixture opens the viewer from a post image, closes it and drags across the same image to return to Kluby.

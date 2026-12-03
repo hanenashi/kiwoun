@@ -437,7 +437,6 @@
     if (!isManagedFrame() || childReady) return;
     childReady = true;
     document.documentElement.dataset.kiwounTrackChild = window.name.slice('kiwoun-track-'.length);
-    if (window.name === 'kiwoun-track-thread') send('threadReady');
     document.addEventListener('click', followLink);
     if (window.name === 'kiwoun-track-home') prepareHome();
     let queued, frame;
@@ -449,6 +448,7 @@
       frame = undefined;
       send('release', delta);
     });
+    send('paneReady');
   }
 
   function position(value) {
@@ -557,14 +557,24 @@
     if (!href || (!force && slot.loadedHref === href) || (slot.native && !slot.href)) return;
     const iframe = node('iframe', '', { name: `kiwoun-track-${slot.name}`, title: slot.title, src: href });
     iframe.setAttribute('referrerpolicy', 'same-origin');
+    iframe.dataset.kiwounPreparing = '';
     const fallback = node('p', '', { className: 'kiwoun-track-fallback', hidden: true });
     fallback.append(node('a', 'Otevřít na Okounu', { href, target: '_blank', rel: 'noopener' }));
+    const showFallback = () => {
+      if (!iframe.hasAttribute('data-kiwoun-preparing')) return;
+      fallback.hidden = false;
+      iframe.hidden = true;
+    };
+    const preparationDeadline = setTimeout(showFallback, 10000);
     iframe.addEventListener('load', () => {
-      if (!iframe.contentDocument?.body?.children.length) {
-        fallback.hidden = false;
-        iframe.hidden = true;
-      }
+      if (!iframe.contentDocument?.body?.children.length) showFallback();
     });
+    slot.reveal = () => {
+      clearTimeout(preparationDeadline);
+      fallback.hidden = true;
+      iframe.hidden = false;
+      delete iframe.dataset.kiwounPreparing;
+    };
     slot.loadedHref = href;
     slot.frame = iframe;
     slot.native = false;
@@ -685,14 +695,19 @@
 
   function receive(event) {
     if (event.origin !== location.origin || event.data?.signal !== signal) return;
+    const { type, value } = event.data;
+    if (type === 'paneReady') {
+      const ready = slots.find(candidate => candidate.frame?.contentWindow === event.source);
+      ready?.reveal();
+      if (ready === slots[THREAD]) showThreadCue();
+      return;
+    }
     const slot = slots[current];
     if (event.source !== slot.frame?.contentWindow) return;
-    const { type, value } = event.data;
     if (type === 'refresh') void refreshPane();
     else if (type === 'drag') drag(value);
     else if (type === 'release') release(value);
     else if (type === 'thread' && current === CLUB) void openThread(value?.href, value?.postId);
-    else if (type === 'threadReady' && current === THREAD) showThreadCue();
     else if (type === 'club' && current === HOME) void go(CLUB, value);
     else if (type === 'home') void go(HOME);
     else if (type === 'favorites') void go(FAVORITES).then(ok => {
