@@ -259,6 +259,7 @@
   const [SETTINGS, HOME, FAVORITES, CLUB, THREAD] = [0, 1, 2, 3, 4];
   let shell, track, current, initial, pending, animation, offset, width, searchClose, readingControls, historyTarget;
   let childReady = false;
+  let homeHidden = false;
 
   function isManagedFrame() {
     return window !== window.top && /^kiwoun-track-(home|club|thread)$/.test(window.name);
@@ -467,6 +468,21 @@
     send('paneReady');
   }
 
+  function syncHome(hidden) {
+    if (homeHidden === hidden) return;
+    homeHidden = hidden;
+    if (!track) return;
+    slots[HOME].pane.hidden = hidden;
+    animation?.cancel();
+    if (hidden && current === HOME && !pending) void go(FAVORITES);
+    else position(paneOffset(current));
+  }
+
+  function paneOffset(index) {
+    const position = homeHidden && index > HOME ? index - 1 : index;
+    return -position * width;
+  }
+
   function position(value) {
     offset = value;
     track.style.translate = `${value}px`;
@@ -474,13 +490,16 @@
 
   function swipeTarget(delta) {
     if (delta < 0 && (current === CLUB || (current === FAVORITES && !slots[CLUB].loadedHref))) return current;
-    return Math.max(0, Math.min(slots.length - 1, current - Math.sign(delta)));
+    const step = Math.sign(delta);
+    const adjacent = current - step;
+    const next = homeHidden && adjacent === HOME ? adjacent - step : adjacent;
+    return Math.max(0, Math.min(slots.length - 1, next));
   }
 
   function drag(delta) {
     if (pending || reducedMotion.matches || !Number.isFinite(delta)) return;
-    if (swipeTarget(delta) === current) return position(-current * width);
-    position(Math.max(-(slots.length - 1) * width, Math.min(0, -current * width + delta)));
+    if (swipeTarget(delta) === current) return position(paneOffset(current));
+    position(Math.max(paneOffset(THREAD), Math.min(0, paneOffset(current) + delta)));
   }
 
   function release(delta) {
@@ -627,17 +646,18 @@
 
   async function go(index, href, fromHistory = false) {
     if (!track || pending || !slots[index]) return false;
+    if (homeHidden && index === HOME) index = FAVORITES;
     if (href && !assignPage(index, href)) return false;
     const previous = current;
     pending = true;
-    const end = -index * width;
+    const end = paneOffset(index);
     if (!reducedMotion.matches && Math.abs(end - offset) > 1) {
       animation = track.animate([{ translate: `${offset}px` }, { translate: `${end}px` }],
         { duration: 140 + 115 * Math.min(1, Math.abs(end - offset) / width), easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'forwards' });
       try { await animation.finished; } catch { /* Resize can cancel the snap. */ }
     }
-    current = index;
-    position(-current * width);
+    current = homeHidden && index === HOME ? FAVORITES : index;
+    position(paneOffset(current));
     animation?.cancel();
     animation = null;
     showActive(current);
@@ -776,11 +796,14 @@
     slots[initial].native = true;
     if (initial === CLUB) slots[CLUB].loadedHref = location.href;
     if (initial === HOME) prepareHome(native);
+    slots[HOME].pane.hidden = homeHidden;
+    if (homeHidden && initial === HOME) initial = current = FAVORITES;
     document.body.append(shell);
     document.documentElement.dataset.kiwounTrack = slots[initial].name;
     width = shell.clientWidth;
-    position(-current * width);
+    position(paneOffset(current));
     showActive(current);
+    populate(current);
     slots[current].content.scrollTop = scroll;
     if (native.contains(focused)) focused.focus({ preventScroll: true });
     updateHistory({ [trackKey]: current });
@@ -788,7 +811,7 @@
       if (shell.clientWidth === width) return;
       width = shell.clientWidth;
       animation?.cancel();
-      position(-current * width);
+      position(paneOffset(current));
     }).observe(shell);
     installTouch(shell, drag, release);
     document.addEventListener('click', followLink);
@@ -812,7 +835,7 @@
   }
 
   globalThis.KiwounSliding = Object.freeze({
-    prepare, isManagedFrame,
+    prepare, isManagedFrame, syncHome,
     openFavorites: () => open(FAVORITES),
     openSettings: () => open(SETTINGS),
     onMobileFavorites: () => phone.matches && kind() === 'favorites',

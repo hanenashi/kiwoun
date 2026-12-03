@@ -31,11 +31,31 @@
     return target && (directImage.test(target.pathname) || target.href === source?.href) ? target : null;
   }
 
+  let enabled = false;
+  const focusable = new WeakSet();
+
+  function configure(value) {
+    if (enabled === value) return;
+    enabled = value;
+    if (enabled) document.querySelectorAll(posts).forEach(prepare);
+    else {
+      document.getElementById('kiwoun-image-viewer')?.close();
+      document.querySelectorAll('img[data-kiwoun-viewable]').forEach(image => {
+        delete image.dataset.kiwounViewable;
+        if (focusable.delete(image) && image.tabIndex === 0) image.removeAttribute('tabindex');
+      });
+    }
+  }
+
   function prepare(body) {
+    if (!enabled) return;
     body?.querySelectorAll('img:not([data-kiwoun-viewable])').forEach(image => {
       if (!sourceFor(image)) return;
       image.dataset.kiwounViewable = 'true';
-      if (!image.closest('a[href]') && !image.hasAttribute('tabindex')) image.tabIndex = 0;
+      if (!image.closest('a[href]') && !image.hasAttribute('tabindex')) {
+        image.tabIndex = 0;
+        focusable.add(image);
+      }
     });
   }
 
@@ -202,7 +222,7 @@
   }
 
   document.addEventListener('click', event => {
-    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
+    if (!enabled || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
         event.altKey || event.shiftKey) return;
     const target = event.target;
     const image = target instanceof HTMLImageElement ? target :
@@ -212,10 +232,10 @@
   });
   document.addEventListener('keydown', event => {
     const image = event.target;
-    if (event.defaultPrevented || event.repeat || !['Enter', ' '].includes(event.key) ||
+    if (!enabled || event.defaultPrevented || event.repeat || !['Enter', ' '].includes(event.key) ||
         !(image instanceof HTMLImageElement) || image.closest('a[href]')) return;
     const source = sourceFor(image);
     if (source && open(source, image)) event.preventDefault();
   });
-  globalThis.KiwounImageViewer = Object.freeze({ prepare });
+  globalThis.KiwounImageViewer = Object.freeze({ configure, prepare });
 })();

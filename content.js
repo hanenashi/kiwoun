@@ -10,7 +10,7 @@
 
   const DEFAULTS = Object.freeze({
     fontSize: 18, theme: 'light', jumpToUnread: true, sortFavorites: 'native', desktopFavoritesOpen: false,
-    exactTimestamps: false,
+    exactTimestamps: false, lightbox: false, hideHome: false,
   });
   const MIN_FONT_SIZE = 12;
   const MAX_FONT_SIZE = 36;
@@ -51,6 +51,8 @@
       sortFavorites: globalThis.KiwounFavorites.normalizeOrder(value?.sortFavorites),
       desktopFavoritesOpen: value?.desktopFavoritesOpen === true,
       exactTimestamps: value?.exactTimestamps === true,
+      lightbox: value?.lightbox === true,
+      hideHome: value?.hideHome === true,
     };
   }
 
@@ -59,6 +61,8 @@
     const timestampsChanged = next.exactTimestamps !== settings.exactTimestamps;
     const jumpChanged = next.jumpToUnread !== settings.jumpToUnread;
     settings = next;
+    globalThis.KiwounImageViewer.configure(settings.lightbox);
+    globalThis.KiwounSliding.syncHome(settings.hideHome);
     if (document.documentElement) {
       document.documentElement.style.setProperty('--kiwoun-font-size', `${settings.fontSize}px`);
       document.documentElement.dataset.kiwounTheme = settings.theme;
@@ -68,6 +72,7 @@
       controls.fontExact.value = String(settings.fontSize);
       controls.theme.value = settings.theme;
       controls.jump.checked = settings.jumpToUnread;
+      for (const [key, checkbox] of controls.options) checkbox.checked = settings[key];
       controls.size.textContent = `${settings.fontSize} px`;
     }
     favoritesDrawer?.syncDesktop();
@@ -188,6 +193,18 @@
     const jump = element('input', { id: 'kiwoun-jump-unread', type: 'checkbox' });
     const jumpLabel = element('label', { htmlFor: jump.id, className: 'kiwoun-checkbox' });
     jumpLabel.append(jump, ' Vždy přeskočit na první nepřečtený příspěvek');
+    const options = new Map();
+    const optionLabels = [
+      ['lightbox', 'kiwoun-lightbox', ' Otevírat obrázky v prohlížeči Kiwoun'],
+      ['hideHome', 'kiwoun-hide-home', ' Skrýt úvodní obrazovku Okounu'],
+    ].map(([key, id, text]) => {
+      const checkbox = element('input', { id, type: 'checkbox' });
+      const label = element('label', { htmlFor: id, className: 'kiwoun-checkbox' });
+      label.append(checkbox, text);
+      options.set(key, checkbox);
+      checkbox.addEventListener('change', () => saveSettings({ ...settings, [key]: checkbox.checked }));
+      return label;
+    });
     const theme = makeSelect('kiwoun-theme', 'Vzhled', THEMES);
     const plain = element('a', {
       id: 'kiwoun-plain-home', href: '/?kiwoun=off', target: '_blank', rel: 'noopener',
@@ -198,7 +215,7 @@
     status.setAttribute('aria-live', 'polite');
     panel.append(heading, element('label', { htmlFor: font.id }, 'Velikost textu'), fontRow);
     readingBookmark?.mountSettings(panel);
-    panel.append(jumpLabel, theme.label, reset, plain, status);
+    panel.append(jumpLabel, ...optionLabels, theme.label, reset, plain, status);
     root.append(toggle, panel);
     const header = document.querySelector('.head');
     (header || document.body).append(root);
@@ -208,7 +225,7 @@
       if (open) font.focus({ preventScroll: true });
       else toggle.focus();
     };
-    controls = { root, panel, toggle, size, font, fontExact, jump, theme: theme.select, status, setOpen };
+    controls = { root, panel, toggle, size, font, fontExact, jump, options, theme: theme.select, status, setOpen };
     applySettings(settings);
     toggle.addEventListener('click', () => {
       if (!toolbarMenu) setOpen(panel.hidden);

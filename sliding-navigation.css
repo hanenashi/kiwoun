@@ -5,6 +5,7 @@ html[data-kiwoun-track] body { overflow: hidden !important; }
   display: flex; flex: 0 0 100%; flex-direction: column;
   min-width: 0; height: 100%; background: var(--kiwoun-bg); color: var(--kiwoun-text);
 }
+.kiwoun-track-pane[hidden] { display: none; }
 .kiwoun-track-content {
   flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain;
   touch-action: pan-y pinch-zoom;

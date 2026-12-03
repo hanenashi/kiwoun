@@ -7,7 +7,7 @@ Disable regular Kiwoun before enabling the preview. To return to the regular
 build, disable the preview and re-enable Kiwoun. In chat, say **back to stable**.
 
 On a narrow touch screen, **Čtení · Okoun · Kluby · Klub · Vlákno** are five
-slots on one horizontal track. Home centers Okoun between two tappable directions, ‹ Nastavení and Kluby ›. The Kluby pane holds the club lists. Open the three-dot menu to search for clubs or create one. Swipe between panes. Tap the avatar strip ending in › to enter a thread. Each slot snaps
+slots on one horizontal track. Home centers Okoun between two tappable directions, ‹ Nastavení and Kluby ›. The Kluby pane holds the club lists. The Home checkbox hides the news pane and puts Kluby next to Settings. Open the three-dot menu to search for clubs or create one. Swipe between panes. Tap the avatar strip ending in › to enter a thread. Each slot snaps
 into place before it loads its content. Čtení starts with the live font-size
 controls. Kluby has horizontally scrollable list tabs for favourites, active discussions, new clubs, recently visited clubs and the topic directory. Topic club lists load when selected. Favourites reuses the cached list and refreshes with a downward pull.
 Its sort menu remembers your choice of Okoun order, Czech alphabetical order,
@@ -19,8 +19,8 @@ Back steps through the slots you visited. The address bar shows the outer
 document; Okoun's links and forms inside a slot retain their native targets.
 Pull down at the top of Home, Kluby, Club or Thread and release when the circular arrow changes colour to refresh the current pane. A draft in the current club or thread blocks refresh. Short drags cancel and reduced motion keeps navigation instant.
 
-Experimental release **0.3.15-sliding.16**. The ZIP is
-[`kiwoun-0.3.15.zip`](https://github.com/hanenashi/kiwoun/releases/download/v0.3.15-sliding.16/kiwoun-0.3.15.zip).
+Experimental release **0.3.16-sliding.17**. The ZIP is
+[`kiwoun-0.3.16.zip`](https://github.com/hanenashi/kiwoun/releases/download/v0.3.16-sliding.17/kiwoun-0.3.16.zip).
 
 A browser extension for reading **classic www.okoun.cz**, with a readable
 mobile layout and responsive desktop controls. It keeps page navigation compact
@@ -131,7 +131,7 @@ by the site, receive focusable, labelled scroll regions too.
 - Unread posts use a brighter background. Each post has a 28 px avatar, author,
   compact date and **⋮** action menu. Native
   subjects, HTML, images and links use the full column below the headline.
-- Swipe across an inline post image to slide between panes. Tap it to open the viewer. A linked thumbnail opens the
+- Swipe across an inline post image to slide between panes. Enable the Kiwoun image viewer in settings to open it with a tap. A linked thumbnail opens the
   viewer when it points directly to an image.
   Pinch to zoom, drag to pan, and double-tap to switch between fit and 100%.
   **↗** opens the original image. **×** or Escape closes the viewer and returns
@@ -289,7 +289,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.3.15.zip` on the sliding branch, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.3.16.zip` on the sliding branch, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.
