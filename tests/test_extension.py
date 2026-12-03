@@ -633,16 +633,21 @@ class ExtensionTests(unittest.TestCase):
                 .contentDocument.activeElement?.id === id""", arg=post_id)
         self.assertEqual(requests, [home, favorites, club, thread])
         self.assertEqual(body.input_value(), "Unsent draft")
-        # Drag from a text surface inside the already-loaded, moving club frame.
+        # Drag on an inline picture inside the already-loaded, moving club frame.
         surface = club_frame.locator("#article-99")
         surface.evaluate("""el => {
-            const p = document.createElement('p');
+            const p = document.createElement('img');
             p.id = 'drag-surface';
             p.style = 'position:fixed;inset:80px 0 auto;height:60px;z-index:99999';
-            p.textContent = 'Club text';
-            document.body.append(p);
+            p.style.width = '100%';
+            p.src = '/fixture-photo.jpg';
+            el.querySelector('.content').append(p);
         }""")
-        bounds = club_frame.locator("#drag-surface").bounding_box()
+        photo = club_frame.locator("#drag-surface")
+        photo.click()
+        club_frame.locator("#kiwoun-image-viewer[open]").wait_for()
+        club_frame.locator("#kiwoun-image-viewer").evaluate("dialog => dialog.close()")
+        bounds = photo.bounding_box()
         y = bounds["y"] + 20
         touch("touchStart", 80, y)
         for x in range(110, 191, 10):
@@ -652,6 +657,7 @@ class ExtensionTests(unittest.TestCase):
                 arg=x - 80, timeout=1500)
         touch("touchEnd")
         wait_active("favorites")
+        self.assertEqual(club_frame.locator("#kiwoun-image-viewer[open]").count(), 0)
         self.assertEqual(self.page.url, home)
         self.assertEqual(self.page.evaluate("trackDocumentMarker"), marker)
         self.assertEqual(panes.count(), 5)
@@ -1845,14 +1851,18 @@ class ExtensionTests(unittest.TestCase):
                 try:
                     script_url = "https://slow.example.test/end.js"
                     fixture = FIXTURE.replace("</body>", f'<script src="{script_url}"></script></body>')
+                    fixture = fixture.replace('<div class="head">', '<div id="masthead-wrapper"><div class="head">', 1).replace(
+                        '<div class="main">', '</div><div class="main">', 1)
                     page.route(TARGET, lambda route: route.fulfill(status=200, content_type="text/html", body=fixture))
                     scripts = []
                     page.route(script_url, lambda route: scripts.append(route))
                     page.goto(TARGET, wait_until="commit")
                     page.wait_for_function("document.querySelector('#article-101 > .content') !== null")
-                    header = page.locator("#body > .head")
+                    header = page.locator("#masthead-wrapper > .head")
                     self.assertEqual(page.evaluate("document.readyState"), "loading")
                     self.assertTrue(header.is_hidden())
+                    for selector in (".main h2", ".main .ctx", ".main .settings", ".main .welcome"):
+                        self.assertTrue(page.locator(selector).first.is_hidden())
                     self.assertEqual(header.evaluate("node => node.getBoundingClientRect().height"), 48)
                     self.assertTrue(page.locator("#article-101 > .content").is_visible())
                     self.assertEqual(page.locator("#kiwoun-toolbar").count(), 0)

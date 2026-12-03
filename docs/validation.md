@@ -1,5 +1,9 @@
 # Validation log
 
+## 0.3.11-sliding.12 — club startup and inline images
+
+The Chromium startup fixture nests the masthead in an extra wrapper and delays parsing. It checks the masthead, club title, settings, context and welcome area before the toolbar mounts. The touch fixture opens the viewer from a post image, closes it and drags across the same image to return to Kluby.
+
 ## 0.3.10-sliding.11 — refresh arrow and compact startup
 
 Chromium touch tests checked the circular arrow before and after the refresh threshold and confirmed that only a completed pull requests favourites. The startup fixture held a parser-blocking script past the old deadline and verified that the compact toolbar was the first visible header. The plain-Okoun link opened a new tab with neither the extension toolbar nor its CSS.

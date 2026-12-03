@@ -381,9 +381,13 @@
         pullHint(0);
         return;
       }
+      const inlinePhoto = event.target.matches('img') && event.target.closest('.item[id^="article-"] > .content');
+      const table = event.target.closest('.kiwoun-table-scroll');
+      if (event.target.closest('img, table, .kiwoun-table-scroll') &&
+          (!inlinePhoto || (table && table.scrollWidth > table.clientWidth + 1))) return;
       if (getSelection()?.isCollapsed === false
           || document.querySelector('dialog[open], #kiwoun-overflow[open], .kiwoun-post-menu[open]')
-          || event.target.closest('.kiwoun-club-tabs, input, button, select, textarea, img, video, pre, table, iframe, [contenteditable], .kiwoun-table-scroll, .kiwoun-math-scroll-region')) return;
+          || event.target.closest('.kiwoun-club-tabs, input, button, select, textarea, video, pre, iframe, [contenteditable], .kiwoun-math-scroll-region')) return;
       const first = event.touches[0];
       if (first.clientX < 16 || first.clientX > innerWidth - 16) return;
       touch = { id: first.identifier, x: trackX(first), y: first.clientY, delta: 0, atTop: atRefreshTop(event.target) };
