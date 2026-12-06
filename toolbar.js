@@ -33,6 +33,35 @@
       }, 80);
     }
 
+    function mountMessageComposer(toolbar, form, recipient, selectors) {
+      const section = form?.closest(selectors.composerSection);
+      const toggle = section?.querySelector(selectors.composerToggle);
+      const disclosure = section?.parentElement;
+      if (!toggle || !recipient || !disclosure?.matches(selectors.composerDisclosure)) return false;
+      section.classList.add('kiwoun-native-composer');
+      const compose = element('button', { id: 'kiwoun-compose', type: 'button', title: 'Napsat vzkaz' });
+      compose.setAttribute('aria-label', 'Napsat vzkaz');
+      form.id ||= 'kiwoun-message-form';
+      compose.setAttribute('aria-controls', form.id);
+      const opened = () => disclosure.classList.contains('exp');
+      const sync = () => compose.setAttribute('aria-expanded', String(opened()));
+      compose.append(icon('compose'));
+      compose.addEventListener('click', () => {
+        const wasOpen = opened();
+        if (toggle.getAttribute('href') === '#') {
+          toggle.addEventListener('click', event => event.preventDefault(), { once: true });
+        }
+        toggle.click();
+        if (wasOpen === opened()) disclosure.classList.replace(wasOpen ? 'exp' : 'col', wasOpen ? 'col' : 'exp');
+        sync();
+        if (opened()) recipient.focus();
+      });
+      new MutationObserver(sync).observe(disclosure, { attributes: true, attributeFilter: ['class'] });
+      sync();
+      toolbar.append(compose);
+      return true;
+    }
+
     function mount(isBoard, isHome, controls) {
       const { selectors, route, messagesParts } = globalThis.Okounguts;
       const isMessages = route().type === 'messages';
@@ -42,6 +71,7 @@
       const user = nativeHeader?.querySelector(selectors.user);
       const login = user?.querySelector(selectors.loginPassword);
       const revealLogin = location.hash === globalThis.KiwounFavorites.LOGIN_HASH;
+      const messageTools = isMessages ? messagesParts() : null;
       if (revealLogin && !login && nativeHeader?.querySelector(selectors.loginForm)) return;
       const title = isBoard ? document.querySelector('body.board .main h2, .main .main h2')
         : logo?.closest('h1');
@@ -62,9 +92,10 @@
           element('a', { href: '/fav/topics', className: 'kiwoun-management-back' }, '‹ Kluby'),
           element('h1', { className: 'kiwoun-toolbar-title' }, 'Vzkazník'),
         );
-        const { form, recipient } = messagesParts();
+        const { form, recipient } = messageTools;
         const toggle = form?.closest(selectors.composerSection)?.querySelector(selectors.composerToggle);
-        if (!login && recipient && (recipient.getClientRects().length || toggle)) {
+        if (!login && recipient && (recipient.getClientRects().length || toggle)
+            && !mountMessageComposer(toolbar, form, recipient, selectors)) {
           const compose = element('button', { id: 'kiwoun-compose', type: 'button', title: 'Napsat vzkaz' });
           compose.setAttribute('aria-label', 'Napsat vzkaz');
           compose.append(icon('compose'));
@@ -267,6 +298,24 @@
       if (searchTools) {
         const row = element('button', { id: 'kiwoun-board-search-toggle', type: 'button', hidden: true }, 'Hledat v klubu');
         addView('club-search', 'Hledat v klubu', searchTools, row, selectors.boardSearchWords);
+      }
+      if (messageTools?.search && !messageTools.search.parentElement.closest('form')) {
+        const section = element('section', { className: 'kiwoun-message-search' });
+        section.append(messageTools.search);
+        addView('message-search', 'Hledat ve vzkazech', section, null, selectors.boardSearchWords);
+      }
+      const marks = messageTools?.marks;
+      if (marks?.querySelector('input[type="checkbox"]')) {
+        const select = element('button', { type: 'button', className: 'kiwoun-menu-row' }, 'Vybírat vzkazy');
+        marks.classList.add('kiwoun-message-selection');
+        select.setAttribute('aria-pressed', 'false');
+        select.addEventListener('click', () => {
+          const enabled = marks.toggleAttribute('data-kiwoun-selecting');
+          select.setAttribute('aria-pressed', String(enabled));
+          select.textContent = enabled ? 'Ukončit výběr vzkazů' : 'Vybírat vzkazy';
+          dismiss(true);
+        });
+        rows.append(select);
       }
       controls.panel.removeAttribute('role');
       controls.panel.hidden = false;
@@ -511,7 +560,7 @@
       }
     }
 
-    return { mount, arrangeHomeDirectory, updateBoardTools };
+    return { mount, arrangeHomeDirectory, updateBoardTools, updatePagers };
   }
 
   globalThis.KiwounToolbar = Object.freeze({ create });

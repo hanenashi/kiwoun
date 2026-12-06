@@ -427,32 +427,91 @@ html:has(#kiwoun-image-viewer[open]) { overflow: hidden !important; }
   font: 24px/1 system-ui, sans-serif !important; text-decoration: none !important;
 }
 
-/* Vzkazník retains the native list and forms. Its cards are independent of board posts. */
-body.msgbox :is([id^="message-"].item, .post.content) {
-  width: auto !important; max-width: 100% !important; min-width: 0 !important;
-  margin: .45rem 0 !important; padding: .5rem .65rem !important;
-  background: var(--kiwoun-surface) !important; color: var(--kiwoun-text) !important;
-  border: 1px solid var(--kiwoun-border) !important; border-radius: .4rem;
-  overflow-wrap: anywhere;
+/* Private messages use the club header and reading rhythm, while keeping native forms. */
+body.msgbox div.item[id^="message-"] {
+  position: relative !important; float: none !important; width: auto !important; min-width: 0 !important;
+  max-width: 100% !important; margin: 0 !important; padding: 12px 8px !important;
+  background: transparent !important; color: var(--kiwoun-text) !important;
+  border: 0 !important; border-bottom: 1px solid var(--kiwoun-border) !important; border-radius: 0 !important;
+  overflow: visible !important; overflow-wrap: anywhere; white-space: normal !important;
 }
-body.msgbox [id^="message-"].item.new { background: var(--kiwoun-unread) !important; }
-body.msgbox [id^="message-"].item > :is(.meta, .title, .actions, .content) {
-  float: none !important; position: static !important;
+body.msgbox div.item.new[id^="message-"] { background: var(--kiwoun-unread) !important; }
+body.msgbox div.item[id^="message-"] > :is(.title, .content) {
+  display: flow-root !important; position: static !important; float: none !important; clear: both !important;
+  width: 100% !important; min-width: 0 !important; max-width: 100% !important; height: auto !important;
+  margin: 0 !important; padding: 0 !important; color: var(--kiwoun-text) !important;
+  background: transparent !important; font: inherit !important; white-space: normal !important;
+}
+body.msgbox div.item[id^="message-"] > .title { margin-bottom: 4px !important; font-weight: 600 !important; }
+.kiwoun-message-header { position: relative; gap: 6px; }
+.kiwoun-message-header .kiwoun-message-avatar,
+.kiwoun-message-header .kiwoun-message-avatar :is(.ico, .ico-wrapper, a, img) {
+  position: static !important; float: none !important; display: block !important; flex: 0 0 28px;
+  width: 28px !important; min-width: 28px !important; max-width: 28px !important;
+  height: 28px !important; min-height: 0 !important; max-height: 28px !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important;
+  object-fit: contain; background: transparent !important;
+}
+.kiwoun-message-direction { flex: none; color: var(--kiwoun-muted); font: 16px/1 system-ui, sans-serif; }
+body.msgbox .kiwoun-message-header > .meta { flex: 1 1 0; height: auto !important; overflow: visible !important; }
+body.msgbox .kiwoun-message-header > .meta > .user { font-weight: 600 !important; }
+.kiwoun-message-header > .meta > .user :is(a, b) { white-space: inherit !important; overflow-wrap: normal !important; }
+.kiwoun-message-header > .meta > .date,
+.kiwoun-message-header .kiwoun-message-timestamp {
+  position: static !important; float: none !important; flex: 0 1 auto;
+  width: auto !important; min-width: 0 !important; max-width: 52% !important;
+  margin: 0 !important; padding: 0 2px !important;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important;
+  color: var(--kiwoun-muted) !important; font: 13px/1.4 system-ui, sans-serif !important;
+}
+.kiwoun-message-header .kiwoun-message-original-date { display: none !important; }
+body.msgbox .item[id^="message-"] > .actions {
+  display: flex !important; flex-wrap: wrap; align-items: center; gap: 0 8px;
+  width: auto !important; min-width: 0 !important; max-width: 100% !important; height: auto !important;
+  margin: 0 !important; padding: 0 !important; clear: both !important;
+  background: transparent !important; border: 0 !important;
+}
+body.msgbox .item[id^="message-"] > .actions a {
+  position: static !important; float: none !important; display: inline-flex !important; align-items: center;
+  min-height: 40px; margin: 0 !important; padding: 4px 10px !important; width: auto !important;
+  color: var(--kiwoun-link) !important; background: transparent !important;
+  font: 15px/1.4 system-ui, sans-serif !important; white-space: normal !important;
+}
+body.msgbox .item[id^="message-"]:not(:has(.kiwoun-message-menu[open])) > .kiwoun-message-actions:not(.replyForm) {
+  display: none !important;
+}
+body.msgbox .item[id^="message-"] > .kiwoun-message-actions:not(.replyForm) {
+  position: absolute !important; z-index: 500; inset: 44px 8px auto auto;
+  width: max-content !important; max-width: calc(100% - 16px) !important;
+  padding: 2px !important; background: var(--kiwoun-surface) !important;
+  border: 1px solid var(--kiwoun-border) !important; border-radius: 6px; box-shadow: 0 6px 22px #0002;
+}
+.kiwoun-message-details {
+  flex: 1 0 100%; min-width: 0; padding: 6px 10px;
+  color: var(--kiwoun-muted); font: 13px/1.4 system-ui, sans-serif;
+  overflow-wrap: anywhere; white-space: normal;
+}
+.kiwoun-message-actions.replyForm > .kiwoun-message-details { display: none; }
+body.msgbox .kiwoun-message-selection:not([data-kiwoun-selecting]) .item .delete,
+body.msgbox .kiwoun-message-selection:not([data-kiwoun-selecting]) > .delete {
+  display: none !important;
+}
+body.msgbox .kiwoun-message-selection[data-kiwoun-selecting] .kiwoun-message-header .delete {
+  position: static !important; float: none !important; display: inline-flex !important;
+  align-items: center; padding-inline: 4px; margin: 0 !important;
+}
+body.msgbox .kiwoun-message-selection > .delete {
+  position: static !important; float: none !important; margin: 4px 0 !important;
+}
+.kiwoun-message-search form, .kiwoun-message-search fieldset {
+  display: grid !important; gap: 8px; float: none !important;
   width: auto !important; min-width: 0 !important; max-width: 100% !important;
-  margin: 0 !important; white-space: normal !important; color: inherit !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important;
 }
-body.msgbox [id^="message-"].item :is(.date, .permalink) {
-  position: static !important; float: none !important; white-space: normal !important;
-  color: var(--kiwoun-muted) !important; font-size: .85rem !important;
-}
-body.msgbox [id^="message-"].item > .actions a {
-  display: inline-flex; align-items: center; min-height: 44px;
-}
-body.msgbox :is(form[name="privateMessageForm"], form[action="/msgbox.do"]) {
-  float: none !important; width: auto !important; max-width: 100% !important;
-  margin-inline: 0 !important; padding-inline: 0 !important;
+.kiwoun-message-search input[type="text"], .kiwoun-message-search input:not([type]) {
+  float: none !important; width: 100% !important; min-width: 0 !important; margin: 0 !important;
 }
 body.msgbox form[name="privateMessageForm"] :is(input[name="rcpt"], input[name="title"], textarea[name="body"]) {
   width: 100% !important; max-width: 100% !important; min-width: 0 !important;
 }
-body.msgbox .post.content > .ico.user { float: none !important; }
+body.msgbox .kiwoun-native-composer > br { display: none !important; }

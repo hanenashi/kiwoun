@@ -525,7 +525,7 @@ class ExtensionTests(unittest.TestCase):
             route.fulfill(content_type="text/html; charset=utf-8", body=html)
 
         self.page.route(lambda url: url in (home, favorites)
-                        or url.startswith((messages, origin + "/msgbox.do", origin + "/postMessage.do")), serve)
+                        or url.startswith((messages, origin + "/msgbox.do", origin + "/postMessage.do", origin + "/markMessages.do")), serve)
         cdp = self.context.new_cdp_session(self.page)
         cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
         self.page.goto(favorites)
@@ -544,16 +544,38 @@ class ExtensionTests(unittest.TestCase):
         self.page.wait_for_url(messages)
         toolbar.get_by_role("heading", name="Vzkazník").wait_for()
         self.assertEqual(self.page.locator("#kiwoun-track").count(), 0)
-        self.assertEqual(self.page.locator(".item .kiwoun-post-menu").count(), 0)
-        self.assertTrue(self.page.locator("#message-11 .date").is_visible())
+        self.assertEqual(self.page.locator(".item .kiwoun-message-menu").count(), 2)
+        self.assertTrue(self.page.locator("#message-11 .kiwoun-message-timestamp").is_visible())
         self.assertTrue(self.page.locator("#message-10 .date").is_visible())
-        self.assertTrue(self.page.get_by_role("link", name="Starší vzkazy").is_visible())
-        self.assertEqual(self.page.locator('input[name=messageId]').evaluate("input => input.form.name"), "markMessagesForm")
+        older = self.page.get_by_role("link", name="Starší", exact=True)
+        self.assertEqual(older.count(), 1)
+        self.assertEqual(older.get_attribute("href"), "/messages?page=2&searchedUsers=Fixture")
+        check = self.page.get_by_role("checkbox", name="Vybrat vzkaz", include_hidden=True)
+        self.assertTrue(check.is_hidden())
+        self.assertTrue(self.page.locator('form[name=markMessagesForm] button[type=submit]').is_hidden())
+        self.assertEqual(check.evaluate("input => input.form.name"), "markMessagesForm")
         self.assertEqual(self.page.evaluate("document.documentElement.scrollWidth"), 390)
         self.page.screenshot(path="/tmp/kiwoun-vzkaznik-390.png")
-        toolbar.get_by_role("button", name="Napsat vzkaz").click()
+        toolbar.locator("#kiwoun-overflow > summary").click()
+        toolbar.get_by_role("button", name="Vybírat vzkazy").click()
+        check.check()
+        self.assertTrue(self.page.get_by_role("button", name="Smazat").is_visible())
+        toolbar.locator("#kiwoun-overflow > summary").click()
+        toolbar.get_by_role("button", name="Ukončit výběr vzkazů").click()
+        self.assertTrue(check.is_hidden())
+        self.assertTrue(check.evaluate("input => input.checked"))
+        compose = toolbar.get_by_role("button", name="Napsat vzkaz")
+        self.assertTrue(self.page.locator("#toggle-write").is_hidden())
+        compose.click()
         recipient = self.page.locator('input[name=rcpt]')
         self.assertTrue(recipient.evaluate("input => input === document.activeElement"))
+        recipient.fill("unsent synthetic draft")
+        compose.click()
+        self.assertTrue(recipient.is_hidden())
+        compose.click()
+        self.assertEqual(recipient.input_value(), "unsent synthetic draft")
+        self.page.locator("#message-11 .kiwoun-message-menu > summary").click()
+        self.assertEqual(self.page.locator("#message-11 .actions").evaluate("actions => actions.parentElement.id"), "message-11")
         self.page.get_by_role("link", name="Odpovědět").click()
         self.assertEqual(recipient.input_value(), "Fixture sender")
         self.assertEqual(self.page.locator('input[name=title]').input_value(), "Re: Synthetic question")
@@ -565,9 +587,12 @@ class ExtensionTests(unittest.TestCase):
         self.page.wait_for_url(origin + "/postMessage.do")
         self.page.get_by_text("Vzkaz odeslán", exact=True).wait_for()
         self.assertEqual(self.page.get_by_role("navigation", name="Vzkazník").count(), 1)
+        toolbar.locator("#kiwoun-overflow > summary").click()
+        toolbar.get_by_role("button", name="Hledat ve vzkazech").click()
         self.page.get_by_role("textbox", name="Hledat vzkazy").fill("KIWOUN-QA")
+        self.page.get_by_role("textbox", name="Uživatel").fill("Fixture")
         self.page.get_by_role("button", name="Hledat", exact=True).click()
-        self.page.wait_for_url(origin + "/msgbox.do?searchedStrings=KIWOUN-QA")
+        self.page.wait_for_url(origin + "/msgbox.do?searchedStrings=KIWOUN-QA&searchedUsers=Fixture")
         self.page.get_by_role("link", name="‹ Kluby").click()
         self.page.wait_for_url(favorites)
         self.assertEqual([(url, data) for method, url, data in seen if method == "POST"], [
@@ -575,6 +600,50 @@ class ExtensionTests(unittest.TestCase):
         ])
         self.assertEqual(self.errors, [])
         cdp.detach()
+
+    def test_vzkaznik_legacy_gutters_are_removed_across_viewports_and_palettes(self):
+        messages = "https://www.okoun.cz/messages"
+        fixture = (ROOT / "tests/fixtures/messages.html").read_text()
+        self.page.route(messages, lambda route: route.fulfill(
+            content_type="text/html; charset=utf-8", body=fixture))
+        self.page.goto(messages)
+        self.page.locator("#message-11 .kiwoun-message-header").wait_for()
+        self.open_settings()
+        expected = {"light": "rgb(253, 252, 249)", "dark": "rgb(42, 46, 48)", "classic": "rgb(255, 255, 255)"}
+        for theme, background in expected.items():
+            self.page.locator("#kiwoun-theme").select_option(theme)
+            self.assertEqual(self.page.locator("#message-11").evaluate("row => getComputedStyle(row).backgroundColor"),
+                             background)
+            self.assertEqual(self.page.locator("#message-10").evaluate("row => getComputedStyle(row).backgroundColor"),
+                             "rgba(0, 0, 0, 0)")
+        self.page.locator("#kiwoun-menu-close").click()
+        timestamp = self.page.locator("#message-11 .kiwoun-message-timestamp")
+        timestamp.click()
+        self.assertEqual(timestamp.inner_text(), "6.12.2026 10:00")
+        for width in (320, 374, 390, 1280):
+            with self.subTest(width=width):
+                self.page.set_viewport_size({"width": width, "height": 844})
+                self.assertEqual(self.page.evaluate("document.documentElement.scrollWidth"), width)
+                for message in self.page.locator(".item[id^=message-]").all():
+                    header = message.locator(".kiwoun-message-header").bounding_box()
+                    self.assertLessEqual(header["height"], 34)
+                    for selector in (".title", ".content"):
+                        box = message.locator(":scope > " + selector).bounding_box()
+                        self.assertAlmostEqual(box["width"], header["width"], delta=1)
+                        self.assertAlmostEqual(box["x"], header["x"], delta=1)
+                avatar = self.page.locator("#message-11 img").bounding_box()
+                self.assertAlmostEqual(avatar["width"], 28, delta=1)
+        self.assertEqual(self.page.locator("#message-10 .user").get_attribute("title"),
+                         "Pro: VerylongsyntheticcorrespondentWithoutBreaks")
+        self.assertEqual(self.page.locator("#message-10 .date").inner_text(), "Unknown native date retained")
+        self.page.set_viewport_size({"width": 320, "height": 844})
+        self.page.locator("#message-10 .kiwoun-message-menu > summary").click()
+        details = self.page.locator("#message-10 .kiwoun-message-details")
+        self.assertTrue(details.is_visible())
+        self.assertEqual(details.inner_text(),
+                         "Pro: VerylongsyntheticcorrespondentWithoutBreaks\nUnknown native date retained")
+        self.page.keyboard.press("Escape")
+        self.assertTrue(details.is_hidden())
 
     def test_vzkaznik_keeps_native_login_and_server_returned_draft_on_expiry(self):
         url = "https://www.okoun.cz/postMessage.do"

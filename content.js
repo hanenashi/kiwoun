@@ -783,6 +783,80 @@
     }
   }
 
+  function enhanceMessages() {
+    for (const message of globalThis.Okounguts.messagesParts().messages) {
+      const meta = message.querySelector(':scope > .meta');
+      if (!meta || message.querySelector(':scope > .kiwoun-post-header')) continue;
+      const avatar = message.querySelector(':scope > :is(.icowrp, .ico.user)');
+      const user = meta.querySelector(':scope > .user');
+      const date = meta.querySelector(':scope > .date');
+      const nativeActions = message.querySelector(':scope > .actions');
+      const originalDate = date?.textContent.trim();
+      const correspondent = user?.textContent.trim();
+      const header = element('div', { className: 'kiwoun-post-header kiwoun-message-header' });
+      message.prepend(header);
+      if (avatar) {
+        avatar.classList.add('kiwoun-message-avatar');
+        header.append(avatar);
+      }
+      const direction = message.classList.contains('from') ? 'Od' : message.classList.contains('to') ? 'Pro' : '';
+      if (direction) {
+        const arrow = element('span', { className: 'kiwoun-message-direction', title: direction },
+          direction === 'Od' ? '↙' : '↗');
+        if (user?.textContent.trim().startsWith(direction + ':')) arrow.setAttribute('aria-hidden', 'true');
+        else {
+          arrow.setAttribute('role', 'img');
+          arrow.setAttribute('aria-label', direction);
+        }
+        header.append(arrow);
+      }
+      if (user) user.title ||= correspondent;
+      if (date && !date.querySelector('a, button') && date.tagName !== 'A') {
+        const timestamp = makeTimestamp(originalDate);
+        if (timestamp) {
+          timestamp.classList.add('kiwoun-message-timestamp');
+          date.before(timestamp);
+          date.classList.add('kiwoun-message-original-date');
+        } else date.title ||= originalDate;
+      }
+      header.append(meta);
+      const hasActions = nativeActions?.querySelector('a, button');
+      if (hasActions || correspondent || originalDate) {
+        const actions = nativeActions || element('div', { className: 'actions' });
+        const info = element('div', { className: 'kiwoun-message-details', tabIndex: -1 });
+        if (correspondent) info.append(element('div', {}, correspondent));
+        if (originalDate) info.append(element('div', {}, originalDate));
+        actions.append(info);
+        if (!nativeActions) message.append(actions);
+        const menu = element('details', { className: 'kiwoun-post-menu kiwoun-message-menu' });
+        const label = hasActions ? 'Akce vzkazu' : 'Podrobnosti vzkazu';
+        const summary = element('summary', { title: label });
+        summary.setAttribute('aria-label', label);
+        summary.append(icon('menu'));
+        menu.append(summary);
+        header.append(menu);
+        // Okoun's action handlers keep their original direct message parent.
+        actions.id ||= `${message.id}-actions`;
+        actions.classList.add('kiwoun-message-actions');
+        summary.setAttribute('aria-controls', actions.id);
+        summary.setAttribute('aria-expanded', 'false');
+        menu.addEventListener('toggle', () => {
+          summary.setAttribute('aria-expanded', String(menu.open));
+          if (menu.open) {
+            closeMenus(menu);
+            (actions.querySelector('a, button') || info).focus({ preventScroll: true });
+          }
+        });
+        actions.addEventListener('click', event => {
+          if (event.target.closest('a') && !actions.classList.contains('replyForm')) {
+            if (actions.contains(document.activeElement)) summary.focus({ preventScroll: true });
+            menu.open = false;
+          }
+        });
+      }
+    }
+  }
+
   function enhance() {
     observer.disconnect();
     try {
@@ -805,6 +879,9 @@
         } else if (isHome && toolbarMenu) {
           document.documentElement.dataset.kiwounHome = 'true';
           toolbar.arrangeHomeDirectory();
+        } else if (route === 'messages') {
+          enhanceMessages();
+          toolbar.updatePagers();
         } else if (route === 'favorites' && preferencesReady) {
           globalThis.KiwounFavorites.updateNativeLinks(settings.jumpToUnread, parseUrl);
         }
@@ -846,7 +923,7 @@
   });
   document.addEventListener('pointerdown', event => {
     if (event.target.closest('.kiwoun-favorites')) return;
-    if (!event.target.closest('#kiwoun-overflow, #kiwoun-desktop-search, .kiwoun-post-menu, .kiwoun-post-actions, #kiwoun-settings')) closeMenus();
+    if (!event.target.closest('#kiwoun-overflow, #kiwoun-desktop-search, .kiwoun-post-menu, .kiwoun-post-actions, .kiwoun-message-actions, #kiwoun-settings')) closeMenus();
     else favoritesDrawer?.close();
   });
   document.addEventListener('keydown', event => {
