@@ -152,6 +152,10 @@
         dot.setAttribute('r', '1');
         svg.append(dot);
       }
+    } else if (kind === 'messages') {
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', 'M3 5h18v14H3zM3 6l9 7 9-7');
+      svg.append(path);
     } else {
       const path = document.createElementNS(ns, 'path');
       path.setAttribute('d', kind === 'star'

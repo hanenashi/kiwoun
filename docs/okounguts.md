@@ -219,6 +219,12 @@ and counts were retained; no message text or private fields were recorded.
   `/postMessage.do`, with `input[name='rcpt']`, `input[name='title']`, and
   `textarea[name='body']`. Search is `form[action='/msgbox.do']`; marking is
   `form[name='markMessagesForm']` posting to `/markMessages.do`.
+- The classic gateway reconfirmed HTTP 200 for `/messages` on 2026-12-06.
+  The composer sits in `.expbutton` and has a native `.hd a.expcol` disclosure.
+  Message children include `.meta`, `.content` and `.actions`. Search uses GET.
+  Kiwoun's envelope follows the native link in the top-level tab and uses
+  a native header `.new` marker for a positive unread indication when present.
+  It does not infer a count from message bodies or query for a badge.
 - Anonymous direct HTTP access returned HTTP 403. No account was logged out to
   manufacture an anonymous state. Login hooks (`form.login`, inputs `login` and
   `password`, `button.submit`) come from the gateway's current authentication

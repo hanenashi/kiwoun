@@ -47,8 +47,9 @@ html[data-kiwoun-zoomed] .kiwoun-track-content { touch-action: auto; }
 .kiwoun-track-thread::after { content: '›'; font: 22px/1 system-ui, sans-serif; }
 .kiwoun-track-pane:focus { outline: none; }
 [data-pane="favorites"] > .kiwoun-track-content { touch-action: auto; }
+.kiwoun-clubs-header { display: flex; align-items: center; }
 .kiwoun-club-tabs {
-  display: flex; flex: 0 0 auto; min-width: 0; padding-inline: 10px; overflow-x: auto;
+  display: flex; flex: 1 1 auto; min-width: 0; padding-inline: 10px; overflow-x: auto;
   overscroll-behavior-x: contain; touch-action: pan-x pinch-zoom;
 }
 .kiwoun-club-tabs button { flex: none; }
@@ -79,7 +80,7 @@ html[data-kiwoun-track-child] .kiwoun-home-directory ul[hidden] { display: none 
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0;
 }
 #kiwoun-toolbar.kiwoun-home-header > .kiwoun-toolbar-title { text-align: center; }
-#kiwoun-toolbar.kiwoun-home-header > :is(.kiwoun-favorites, #kiwoun-desktop-search) { display: none; }
+#kiwoun-toolbar.kiwoun-home-header > :is(.kiwoun-favorites, #kiwoun-desktop-search, .kiwoun-messages) { display: none !important; }
 .kiwoun-home-header > button, .kiwoun-home-actions > button {
   min-height: 44px; padding: 0 6px; border: 0; background: transparent;
   color: var(--kiwoun-link); font: 500 15px/1.2 system-ui, sans-serif; white-space: nowrap;

@@ -269,6 +269,7 @@
   ];
   const [SETTINGS, HOME, FAVORITES, CLUB, THREAD] = [0, 1, 2, 3, 4];
   let shell, track, current, initial, pending, animation, offset, width, searchClose, readingControls, historyTarget;
+  let messagesShortcut;
   let childReady = false;
   let homeHidden = false;
 
@@ -750,7 +751,10 @@
     order.addEventListener('change', () => { setOrder(order.value); render(); });
     topicBack = node('button', '', { type: 'button' });
     topicBack.addEventListener('click', () => showList('topics', null));
-    container.before(bar);
+    const shortcuts = node('div', '', { className: 'kiwoun-clubs-header' });
+    shortcuts.append(bar);
+    if (messagesShortcut) shortcuts.append(messagesShortcut.cloneNode(true));
+    container.before(shortcuts);
     controls.append(topicBack, filter, order);
     status = node('p', '', { className: 'kiwoun-pane-status' });
     status.setAttribute('role', 'status');
@@ -823,6 +827,7 @@
     const native = document.getElementById('body');
     const toolbar = document.getElementById('kiwoun-toolbar');
     if (!native || !toolbar) return;
+    messagesShortcut = toolbar.querySelector('.kiwoun-messages');
     getSettings = settings;
     setOrder = saveOrder;
     searchClose = closeMenus;

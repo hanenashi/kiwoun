@@ -34,7 +34,8 @@
     }
 
     function mount(isBoard, isHome, controls) {
-      const selectors = globalThis.Okounguts.selectors;
+      const { selectors, route, messagesParts } = globalThis.Okounguts;
+      const isMessages = route().type === 'messages';
       const nativeHeader = document.querySelector('.head');
       const navigation = nativeHeader?.querySelector(selectors.menu);
       const logo = nativeHeader?.querySelector(selectors.logo);
@@ -46,8 +47,8 @@
         : logo?.closest('h1');
       if (!nativeHeader || !title || !navigation) return;
       const toolbar = element('nav', { id: 'kiwoun-toolbar' });
-      toolbar.setAttribute('aria-label', isBoard ? 'Klub' : 'Okoun');
-      toolbar.dataset.page = isBoard ? 'board' : isHome ? 'home' : 'site';
+      toolbar.setAttribute('aria-label', isMessages ? 'Vzkazník' : isBoard ? 'Klub' : 'Okoun');
+      toolbar.dataset.page = isMessages ? 'messages' : isBoard ? 'board' : isHome ? 'home' : 'site';
       let favoritesDrawer;
       const favorites = Array.from(navigation.querySelectorAll('a[href]')).find(anchor => {
         const url = new URL(anchor.href, location.href);
@@ -56,11 +57,33 @@
       if (isBoard) title.id ||= 'kiwoun-club-title';
       title.classList.add('kiwoun-toolbar-title');
       title.title = title.textContent.trim();
-      toolbar.append(title);
-      if (globalThis.KiwounSliding.onMobileFavoritesManagement()) {
+      if (isMessages) {
+        toolbar.append(
+          element('a', { href: '/fav/topics', className: 'kiwoun-management-back' }, '‹ Kluby'),
+          element('h1', { className: 'kiwoun-toolbar-title' }, 'Vzkazník'),
+        );
+        const { form, recipient } = messagesParts();
+        const toggle = form?.closest(selectors.composerSection)?.querySelector(selectors.composerToggle);
+        if (!login && recipient && (recipient.getClientRects().length || toggle)) {
+          const compose = element('button', { id: 'kiwoun-compose', type: 'button', title: 'Napsat vzkaz' });
+          compose.setAttribute('aria-label', 'Napsat vzkaz');
+          compose.append(icon('compose'));
+          compose.addEventListener('click', () => {
+            if (!recipient.getClientRects().length) {
+              toggle?.addEventListener('click', event => {
+                if (toggle.getAttribute('href') === '#') event.preventDefault();
+              }, { once: true });
+              toggle?.click();
+            }
+            recipient.focus();
+          });
+          toolbar.append(compose);
+        }
+      } else toolbar.append(title);
+      if (!isMessages && globalThis.KiwounSliding.onMobileFavoritesManagement()) {
         const clubs = element('a', { href: '/fav/topics', className: 'kiwoun-management-back' }, '‹ Kluby');
         toolbar.prepend(clubs);
-      } else if (favorites) {
+      } else if (!isMessages && favorites) {
         const wrapper = element('div', { className: 'kiwoun-favorites' });
         favorites.id = 'kiwoun-back';
         favorites.title = 'Oblíbené kluby';
@@ -103,16 +126,40 @@
 
       const directorySearch = navigation?.querySelector('form.search');
       if (directorySearch && directorySearch.parentElement === navigation) navigation.prepend(directorySearch);
-      const messageLinks = navigation?.querySelectorAll(
-        'a[href="/messages"], a[href="/messages.jsp"], a[href="/msgbox.do"]',
-      );
+      const messageLinks = [...nativeHeader.querySelectorAll('a[href]')].filter(link => {
+        const url = new URL(link.href, location.href);
+        return url.origin === location.origin && !url.username && !url.password
+          && ['/messages', '/messages.jsp', '/msgbox.do'].includes(url.pathname);
+      });
+      if (!isMessages && !login && messageLinks.length) {
+        const unread = messageLinks.some(link => link.closest('.new'));
+        const messages = element('a', { href: messageLinks[0].href, target: '_top',
+          className: 'kiwoun-messages', title: unread ? 'Vzkazník · nové vzkazy' : 'Vzkazník' });
+        messages.setAttribute('aria-label', messages.title);
+        messages.toggleAttribute('data-unread', unread);
+        messages.append(icon('messages'));
+        toolbar.append(messages);
+        if (unread) addEventListener('pagehide', () => {
+          // Back may restore this document from memory after visiting the inbox.
+          for (const shortcut of document.querySelectorAll('.kiwoun-messages[data-unread]')) {
+            shortcut.removeAttribute('data-unread');
+            shortcut.title = 'Vzkazník';
+            shortcut.setAttribute('aria-label', shortcut.title);
+          }
+        }, { once: true });
+      }
       let account = user;
-      if (messageLinks?.length) {
+      if (messageLinks.length) {
         if (!account) {
           account = element('div', { className: 'user' });
           nativeHeader.append(account);
         }
-        account.prepend(...messageLinks);
+        account.prepend(...messageLinks.filter(link => !account.contains(link)));
+        if (globalThis.KiwounSliding.isManagedFrame()) {
+          for (const link of messageLinks) {
+            if (!link.target || link.target === '_self') link.target = '_top';
+          }
+        }
       }
       const home = isBoard ? logo : null;
       if (home) {
@@ -272,7 +319,7 @@
       // Keep the native header intact, including uncommon navigation controls.
       if (!panel.contains(nativeHeader)) panel.append(nativeHeader);
       show(null, false);
-      if (revealLogin || globalThis.KiwounSliding.onMobileFavorites()) showLogin();
+      if (revealLogin || isMessages || globalThis.KiwounSliding.onMobileFavorites()) showLogin();
       const fitPanels = () => {
         const viewport = window.visualViewport;
         const bottom = viewport ? viewport.height + viewport.offsetTop : window.innerHeight;

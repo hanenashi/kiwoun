@@ -500,6 +500,99 @@ class ExtensionTests(unittest.TestCase):
         self.assertTrue(south_link.evaluate("node => node === document.activeElement"))
         self.assertTrue(north_link.is_hidden())
 
+    def test_vzkaznik_opens_as_native_document_and_keeps_reply_search_and_send(self):
+        origin = "https://www.okoun.cz"
+        favorites = origin + "/fav/topics"
+        messages = origin + "/messages"
+        home = origin + "/"
+        home_fixture = FIXTURE.replace('class="board"', '', 1)
+        favorites_fixture = (ROOT / "tests/fixtures/favorites.html").read_text().replace(
+            '<div class="menu">', '<div class="menu"><span class="new"><a href="/messages">Vzkazník</a></span>')
+        message_fixture = (ROOT / "tests/fixtures/messages.html").read_text()
+        seen = []
+
+        def serve(route):
+            request = route.request
+            seen.append((request.method, request.url, request.post_data))
+            if request.url == home:
+                html = home_fixture
+            elif request.url == favorites:
+                html = favorites_fixture
+            elif request.method == "POST":
+                html = message_fixture.replace('<div class="main">', '<p id="sysmsgBox">Vzkaz odeslán</p><div class="main">')
+            else:
+                html = message_fixture
+            route.fulfill(content_type="text/html; charset=utf-8", body=html)
+
+        self.page.route(lambda url: url in (home, favorites)
+                        or url.startswith((messages, origin + "/msgbox.do", origin + "/postMessage.do")), serve)
+        cdp = self.context.new_cdp_session(self.page)
+        cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+        self.page.goto(favorites)
+        clubs = self.page.locator('[data-pane="favorites"][data-active]')
+        envelope = clubs.get_by_role("link", name="Vzkazník · nové vzkazy")
+        self.assertTrue(envelope.is_visible())
+        self.assertEqual(envelope.get_attribute("data-unread"), "")
+        self.assertEqual([url for _, url, _ in seen if url == messages], [])
+        envelope.click()
+        self.page.wait_for_url(messages)
+        toolbar = self.page.get_by_role("navigation", name="Vzkazník", exact=True)
+        toolbar.get_by_role("heading", name="Vzkazník").wait_for()
+        self.page.go_back()
+        self.page.wait_for_url(favorites)
+        clubs.get_by_role("link", name="Vzkazník", exact=False).click()
+        self.page.wait_for_url(messages)
+        toolbar.get_by_role("heading", name="Vzkazník").wait_for()
+        self.assertEqual(self.page.locator("#kiwoun-track").count(), 0)
+        self.assertEqual(self.page.locator(".item .kiwoun-post-menu").count(), 0)
+        self.assertTrue(self.page.locator("#message-11 .date").is_visible())
+        self.assertTrue(self.page.locator("#message-10 .date").is_visible())
+        self.assertTrue(self.page.get_by_role("link", name="Starší vzkazy").is_visible())
+        self.assertEqual(self.page.locator('input[name=messageId]').evaluate("input => input.form.name"), "markMessagesForm")
+        self.assertEqual(self.page.evaluate("document.documentElement.scrollWidth"), 390)
+        self.page.screenshot(path="/tmp/kiwoun-vzkaznik-390.png")
+        toolbar.get_by_role("button", name="Napsat vzkaz").click()
+        recipient = self.page.locator('input[name=rcpt]')
+        self.assertTrue(recipient.evaluate("input => input === document.activeElement"))
+        self.page.get_by_role("link", name="Odpovědět").click()
+        self.assertEqual(recipient.input_value(), "Fixture sender")
+        self.assertEqual(self.page.locator('input[name=title]').input_value(), "Re: Synthetic question")
+        body = self.page.locator('textarea[name=body]')
+        body.fill("KIWOUN-QA fixture reply")
+        self.assertEqual(body.evaluate("textarea => textarea.form.name"), "privateMessageForm")
+        self.assertEqual([method for method, _, _ in seen if method == "POST"], [])
+        self.page.get_by_role("button", name="Odeslat").click()
+        self.page.wait_for_url(origin + "/postMessage.do")
+        self.page.get_by_text("Vzkaz odeslán", exact=True).wait_for()
+        self.assertEqual(self.page.get_by_role("navigation", name="Vzkazník").count(), 1)
+        self.page.get_by_role("textbox", name="Hledat vzkazy").fill("KIWOUN-QA")
+        self.page.get_by_role("button", name="Hledat", exact=True).click()
+        self.page.wait_for_url(origin + "/msgbox.do?searchedStrings=KIWOUN-QA")
+        self.page.get_by_role("link", name="‹ Kluby").click()
+        self.page.wait_for_url(favorites)
+        self.assertEqual([(url, data) for method, url, data in seen if method == "POST"], [
+            (origin + "/postMessage.do", "rcpt=Fixture+sender&title=Re%3A+Synthetic+question&body=KIWOUN-QA+fixture+reply"),
+        ])
+        self.assertEqual(self.errors, [])
+        cdp.detach()
+
+    def test_vzkaznik_keeps_native_login_and_server_returned_draft_on_expiry(self):
+        url = "https://www.okoun.cz/postMessage.do"
+        fixture = (ROOT / "tests/fixtures/messages.html").read_text().replace(
+            '<div class="user"><b>Fixture reader</b></div>', '<div class="user">' + NATIVE_LOGIN_FORM + '</div>')
+        fixture = fixture.replace('<textarea name="body"></textarea>', '<textarea name="body">Unsent fixture draft</textarea>')
+        fixture = fixture.replace('<div class="main">', '<p id="sysmsgBox">Přihlaste se</p><div class="main">')
+        self.page.route(url, lambda route: route.fulfill(content_type="text/html; charset=utf-8", body=fixture))
+        self.page.goto(url)
+        login = self.page.locator('form.login')
+        self.assertTrue(login.is_visible())
+        self.assertEqual(login.get_attribute("action"), "/login.do")
+        self.assertEqual(self.page.locator(".kiwoun-messages").count(), 0)
+        self.assertEqual(self.page.locator("#kiwoun-compose").count(), 0)
+        self.assertEqual(self.page.locator('textarea[name=body]').input_value(), "Unsent fixture draft")
+        self.assertEqual(self.page.locator("#sysmsgBox").inner_text(), "Přihlaste se")
+        self.assertEqual(self.page.url, url)
+
     def test_sliding_replaces_wrong_destination_before_animation_and_waits_for_readiness(self):
         origin = "https://www.okoun.cz"
         favorites = origin + "/fav/topics"
@@ -1641,7 +1734,9 @@ class ExtensionTests(unittest.TestCase):
         editor.fill("An unsent native inline reply")
         post = self.page.locator("#article-100").bounding_box()
         self.assertGreaterEqual(editor.bounding_box()["width"], post["width"] - 40)
-        self.page.locator("#kiwoun-club-title").click()
+        # The title contains a native navigation link. Click toolbar padding
+        # so the hit target stays outside both the link and the reply editor.
+        self.page.locator("#kiwoun-toolbar").click(position={"x": 2, "y": 2})
         self.assertTrue(editor.is_visible(), "Outside clicks must not hide an active native reply")
         self.assertEqual(editor.input_value(), "An unsent native inline reply")
         self.assertEqual(self.page.evaluate("window.fixtureSubmits"), 0)

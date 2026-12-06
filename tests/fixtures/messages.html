@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><title>Synthetic Vzkazník</title>
+<style>
+  body { min-width: 960px; }
+  .item { width: 800px; white-space: nowrap; }
+  .item .date { position: absolute; left: 740px; }
+  .item .content { margin-left: 85px; width: 650px; }
+  .post.content { width: 600px; }
+  .post.content textarea { width: 500px; }
+</style></head>
+<body class="msgbox room"><div id="body">
+  <div class="head"><h1><a href="/">Okoun</a></h1>
+    <div class="menu"><a href="/fav/topics">Oblíbené</a><a href="/messages">Vzkazník</a></div>
+    <div class="user"><b>Fixture reader</b></div>
+  </div>
+  <div class="main">
+    <div class="expbutton"><div class="hd"><button type="button" id="toggle-write">Napsat vzkaz</button></div>
+      <div class="post content" hidden>
+        <form name="privateMessageForm" method="post" action="/postMessage.do">
+          <label>Komu <input name="rcpt"></label>
+          <label>Předmět <input name="title"></label>
+          <label>Zpráva <textarea name="body"></textarea></label>
+          <button type="submit">Odeslat</button>
+        </form>
+      </div>
+    </div>
+    <form action="/msgbox.do" method="get"><label>Hledat vzkazy <input name="searchedStrings"></label>
+      <button type="submit">Hledat</button></form>
+    <div class="pager"><a href="/messages?page=2">Starší vzkazy</a></div>
+    <form name="markMessagesForm" action="/markMessages.do" method="post">
+      <div class="item from new" id="message-11">
+        <div class="meta"><span class="user">Od: Fixture sender</span> <time class="date">2026-12-06 10:00</time></div>
+        <div class="title">Synthetic question</div>
+        <div class="content"><p>Fixture-only incoming text.</p></div>
+        <div class="actions"><a class="reply" href="#reply">Odpovědět</a>
+          <input type="checkbox" name="messageId" value="11" aria-label="Vybrat vzkaz"></div>
+      </div>
+      <div class="item to old" id="message-10">
+        <div class="meta"><span class="user">Komu: Fixture recipient</span> <time class="date">2026-12-06 09:00</time></div>
+        <div class="title">Synthetic greeting</div>
+        <div class="content"><p>Fixture-only outgoing text.</p></div>
+      </div>
+      <button type="submit">Označit</button>
+    </form>
+  </div>
+</div><script>
+  const form = document.forms.privateMessageForm;
+  document.getElementById('toggle-write').onclick = () => { form.parentElement.hidden = !form.parentElement.hidden; };
+  document.querySelector('.reply').onclick = event => {
+    event.preventDefault();
+    form.parentElement.hidden = false;
+    form.elements.rcpt.value = 'Fixture sender';
+    form.elements.title.value = 'Re: Synthetic question';
+    form.elements.body.focus();
+  };
+</script></body></html>

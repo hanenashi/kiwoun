@@ -92,8 +92,19 @@ html:not([data-kiwoun-native-header]) .head:not(#kiwoun-toolbar *, .item *) {
 html:not([data-kiwoun-native-header]) body.board .main :is(h2, .ctx, .welcome, .settings, form.bmk, .col > .search):not(.item *, #kiwoun-toolbar *) {
   display: none !important;
 }
-#kiwoun-back, #kiwoun-compose, #kiwoun-overflow > summary { display: flex !important; align-items: center; justify-content: center; flex: 0 0 44px; width: 44px !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important; color: var(--kiwoun-link) !important; border: 0 !important; border-radius: 5px; background: transparent !important; text-decoration: none !important; font: 24px/1 system-ui, sans-serif !important; cursor: pointer; }
+#kiwoun-back, #kiwoun-compose, .kiwoun-messages, #kiwoun-overflow > summary { display: flex !important; align-items: center; justify-content: center; flex: 0 0 44px; width: 44px !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important; color: var(--kiwoun-link) !important; border: 0 !important; border-radius: 5px; background: transparent !important; text-decoration: none !important; font: 24px/1 system-ui, sans-serif !important; cursor: pointer; }
 .kiwoun-icon { display: block; width: 20px; height: 20px; flex: 0 0 20px; pointer-events: none; }
+.kiwoun-messages { position: relative; }
+.kiwoun-messages[data-unread]::after {
+  content: ''; position: absolute; inset: 8px 8px auto auto; width: 9px; height: 9px;
+  border-radius: 50%; background: var(--kiwoun-accent); box-shadow: 0 0 0 2px var(--kiwoun-toolbar-bg);
+}
+#kiwoun-toolbar[data-page="messages"] > .kiwoun-toolbar-title { text-align: center; }
+#kiwoun-toolbar[data-page="messages"] > .kiwoun-management-back {
+  display: inline-flex; align-items: center; min-height: 44px; padding-inline: 6px;
+  white-space: nowrap; text-decoration: none;
+}
+
 #kiwoun-toolbar [hidden] { display: none !important; }
 #kiwoun-toolbar .kiwoun-toolbar-title { position: static !important; float: none !important; display: block !important; flex: 1 1 auto; min-width: 0; width: auto !important; max-width: none !important; height: auto !important; margin: 0 !important; padding: 0 4px !important; border: 0 !important; font: 600 16px/1.3 system-ui, sans-serif !important; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; }
 #kiwoun-toolbar .kiwoun-toolbar-title a { display: inline !important; color: var(--kiwoun-text) !important; background: none !important; text-indent: 0 !important; text-decoration: none !important; white-space: nowrap !important; }
@@ -415,3 +426,33 @@ html:has(#kiwoun-image-viewer[open]) { overflow: hidden !important; }
   border-radius: 50% !important; background: #000a !important; color: #fff !important;
   font: 24px/1 system-ui, sans-serif !important; text-decoration: none !important;
 }
+
+/* Vzkazník retains the native list and forms. Its cards are independent of board posts. */
+body.msgbox :is([id^="message-"].item, .post.content) {
+  width: auto !important; max-width: 100% !important; min-width: 0 !important;
+  margin: .45rem 0 !important; padding: .5rem .65rem !important;
+  background: var(--kiwoun-surface) !important; color: var(--kiwoun-text) !important;
+  border: 1px solid var(--kiwoun-border) !important; border-radius: .4rem;
+  overflow-wrap: anywhere;
+}
+body.msgbox [id^="message-"].item.new { background: var(--kiwoun-unread) !important; }
+body.msgbox [id^="message-"].item > :is(.meta, .title, .actions, .content) {
+  float: none !important; position: static !important;
+  width: auto !important; min-width: 0 !important; max-width: 100% !important;
+  margin: 0 !important; white-space: normal !important; color: inherit !important;
+}
+body.msgbox [id^="message-"].item :is(.date, .permalink) {
+  position: static !important; float: none !important; white-space: normal !important;
+  color: var(--kiwoun-muted) !important; font-size: .85rem !important;
+}
+body.msgbox [id^="message-"].item > .actions a {
+  display: inline-flex; align-items: center; min-height: 44px;
+}
+body.msgbox :is(form[name="privateMessageForm"], form[action="/msgbox.do"]) {
+  float: none !important; width: auto !important; max-width: 100% !important;
+  margin-inline: 0 !important; padding-inline: 0 !important;
+}
+body.msgbox form[name="privateMessageForm"] :is(input[name="rcpt"], input[name="title"], textarea[name="body"]) {
+  width: 100% !important; max-width: 100% !important; min-width: 0 !important;
+}
+body.msgbox .post.content > .ico.user { float: none !important; }
