@@ -34,9 +34,18 @@ query. The pencil opens or closes the native composer. If a session expires,
 **Přihlásit se na Okounu** opens a fresh native login page. An existing draft
 or POST response can stay in its tab while sign-in opens separately.
 
-Candidate **0.3.25-sliding.26** builds locally with `npm run package`.
-The latest published sliding preview is **0.3.22-sliding.23**. The ZIP is
-[`kiwoun-0.3.22.zip`](https://github.com/hanenashi/kiwoun/releases/download/v0.3.22-sliding.23/kiwoun-0.3.22.zip).
+### Builds and testing
+
+| Build | Get it |
+| --- | --- |
+| Regular Kiwoun 0.2.30 | [Download the ZIP](https://github.com/hanenashi/kiwoun/releases/download/v0.2.30/kiwoun-0.2.30.zip) |
+| Published Sliding Preview 23 | [Download the ZIP](https://github.com/hanenashi/kiwoun/releases/download/v0.3.22-sliding.23/kiwoun-0.3.22.zip) |
+| Development candidate 0.3.25-sliding.26 | Run `npm run package` on this branch to build `dist/kiwoun-0.3.25.zip`. |
+
+Preview 26 has the themed club form response, inverted club tabs and
+Vzkazník correspondent search. Clearing that filter can leave the native
+pager misaligned in Kiwi. The full club directory is at the discovery stage.
+[Validation log](docs/validation.md) · [Owner observations](brainstorming.md) · [Directory findings](docs/club-directory.md)
 
 A browser extension for reading **classic www.okoun.cz**, with a readable
 mobile layout and responsive desktop controls. It keeps page navigation compact
