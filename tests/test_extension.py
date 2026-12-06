@@ -817,7 +817,8 @@ class ExtensionTests(unittest.TestCase):
         home = origin + "/"
         account = "Directory fixture reader"
         directory = ("<h3>Témata</h3><div><a href='/topics/1'>První téma</a>"
-                     "<a href='/topics/2'>Druhé téma</a><a href='/topics/3'>Další téma</a></div>")
+                     "<a href='/topics/2'>Druhé téma</a><a href='/topics/4'>Prázdné téma</a>"
+                     "<a href='/topics/3'>Další téma</a></div>")
         fav_fixture = (ROOT / "tests/fixtures/favorites.html").read_text()
         home_fixture = FIXTURE.replace('class="board"', '', 1).replace('<div class="main">', '<div class="main">' + directory)
         held = []
@@ -826,6 +827,7 @@ class ExtensionTests(unittest.TestCase):
             1: [("shared", "Český klub"), ("retired", "Původní klub")],
             2: [("shared", "Český klub"), ("other", "Příliš Žluťoučký kůň")],
             3: [("partial", "Klub na neúplné stránce")],
+            4: [],
         }
         pause_second = True
         home_account = account
@@ -845,7 +847,8 @@ class ExtensionTests(unittest.TestCase):
                 links = "".join(f'<a class="name" href="/boards/{path}">{title}</a>' for path, title in pages[category])
                 pager = '<div class="pager"><a rel="next" href="?page=2">Další</a></div>' if category == 3 else ''
                 html = (f'<div class="head"><div class="user"><b>{account}</b></div></div>'
-                        f'<div class="main"><h2>Téma</h2>{links}{pager}</div>')
+                        f'<div class="main"><h2>Téma</h2><div class="list">'
+                        f'<form action="/markFavouriteBoards.do" method="post">{links}</form></div>{pager}</div>')
             route.fulfill(content_type="text/html; charset=utf-8", body=html)
 
         self.page.route(lambda url: url in (home, favorites) or url.startswith(origin + "/topics/"), serve)
@@ -880,7 +883,8 @@ class ExtensionTests(unittest.TestCase):
         self.page.get_by_role("button", name="Pokračovat v indexaci").click()
         self.page.get_by_role("link", name="Příliš Žluťoučký kůň").wait_for()
         self.page.get_by_text("témata s dalšími stránkami: 1", exact=False).wait_for()
-        self.assertEqual(visits[previous:], [2, 3])
+        self.assertEqual(visits[previous:], [2, 4, 3])
+        self.page.get_by_text("3 z 4 témat v indexu", exact=False).wait_for()
         query.fill("")
         self.assertEqual(shared.count(), 1)
         self.assertTrue(self.page.get_by_text("První téma, Druhé téma", exact=True).is_visible())

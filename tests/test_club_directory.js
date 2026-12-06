@@ -45,7 +45,12 @@ function runtime(data = {}, responses = {}) {
             const record = JSON.parse(value);
             this.content = {
               account: record.account ?? 'Fixture A',
-              querySelector: selector => selector === '.main h2' ? !record.noHeading : Boolean(record.partial),
+              querySelector(selector) {
+                if (selector === '.main h2') return !record.noHeading;
+                if (selector.includes('markFavouriteBoards')) return record.emptyForm
+                  ? { querySelector: () => Boolean(record.unrecognizedRow) } : null;
+                return Boolean(record.partial);
+              },
               querySelectorAll: () => (record.rows ?? []).map(([path, name]) => ({
                 getAttribute: () => path, textContent: name,
               })),
@@ -112,6 +117,27 @@ test('an unexpected account or rate limit stops the scan and keeps the correct a
   assert.equal(stale.view('').matches, 0);
   assert.equal(stale.view('').available, false);
   assert.equal(data[key].topics[1].rows[0][0], '/boards/one');
+});
+
+test('a verified empty topic checkpoints while an unrecognized board list stops the scan', async () => {
+  const data = {};
+  const env = runtime(data, {
+    1: { emptyForm: true, rows: [] },
+    2: { rows: [['/boards/next', 'Next club']] },
+    3: { emptyForm: true, unrecognizedRow: true, rows: [] },
+    4: { rows: [['/boards/unrequested', 'Unrequested club']] },
+  });
+  let directory = env.open();
+  await directory.start();
+  assert.deepEqual(env.requests, ['1', '2', '3']);
+  assert.equal(directory.view('').indexed, 2);
+  assert.equal(directory.view('').reason, 'structure');
+  assert.equal(directory.view('').failedTopic, 'Topic 3');
+  assert.deepEqual(data[key].topics[1].rows, []);
+  directory = env.open();
+  await directory.start();
+  assert.deepEqual(env.requests, ['1', '2', '3', '3']);
+  assert.equal(directory.view('').remaining, 2);
 });
 
 test('a 10,000-club synthetic snapshot searches locally and caps rendered matches', async t => {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.27-sliding.28 candidate
+
+- Save verified empty topics as completed so club indexing can resume. Show
+  the topic name when a scan stops on an unexpected response.
+
 ## 0.3.26-sliding.27 candidate
 
 - Keep native Vzkazník search in the menu and the pager horizontal after

@@ -306,7 +306,8 @@
       busy: 'Indexace probíhá v jiné kartě.',
     };
     const label = index.running ? 'Indexuji… ' : '';
-    const detail = index.reason ? ` · ${result[index.reason] || result.network}` : '';
+    const failure = index.failedTopic ? ` · ${index.failedTopic}` : '';
+    const detail = index.reason ? ` · ${result[index.reason] || result.network}${failure}` : '';
     progress.textContent = index.available ? label + count + remaining + incomplete + last + detail : detail.replace(' · ', '');
   }
 

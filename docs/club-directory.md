@@ -70,3 +70,13 @@ browser's storage quota. A synthetic 10,000-club snapshot used 739,860 bytes.
 In Node, the initial read and sort took 47 ms and three local queries took
 10 ms in one run. These are local measurements. Installed Kiwi and GeckoView
 storage latency and native full coverage remain unverified.
+
+## Preview 28 empty-topic handling
+
+A read-only probe found that **Kluby na přesun** (`/topics/55`) returns
+HTTP 200, with the native topic heading and empty favourites-marking form.
+It yielded no club rows and no Cloudflare marker. Preview 27 treated an empty
+set as an incomplete response and left that topic at the head of the saved
+queue. Preview 28 checkpoints a verified empty listing. A malformed list
+still stops the scan and reports the topic name. Existing checkpoints can be
+resumed with **Pokračovat v indexaci**.

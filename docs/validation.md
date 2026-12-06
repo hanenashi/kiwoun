@@ -1,5 +1,23 @@
 # Validation log
 
+## 0.3.27-sliding.28 candidate — empty topic during indexing
+
+All 75 automated checks passed. Wireless ADB transferred the ZIP to
+`Download/kiwoun-0.3.27-sliding.28.zip` and its SHA-256 matched the build.
+
+- The owner reported a repeatable stop after 12 indexed topics in Kiwi.
+  Read-only gateway checks around that position found the empty native
+  **Kluby na přesun** topic. It returned HTTP 200 with the normal authenticated
+  page, the marking form and no club rows. The probe did not show a Cloudflare
+  marker. The exact stopped topic in the owner's saved queue was not inspected.
+- Preview 27 left every zero-row topic pending. Preview 28 checkpoints a
+  verified empty native list and continues while malformed or unrecognized
+  lists stop with the topic name. Tests cover continuing through the empty
+  listing, preserving completed checkpoints across a restart and rejecting
+  a listing with unrecognized club rows.
+- The live probe was limited to directory pages around the reported stop.
+  Completing the full scan in installed Kiwi remains an owner check.
+
 ## 0.3.26-sliding.27 candidate — Vzkazník and club directory
 
 All 74 automated checks passed. The 14-file ZIP was sent to

@@ -40,9 +40,9 @@ or POST response can stay in its tab while sign-in opens separately.
 | --- | --- |
 | Regular Kiwoun 0.2.30 | [Download the ZIP](https://github.com/hanenashi/kiwoun/releases/download/v0.2.30/kiwoun-0.2.30.zip) |
 | Published Sliding Preview 23 | [Download the ZIP](https://github.com/hanenashi/kiwoun/releases/download/v0.3.22-sliding.23/kiwoun-0.3.22.zip) |
-| Development candidate 0.3.26-sliding.27 | Run `npm run package` on this branch to build `dist/kiwoun-0.3.26.zip`. |
+| Development candidate 0.3.27-sliding.28 | Run `npm run package` on this branch to build `dist/kiwoun-0.3.27.zip`. |
 
-Preview 27 keeps Vzkazník search in the menu after **Zrušit filtr** and
+Preview 28 keeps Vzkazník search in the menu after **Zrušit filtr** and
 keeps the native pager readable. In **Kluby → Témata → Všechny kluby**,
 choose **Vytvořit index klubů** to scan the native topic pages. It can
 pause and resume. Search within the saved index works locally, and
@@ -317,7 +317,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.3.26.zip` on the sliding branch, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.3.27.zip` on the sliding branch, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

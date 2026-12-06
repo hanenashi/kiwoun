@@ -2,12 +2,11 @@
 
 ## Sliding preview
 
-**0.3.26-sliding.27** addresses the Vzkazník clear-filter layout and adds
-local club search under Témata. Test repeated filter changes and paging on
-Kiwi. Check the index's restart persistence, pause/resume and storage
-latency on the phone. The owner can start the complete topic scan from the
-app. Review the actual coverage and any paginated topics before expanding
-the indexing scope. [Validation log](validation.md) · [Directory findings](club-directory.md)
+**0.3.27-sliding.28** adds verified empty-topic handling to the local club
+index. Resume the saved scan on Kiwi and review the final coverage,
+including any paginated topics. The physical Vzkazník filter and pager
+checks from Preview 27 remain open.
+[Validation log](validation.md) · [Directory findings](club-directory.md)
 
 ## Classic reader roadmap
 

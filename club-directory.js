@@ -26,6 +26,7 @@
     let catalog = [];
     let controller;
     let reason = '';
+    let failedTopic = '';
     let generation = 0;
     let writes = Promise.resolve();
     let clubs = [];
@@ -116,12 +117,16 @@
       }
       if (topicId(result) !== topic.id || result.search || !root.querySelector('.main h2')) throw new Error('structure');
       const rows = new Map();
-      for (const link of root.querySelectorAll('.main a.name[href^="/boards/"]')) {
+      const links = root.querySelectorAll('.main a.name[href^="/boards/"]');
+      for (const link of links) {
         const path = canonicalBoard(link.getAttribute('href'), origin);
         const name = link.textContent.trim();
         if (path && name && name.length <= 300) rows.set(path, name);
       }
-      if (!rows.size) throw new Error('structure');
+      if (!rows.size) {
+        const emptyList = root.querySelector('.main .list > form[action="/markFavouriteBoards.do"][method="post" i]');
+        if (links.length || !emptyList || emptyList.querySelector('.item')) throw new Error('structure');
+      }
       const partial = Boolean(root.querySelector('.main .pager a[href], .main a[rel="next"], .main a[rel="prev"]'));
       return { rows: [...rows], partial };
     }
@@ -158,6 +163,7 @@
       const current = new AbortController();
       controller = current;
       reason = '';
+      failedTopic = '';
       notify();
       const { signal } = current;
 
@@ -175,8 +181,10 @@
           if (!snapshot.plan?.pending.includes(id)) continue;
           const topic = catalog.find(entry => entry.id === id);
           if (!topic) throw new Error('structure');
+          failedTopic = topic.name;
           const { rows, partial } = await fetchTopic(topic, signal);
           await checkpoint(topic, partial ? null : rows, signal);
+          failedTopic = '';
         }
       }
 
@@ -208,7 +216,7 @@
         indexed, total: catalog.length, remaining, matches: matches.length, updated: valid ? snapshot.updated : 0,
         incomplete: valid ? Object.keys(snapshot.incomplete ?? {}).length : 0,
         items: matches.slice(0, resultLimit), available: available && valid,
-        running: Boolean(controller), reason,
+        running: Boolean(controller), reason, failedTopic: valid && reason !== 'paused' ? failedTopic : '',
       };
     }
 
@@ -222,6 +230,7 @@
             generation++;
             await change(empty);
             reason = '';
+            failedTopic = '';
           };
           if (navigator.locks) await navigator.locks.request(key + ':scan', { ifAvailable: true }, async lock => {
             if (!lock) throw new Error('busy');
