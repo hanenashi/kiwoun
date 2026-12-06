@@ -697,3 +697,252 @@ AGENTS.md and docs/orchestration.md. Run relevant regression tests and
 packaging; report real-device results separately from fixtures. Keep
 the sliding work on its experiment branch and do not promote or publish
 without authorization.
+
+## Owner observation batch 03 — 2026-12-07
+
+Target `experiment/sliding-ui`, currently Sliding Preview 25
+(0.3.24-sliding.25). The owner reported that initial testing looked good,
+including the improved Vzkazník layout. Subsequent observations below
+are from actual Kiwi use. They are not independently reproduced fixes.
+The Preview 25 validation log records 66 automated checks passing;
+live two-account verification and comprehensive physical checks remain
+separate from that result.
+
+### 01 — Vzkazník: conversation presentation and correspondent filter
+
+Explore a chat-like layout while preserving the existing chronological
+Vzkazník and native correspondence model. The owner specifically wants
+their own avatar on the **left** for outgoing messages, and the other
+person's avatar on the **right** for incoming messages. Do not reverse
+these positions to imitate conventional chat apps.
+
+- Use the signed-in account's actual avatar for outgoing messages, not
+  the recipient's avatar mislabeled as the sender. Obtain identity/avatar
+  only from trustworthy native account metadata; use a neutral fallback
+  if unavailable. Keep correspondent identity discoverable in both
+  directions, especially in the unfiltered list.
+- Use subtly differentiated theme-aware surfaces and alignment, without
+  sacrificing reading width, native subjects, timestamps, unread meaning,
+  links, or message actions. Retain the compact Preview 25 layout as a
+  fallback or alternative if necessary. Long content must wrap normally.
+- Provide a simple correspondent-only filter. Tapping the correspondent's
+  name/avatar can enter that conversation; retain an obvious selected
+  correspondent and clear-filter control. Outgoing self-avatar must not
+  mistakenly filter to the current account.
+- Reuse the native **Komunikace s kým…** search field and verified native
+  GET semantics to find communication across the full available history,
+  not just the loaded page. Preserve any deliberate text-search query
+  and pagination appropriately; verify that native search includes both
+  directions before promising that behavior. Keep newest-first order
+  initially, and do not claim a complete conversation when paginated.
+- In a filtered conversation, consider prefilling the native compose
+  recipient with that correspondent, without overwriting an existing
+  draft or submitting anything automatically.
+- No real-time messaging backend, polling, private-message index or
+  cross-account message cache. Preserve the current message management,
+  reply, expiry and return-navigation contracts.
+
+Check incoming/outgoing pairs, multiple correspondents, filtered paging,
+clearing the filter, composing/replying, unread state, drafts, account
+switching and all palettes. Use synthetic fixtures; follow existing
+two-account QA authorization and gateway restrictions for any live
+test exchanges. Keep private correspondence out of Git and handoffs.
+
+### 02 — Club: temporary broken native layout after posting (high)
+
+On Preview 25, immediately after posting inside the sliding club pane,
+the owner saw the unenhanced legacy layout briefly: orange native
+Přispět disclosure, oversized avatars, usernames wrapping one character
+per line, and absent compact toolbar. It subsequently returned to
+normal. The outer URL remained /fav/topics in the observed screenshots.
+
+Investigate the native POST response lifecycle in the existing managed
+frame, not just initial GET/iframe creation. A frame may navigate while
+retaining its slot and WindowProxy, so check document identity and
+readiness for each navigation. Trace form submission, frame preparation,
+native CSS paint and Kiwoun initialization. The suspected readiness
+race is not yet a confirmed root cause.
+
+Apply the previous themed prepared-pane/reveal principles where
+appropriate, without a flash of legacy layout or blank white canvas.
+Keep the response URL, native status/validation messages, form handlers,
+draft behavior and scroll/unread semantics intact. Do not redirect,
+reload, duplicate, retry or replay the POST. Failure must leave a
+usable native fallback rather than indefinitely hiding the response.
+Avoid artificial delays and honor reduced motion.
+
+Add a slow-response/slow-initialization fixture that observes the actual
+visible layout during and after a single native-style POST, not merely
+the final DOM. Test successful and rejected submissions, Back and
+subsequent posts, request counts and actual Kiwi where authorized.
+
+### 03 — Club moderation: overlapping checkbox and post menu
+
+When club selection/moderation mode is active, the native checkboxes
+occupy the same hit area as the post's three-dot menu. Owner proposes
+replacing the per-post overflow with the checkbox while selection is
+active, restoring the menu when leaving the mode. Close any open
+conflicting menu on entry. Keep one deliberate control per hit area,
+adequate touch targets, accessibility/focus and original checkbox form
+ownership. Do not disturb the current checked values or silently select
+a post. Preserve ordinary reply/bookmark actions when leaving management.
+
+Test narrow mobile widths, long names, multiple selections, mode toggles,
+keyboard access and the post menu after exiting the mode.
+
+### 04 — Club moderation: Smazat not working (high)
+
+Owner selected a post in the test club and reports that Smazat did not
+work. Investigate independently of the checkbox overlap: hit testing,
+native mark form ownership, checkbox names/values, submit control,
+handlers, form action and response behavior. Do not assume this is just
+CSS or that a server-side deletion occurred.
+
+Use synthetic fixtures to assert that only the explicitly selected
+synthetic IDs reach the correct native form through a deliberate user
+action, and that the result remains visible and is never replayed.
+Check that an empty selection does not accidentally send a destructive
+request. Preserve native confirmation and permission boundaries.
+Do not perform real deletions, even in the test club, without separate
+explicit authorization. Keep this issue open until actual functional
+evidence supports closing it; styling alone is insufficient.
+
+### 05 — Vzkazník: remaining whitespace above messages
+
+Preview 25's compact message presentation is a substantial improvement.
+The owner screenshot nevertheless shows a large empty vertical area
+between the pager and the first message. Inspect legacy form wrappers,
+margins, clear elements and hidden composer/search/management regions.
+Remove only the unused space, not legitimate status, validation,
+pagination, open composer or management controls. Measure the top
+reading area with those views both open and closed on narrow screens.
+This can be included in the conversation-layout refinement.
+
+### 06 — Kluby: inverted active tab
+
+Replace the awkward rounded underline on the horizontal tab strip
+(Oblíbené / Aktuální / Nové / Nedávné / Témata) with a compact filled,
+softly rounded active button using theme variables and contrasting
+foreground text. Retain clear selected-state semantics and sufficient
+contrast in Classic, light and dark appearances. Keep the inactive tabs
+quiet and the header compact.
+
+Prefer hiding the distracting visible horizontal scrollbar if scrolling
+remains discoverable and usable; retain horizontal swiping, keyboard
+access, focus visibility, and auto-scroll the selected tab into view
+without resetting the list position. Keep the envelope/unread control
+stationary at the right, outside the scrolling strip. Test all tabs,
+small viewports, touch interaction and existing pane-swipe arbitration.
+Do not turn a tab swipe into accidental club navigation.
+
+### 07 — Témata: instant all-club search and persistent local directory
+
+The owner finds category-by-category filtering too restrictive: to
+locate an arbitrary club, one must first know and enter its category.
+Add a searchable all-club directory alongside the existing category
+browser, so a few keystrokes can locate a club across topics.
+
+Current Preview 25 source: `sliding-navigation.js` reads the native
+home directory, keeps visited category lists in an in-memory
+`topicLists` Map, and performs Czech case/accent-insensitive name
+matching. That cache does not survive document closure. Earlier
+physical testing observed 58 categories, not a current measured
+complete club count. Existing native board search is a useful fallback.
+
+#### Discovery before indexing
+
+Investigate whether native Okoun exposes a complete directory or a
+more efficient supported listing/search route. Verify coverage,
+pagination, canonical club IDs, redirects, category membership,
+authentication and normal visit/read side effects. Prefer a native
+complete listing if it exists. Do not guess undocumented endpoints,
+brute-force board IDs, scrape post bodies or assume that the category
+index contains every club. Native server search should remain usable
+when local results are missing, stale or incomplete.
+
+If category traversal is the only reasonable source, build an index
+only through an explicit owner/user-triggered operation after confirming
+the request cost. Use conservative sequential or tightly bounded
+requests, cancellation, progress, backoff on errors and stop on auth
+failure or rate limiting. Resume safely rather than starting from zero.
+Never fetch every category at application startup, on each tab visit,
+or on every keystroke. No continuous/background polling. Do not
+introduce a separate hosted service or central crawler for this feature.
+
+#### Proposed UI and cache
+
+- Under Témata retain **Kategorie** and offer **Všechny kluby**, with
+  a single obvious filter field. Preserve category browsing, filters,
+  scroll positions and native navigation. The all-clubs mode may show
+  category labels and matched counts, with native search fallback.
+- Search the local index immediately using existing Czech normalization,
+  including multiword partial matches where sensible. Sort predictably
+  and consider ranking exact/prefix matches first. Render a bounded
+  number of rows or paginate locally for large results. Typing must
+  cause **zero network requests**, including when the query is empty.
+- Show honest cache state: not built, indexing progress, partially
+  indexed, last successful refresh, stale/offline and errors. A partial
+  index must never claim that zero matches means the club does not exist.
+  Provide manual build/update, cancel and clear-cache controls.
+- Store only minimal directory metadata: canonical club ID/path,
+  display name, category memberships and refresh/coverage metadata.
+  Deduplicate by canonical ID rather than title. Store a schema version
+  and enforce sensible size limits. Do not store posts, images, full
+  HTML, unread counts, credentials or private messages in this index.
+- Evaluate existing extension-local storage first against measured
+  serialized size and latency in Kiwi and GeckoView. IndexedDB is an
+  alternative if justified by volume or incremental transactions; ensure
+  storage ownership, account isolation, compatibility and migration.
+  Do not add permissions or a dependency simply to create a database.
+  Earlier size examples (roughly 200 bytes per club) were estimates,
+  not measured directory size.
+- Keep directory scope tied to the verified origin/account or a
+  demonstrably public directory. Never merge private/restricted club
+  metadata across accounts or expose cached entries after logout or
+  identity changes. Reuse the established account-scoping principles.
+  Discard late updates from obsolete identities or cancelled builds.
+- Update category membership when that category is naturally visited.
+  Offer manual refresh and investigate a modest age-based refresh on
+  explicit directory use only if measured costs justify it. Keep the
+  last valid same-account index searchable while updating. Compare
+  stable IDs and names; update additions/renames/memberships. Remove
+  entries only when authoritative complete coverage establishes removal,
+  not because of a failed or incomplete category request. Commit
+  consistent snapshots or per-category transactions.
+- Preserve current native favourites/unread shortcuts as live metadata
+  separate from the directory. Opening a result uses the existing
+  canonical club-navigation path, with no speculative reads or changes
+  to unread state just for indexing.
+
+Start with structural inspection and a request/storage budget, then
+prototype persistent metadata and instant filtering on synthetic data.
+Verify restart persistence, deduplication, partial/failed/cancelled
+refresh, rename/move, account change, Czech search, zero-request typing,
+offline behavior and compatibility with the sliding pane. Measure
+large-list responsiveness on actual Kiwi. Report native directory
+coverage and cost before attempting a full live index build. If a safe
+complete source is unavailable, ship an honestly partial index plus
+native search rather than promising exhaustive coverage.
+
+### Handoff and proposed work order
+
+1. Stabilize club post-submit rendering and moderation (02–04).
+   Keep functional fixes independently testable and destructive live
+   actions out of scope.
+2. Refine the club tab strip (06).
+3. Explore conversation view and correspondent filter, including the
+   remaining Vzkazník whitespace (01, 05).
+4. Investigate the complete directory source and persistent-index design
+   (07); proceed in a separate bounded slice once the source and cost
+   are established.
+
+This order prioritizes correctness before new convenience features.
+Do not interpret it as authorization to implement the entire backlog
+in one expensive session. Preserve Preview 25's login recovery and
+messaging improvements. Follow AGENTS.md and docs/orchestration.md:
+direct economical work by default, delegate only where useful, keep
+live operations with the primary. Run relevant regression tests,
+package candidates and record actual validation and unresolved issues.
+Stay on the sliding experiment branch; no promotion or release without
+owner approval. Owner screenshots are evidence of visual observations,
+not permission to copy private content or perform destructive actions.
