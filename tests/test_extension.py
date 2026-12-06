@@ -939,7 +939,11 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(requests, [home, favorites])
         self.page.screenshot(path="/tmp/kiwoun-track-favorites-390.png")
         for label, title in [("Aktuální", "Active club"), ("Nové", "New club"), ("Témata", "Test topic")]:
-            panes.nth(2).get_by_role("button", name=label, exact=True).click()
+            tab = panes.nth(2).get_by_role("button", name=label, exact=True)
+            tab.click()
+            self.assertEqual(tab.get_attribute("aria-pressed"), "true")
+            colors = tab.evaluate("b => [getComputedStyle(b).backgroundColor, getComputedStyle(b).color]")
+            self.assertEqual(colors, ["rgb(18, 94, 112)", "rgb(250, 248, 244)"])
             self.assertTrue(panes.nth(2).get_by_role("link", name=title, exact=True).is_visible())
         pane = panes.nth(2)
         scroller = pane.locator(".kiwoun-track-content")

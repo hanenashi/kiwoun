@@ -50,9 +50,11 @@ html[data-kiwoun-zoomed] .kiwoun-track-content { touch-action: auto; }
 [data-pane="favorites"] > .kiwoun-track-content { touch-action: auto; }
 .kiwoun-clubs-header { display: flex; align-items: center; }
 .kiwoun-club-tabs {
-  display: flex; flex: 1 1 auto; min-width: 0; padding-inline: 10px; overflow-x: auto;
+  display: flex; flex: 1 1 auto; gap: 2px; min-width: 0; padding: 3px 7px; overflow-x: auto;
   overscroll-behavior-x: contain; touch-action: pan-x pinch-zoom;
+  scrollbar-width: none;
 }
+.kiwoun-club-tabs::-webkit-scrollbar { display: none; }
 .kiwoun-club-tabs button { flex: none; }
 .kiwoun-pane-tools [hidden], .kiwoun-pane-manage[hidden],
 html[data-kiwoun-track] .kiwoun-home-directory ul[hidden],
@@ -63,7 +65,11 @@ html[data-kiwoun-track-child] .kiwoun-home-directory ul[hidden] { display: none 
   background: transparent !important; border: 0 !important;
   min-height: 44px !important; font: inherit !important;
 }
-.kiwoun-club-tabs button[aria-pressed="true"] { box-shadow: inset 0 -2px var(--kiwoun-link); }
+.kiwoun-club-tabs button[aria-pressed="true"] {
+  background: var(--kiwoun-link) !important; color: var(--kiwoun-surface) !important;
+  border-radius: 8px !important;
+}
+.kiwoun-club-tabs button:focus-visible { outline-offset: -3px; }
 .kiwoun-pane-tools input, .kiwoun-pane-tools select { flex: 1 1 9rem; min-width: 0; min-height: 44px; font: inherit; }
 .kiwoun-pane-list { list-style: none; margin: 0; padding: 0 10px; }
 .kiwoun-pane-list li { display: flex; gap: 10px; align-items: center; border-bottom: 1px solid var(--kiwoun-border); }

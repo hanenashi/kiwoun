@@ -101,6 +101,13 @@
 
   function selectMode(name) {
     showList(name);
+    const button = tabs.get(name);
+    if (button && current === FAVORITES) {
+      const strip = button.parentElement;
+      const outer = strip.getBoundingClientRect();
+      const inner = button.getBoundingClientRect();
+      strip.scrollLeft += Math.min(0, inner.left - outer.left) + Math.max(0, inner.right - outer.right);
+    }
     if (directoryHeadings[name]) void loadDirectory();
     if (name === 'recent') void globalThis.KiwounRecentClubs.read().then(clubs => {
       recent = clubs;
