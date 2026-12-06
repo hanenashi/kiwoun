@@ -18,9 +18,10 @@ The experimental Kiwi build adds swipe navigation between club lists, clubs,
 threads and settings. Development builds also add compact Vzkazník and native
 correspondent search.
 
-**[Download published Sliding Preview 23](https://github.com/hanenashi/kiwoun/releases/download/v0.3.22-sliding.23/kiwoun-0.3.22.zip)**
-for the packaged experiment. **Preview 26** is a development build available
-from [the sliding branch and its build instructions](https://github.com/hanenashi/kiwoun/tree/experiment/sliding-ui).
+**[Download Sliding Preview 26](https://hanenashi.github.io/kiwoun/downloads/kiwoun-0.3.25-sliding.26.zip)**
+from GitHub Pages. Pages serves one Sliding ZIP and updates to the newest
+built preview when the owner requests a site update. See the
+[sliding branch and its build instructions](https://github.com/hanenashi/kiwoun/tree/experiment/sliding-ui).
 Enable only one Kiwoun build at a time.
 
 ### Regular build history
