@@ -959,3 +959,146 @@ package candidates and record actual validation and unresolved issues.
 Stay on the sliding experiment branch; no promotion or release without
 owner approval. Owner screenshots are evidence of visual observations,
 not permission to copy private content or perform destructive actions.
+
+## Owner observation batch 04 — 2026-12-07
+
+Target `experiment/sliding-ui`, Preview 26 (0.3.25-sliding.26).
+The candidate's validation log records 69 automated checks passing on
+the final run; one favourites Back test initially timed out and passed
+on rerun. The owner is now testing the installed Kiwi preview. Do not
+treat the fixture result as proof of complete physical-device coverage,
+particularly native moderation deletion or two-account message delivery.
+
+### 01 — Vzkazník: clearing the correspondent filter breaks layout
+
+Owner observed that the filtered conversation at
+`/msgbox.do?searched` has the intended compact headers and avatar
+placement. Tapping **Zrušit filtr** takes the browser to `/msgbox.do`,
+where native search fields become visible, the pager overlaps them, and
+the **Starší** control wraps vertically, one character at a time. The
+message rows themselves still have their compact styling.
+
+This is a real-device regression missed by the Preview 26 fixture,
+which exercised the filter and clear paths. Investigate the actual
+response DOM and legacy CSS of the unfiltered native action route,
+including search/pager wrappers and form ownership. Partial enhancement
+or a route-specific structure/layout difference is a hypothesis, not
+a confirmed root cause. Compare `/messages`, `/msgbox.do`,
+`/msgbox.do?searched` and `/postMessage.do`. Prefer consistent
+structure-aware enhancement over a special-case redirect; preserve
+native GET/search semantics and never redirect or replay a POST merely
+to normalize the layout.
+
+Acceptance:
+- Apply and clear the correspondent filter repeatedly, page in either
+  state and open direct message URLs. All variants retain the compact
+  Vzkazník layout with readable, horizontal pager controls.
+- Search remains accessible from overflow but is not unexpectedly
+  visible in ordinary reading. Opening it deliberately preserves
+  native fields, values, handlers and form ownership.
+- Preserve the selected correspondent when paging, clear it correctly
+  when requested, and keep other deliberate search criteria as intended.
+  Preserve avatar direction, unread semantics, account isolation,
+  compose/reply drafts and native status/validation responses.
+- Extend the synthetic fixture to model the real unfiltered
+  `/msgbox.do` structure, and assert geometry/non-overlap, not just
+  the presence of controls. Check 320/374/390 px portrait widths,
+  desktop and all palettes; verify on installed Kiwi when available.
+  Do not commit the owner's private message bodies, avatars or names.
+
+### 02 — Persistent searchable club directory: implementation slice
+
+The owner approved moving from batch 03 discovery to implementation.
+See the measured discovery report `docs/club-directory.md` on
+`experiment/sliding-ui` for the 2026-12-07 read-only gateway probe:
+
+- Home exposed 58 native topic links. Three sampled categories contained
+  61, 29 and 40 canonical club paths respectively, 130 distinct paths
+  total. No recognized pagination or duplicate memberships in that
+  sample; the legacy topic route redirected to its canonical route.
+- No supported complete directory was found in the inspected navigation.
+  Native `/searchBoards.do` returned results for a targeted keyword.
+- A one-page-per-category scan would cost 59 document GETs from scratch,
+  or 58 when the home topic list is already loaded. Actual pagination,
+  redirects and retries may increase the cost. No full scan was done,
+  no club pages were opened, and the total club count, exhaustive
+  coverage and cross-account equivalence remain unverified.
+- The compact UTF-8 JSON sample was 7,765 bytes for 130 clubs (roughly
+  60 bytes per club). At the sampled density, 10,000 clubs would occupy
+  about 0.6 MB before coverage and storage overhead. This is a measured
+  sample and an extrapolation, not a verified complete-directory size.
+
+#### Suggested implementation
+
+Prefer a focused bundled `club-directory.js` module with a small
+interface to the sliding Kluby pane rather than growing
+`sliding-navigation.js` further. Keep Okounguts read-only. Use existing
+extension-local storage initially if measured quota/latency are suitable
+in Kiwi and GeckoView; move to IndexedDB only if justified. Update
+manifest load order and package/Android asset handling as required,
+without adding unnecessary permissions or dependencies.
+
+1. Implement the schema, account-scoped persistence, deduplication,
+   search and refresh state against synthetic records first. Store
+   canonical paths, names, topic membership and version/coverage
+   metadata only. Restore the index on reopening with zero network
+   requests for typing. Keep favourites/unread metadata separate.
+2. Add **Kategorie / Všechny kluby** within Témata. Preserve category
+   browsing and its filter/scroll state. All-clubs search uses Czech
+   case/accent-insensitive matching, a bounded result list, category
+   labels where useful, and an explicit native search fallback.
+3. Add **Vytvořit index klubů** / **Aktualizovat index** controls.
+   Reuse the already loaded topic list if valid. A wider fetch is
+   explicitly initiated by the user, sequential and resumable, with
+   cancellation, visible progress (e.g. categories indexed / known
+   categories), partial-result search, per-category durable checkpoints,
+   and a conservative request budget. Fetch only verified native
+   directory pages, parse inertly, and do not visit individual clubs
+   or load their assets. Stop on auth failure, rate limiting or
+   unexpected structure; no blind retries or guessed endpoints.
+   Do not automatically run a complete live scan during implementation
+   or testing. The user can initiate the actual build in the preview.
+4. Naturally visited categories can update their own records. During
+   manual refresh retain usable same-account data and replace a category
+   only after validating a complete successful response. Deduplicate
+   across categories by canonical path, handle renames/moves, preserve
+   unrelated memberships and never delete entries based on a failed or
+   incomplete fetch. Keep incomplete/paginated coverage explicit.
+   Defer timed or automatic refresh until practical measurements warrant
+   it; no polling or startup-wide scan.
+5. Scope all reads, writes and in-flight operations to the verified
+   origin/account. Hide account-scoped data when identity is unknown
+   or expired, reject obsolete completions and prevent cross-account
+   leakage. Provide cancel and clear-index controls. Never persist
+   posts, images, private messages, raw HTML or credentials.
+
+Report coverage honestly: an indexed set of all known topics is not
+proof of all clubs on Okoun. Keep a native search option if a local
+query misses, and distinguish an empty cache from zero matches.
+Opening a result must use the existing club-navigation path, with
+normal native visit/read behavior only on deliberate entry.
+
+Acceptance includes synthetic restart persistence, overlap/deduplication,
+Czech search, partial and failed refresh, cancellation/resume, rename
+and move, quota/write failure, account change and expiry, and zero
+requests during local search. Measure serialized size and performance
+with a realistic large synthetic index. Verify the bundled storage
+and navigation behavior on Kiwi; report Gecko checks separately.
+Any live discovery beyond the existing sample should be narrow and
+within the approved gateway workflow. No automatic full live crawl.
+
+### Handoff
+
+Fix the Vzkazník regression first, then implement the directory as an
+independent slice. Keep Preview 26's post-response, moderation, tab
+and conversation improvements intact. Continue checking the earlier
+physical-device regressions; do not claim real deletion or two-account
+delivery is verified merely because the synthetic suite passes.
+
+Use AGENTS.md and docs/orchestration.md, with direct Luna/low work by
+default and narrowly scoped delegation only when useful. Keep live
+operations with the primary. Run relevant regression tests, package
+the next preview, transfer it to the owner's phone if the approved
+device route is available, and record actual results and limitations.
+Commit and push to the experimental branch; no merge into main or
+release publication without owner authorization.
