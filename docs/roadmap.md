@@ -1,5 +1,15 @@
 # Kiwoun development roadmap
 
+## Sliding preview
+
+The owner reported that **0.3.22-sliding.23** worked well on 2026-12-06.
+The preview lands in Kluby after a signed-in favourites response and gives
+the native management page a direct way back. See the
+[validation log](validation.md) for the fixture coverage. The next pass is
+the owner's requested tweaks to the sliding extension.
+
+## Classic reader roadmap
+
 Kiwoun's first target is portrait reading of classic Okoun in Kiwi. The first
 milestone was a reliable **favourites → club → inline replies → favourites**
 round trip. Native links, forms, posting, and account controls remain the

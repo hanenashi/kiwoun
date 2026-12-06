@@ -1,5 +1,10 @@
 # Validation log
 
+## 0.3.22-sliding.23 — signed-in landing and favourites management
+
+- On 2026-12-06 the owner reported that Sliding Preview 23 worked well and mentioned further tweaks. The report did not specify which device flows were exercised.
+- The automated suite passed all 60 checks for Preview 23. The signed-in mobile fixture verifies that the favourites response opens directly in Kluby without a second favourites request. It also exercises **Správa oblíbených** and the **‹ Kluby** return link.
+
 ## 0.3.12-sliding.13 — reveal prepared panes
 
 Pixel Kiwi showed no unprepared frames during a Home pull refresh or Club entry. The probe observed four Home frames and seventeen Club frames before setup, with the embedded page hidden in all of them. The refreshed Home rendered the compact header and kept the native directory hidden.
