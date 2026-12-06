@@ -583,3 +583,124 @@ orchestration economical and follow the project-local agent rules.
 Run relevant tests and packaging, document results and remaining real-device
 checks, and report the candidate for owner testing. Do not merge into main
 or publish a release merely because the implementation is ready.
+
+## Owner observation batch 02 — 2026-12-06
+
+Follow-up to Preview 23 (0.3.22-sliding.23) and Preview 24
+(0.3.23-sliding.24). Work on `experiment/sliding-ui` first. These are
+owner observations and proposed refinements, not claims of completed fixes.
+
+### 01 — Session expiry: dead login link (high priority)
+
+On Preview 23, after session expiry, Kluby shows an empty favourites list
+with the **Přihlásit se na Okounu** link. Tapping it does not open the
+login form. The owner highlighted the address bar: the route is
+`/fav/topics` with the visible start of a `#kiwoun-lo…` fragment.
+Source inspection on Preview 24 establishes that the complete login
+fragment used by Kiwoun is `#kiwoun-login`. The screenshot alone does
+not establish the complete URL or whether the document reloaded.
+
+Relevant source leads (Preview 24):
+- `favorites.js`: `LOGIN_HASH` and `LoginRequired` add
+  `#kiwoun-login` to the target URL. The ordinary favourites drawer's
+  `openLogin(href)` already handles the same-path/same-query case by
+  changing the destination path before calling `location.assign`.
+- `sliding-navigation.js`: `kind(url)` excludes that hash from the
+  sliding route classification, but `render()` emits an ordinary anchor
+  for `loadError.href` (Přihlásit se na Okounu).
+- `toolbar.js`: `showLogin()` opens the account subview if the native
+  login form is actually present.
+
+Likely failure: fragment-only navigation on an existing favourites
+document does not trigger document initialization or fetch a fresh
+signed-out response. The sliding track therefore stays visible. This
+is a source-supported hypothesis, not a runtime-confirmed root cause.
+Reproduce on the current preview before fixing. Reuse or extract the
+existing login-navigation safeguard where appropriate; check the
+already-at-hash case and whether a native login form is already present.
+Make a deliberate fresh GET to a verified native login-capable
+destination when necessary, not just a hash update. Avoid loops,
+unnecessary requests, forced logout, or a reload of a POST response.
+Preserve normal modifier/new-tab link behavior and drafts.
+
+Acceptance: from both a stale signed-in favourites document and a
+signed-out entry, tapping the link reveals usable native login; after
+explicit successful login Kluby becomes usable and favourites refresh.
+Cover same-path/hash-only and different-path destinations, repeated
+taps, failed login and Back, signed-in detection, unsent drafts, and
+the analogous Vzkazník expiry flow. Do not surface previous-account
+cached content. Use synthetic expiry fixtures before any authorized
+physical-device verification. Keep credentials and form values out of
+diagnostics.
+
+### 02 — Vzkazník: match the Kiwoun reading style
+
+Owner is testing Preview 24 on Kiwi. The envelope control and unread
+dot in Kluby look good. The initial Vzkazník functionality is promising,
+but the real mobile layout still inherits substantial legacy styling.
+Screenshots show the following on both /messages and /postMessage.do:
+- Very narrow metadata column splits usernames, dates and times across
+  multiple lines, producing excessively tall cards and large empty areas.
+- Subject and message body are indented by the old avatar/metadata gutter.
+- Native search fields, large orange **Nový vzkaz** disclosure, pager and
+  standalone **Smazat** occupy much of the viewport before the first message.
+- Delete checkboxes are always visible, and legacy reply/action decoration
+  remains. Preserve native actions but reduce visual noise.
+
+Proposed direction: reuse the compact club-post design rather than chat
+bubbles or a separate messenger aesthetic. Keep the current envelope
+entry, unread dot, Vzkazník title, Kluby return, pencil and overflow.
+
+- Use a compact horizontal message header: roughly the same avatar size
+  as club posts, clear incoming/outgoing arrow with accessible Od/Pro
+  semantics, sender/recipient name, compact timestamp and action menu.
+  Allow long names to truncate or wrap sensibly; keep full values reachable.
+  Reuse relative/exact date behavior when the native date is parseable,
+  retaining the original date and safe fallback. Avoid character-by-
+  character wrapping. Do not infer unread from message direction.
+- Give subject and body the full reading width. Use the current theme
+  variables, modest separators and native unread distinctions, including
+  Classic, light and dark palettes. Keep native links and content intact.
+- Move native search into an accessible toolbar menu/view, preserving
+  both term and correspondent fields, values, form owner and submission.
+  Remove the redundant orange composer disclosure from ordinary reading
+  only once the pencil reliably opens/closes the existing native form;
+  keep an accessible fallback and native validation/status messages.
+- Prefer the club pager's compact presentation, retaining all native
+  destinations and search context. Remove excess top whitespace.
+- Prefer explicit selection/management mode for checkboxes and Smazat.
+  Preserve native mark-form ownership and selected values, make the
+  delete action intentional, and never trigger it automatically. Keep
+  Reply and other existing actions discoverable, e.g. via per-message
+  overflow. Use original native nodes/handlers rather than rebuilding
+  the form or cloning live controls.
+
+Inspect the actual native DOM/legacy CSS via approved structural
+inspection. Update the synthetic messages fixture to represent the
+real legacy metadata, composer, search, pagination and action structure
+that caused the mobile failure. Test actual visual geometry (not just
+element presence), at 320/374/390 CSS px and desktop: short and long
+names, long dates, subject/body width, incoming/outgoing and native
+unread states, reply/compose open and closed, search/paging, selected
+management state, all palettes, and native POST response without
+redirect/replay. Verify no clipped controls, overflow or large legacy
+gutters. Confirm on installed Kiwi, then check shared Gecko assets if
+applicable.
+
+The owner's screenshots show message rows, the unread indicator and a
+native message POST response during manual testing. Do not treat these
+as proof of all delivery, unread, expiry or two-account flows. The
+Preview 24 validation log reports the gateway's classic-profile/write
+limitations; keep that live QA blocker explicit until resolved.
+Use synthetic data in fixtures, tests and screenshots committed to Git;
+do not copy the owner's private correspondence, usernames, avatars or
+message text into project documentation or agent handoffs.
+
+### Handoff
+
+Fix the login recovery first, then the visual Vzkazník pass in separate
+commits. Preserve Preview 24's loading fix, navigation and drafts. Follow
+AGENTS.md and docs/orchestration.md. Run relevant regression tests and
+packaging; report real-device results separately from fixtures. Keep
+the sliding work on its experiment branch and do not promote or publish
+without authorization.
