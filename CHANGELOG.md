@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.25-sliding.26 candidate
+
+- Keep native club form responses behind the themed pane until their compact
+  layout is ready. Keep the action URL and status in place.
+- Swap post menus for their native checkboxes during club moderation and block
+  empty moderation submissions.
+- Use a filled active tab in Kluby with the envelope pinned at the right.
+- Align Vzkazník avatars by direction and add a correspondent filter backed by
+  native Okoun search.
+
 ## 0.3.24-sliding.25 candidate
 
 - Recover native login from an expired favourites session and keep a draft or

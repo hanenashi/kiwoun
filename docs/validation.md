@@ -1,5 +1,39 @@
 # Validation log
 
+## 0.3.25-sliding.26 candidate — native club actions, tabs and Vzkazník
+
+All 69 automated checks passed on the final run. An existing favourites Back
+fixture timed out on the first run and passed both in isolation and in the
+full rerun. The 13-file ZIP was transferred by ADB to
+`Download/kiwoun-0.3.25-sliding.26.zip` and its SHA-256 matched the local build.
+
+- Managed iframe navigation keeps the same WindowProxy across native
+  submissions. It now gates the replacement at pagehide and accepts readiness
+  for the active document. The fixture held a parser-blocking resource in
+  both accepted and rejected POST responses. The themed pane covered the
+  replacement, an obsolete readiness signal could not reveal it, and each
+  result kept its native URL after exactly one POST. A timeout reveals the
+  native result if preparation fails.
+- At 320 CSS px, moderation replaced the post menu with its checkbox.
+  The fixture kept checked values across mode toggles, sent no request for an
+  empty selection, and submitted exactly two selected IDs to the Mark Articles
+  form. The native-style result stayed visible. The gateway account did not
+  expose moderation controls in the sampled test club. No live deletion ran.
+- The club track fixture exercised the inverted tab colors, pressed state,
+  unchanged filters and scroll restoration. The envelope sits outside the
+  horizontal strip.
+- Vzkazník fixtures checked the signed-in avatar on the left for outgoing
+  rows, the native avatar on the right for incoming rows, the filter and clear
+  path, and the preserved native form flow. A live structural GET using
+  `searchedUsers` returned both incoming and outgoing rows for the designated
+  correspondent. That check did not send or delete messages.
+- The owner screenshots and gateway supplied baseline observations. Rendering
+  checks used the isolated Chromium/Playwright suite. Physical Kiwi checks
+  of the installed candidate remain pending.
+- The directory investigation covered three of the 58 native topics. See the
+  measured request and storage budget before building an index.
+  [Directory findings](club-directory.md)
+
 ## 0.3.24-sliding.25 candidate — expiry and Vzkazník
 
 All 66 automated checks passed. The 13-file ZIP was transferred by ADB to

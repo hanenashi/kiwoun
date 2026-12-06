@@ -2,15 +2,16 @@
 
 ## Sliding preview
 
-The owner tested **0.3.23-sliding.24** and reported a sign-in link stuck
-on the Kluby page after expiry and legacy Vzkazník gutters on Kiwi.
-**0.3.24-sliding.25** adds a fresh native login navigation and reuses the
-club-post layout for message reading.
+**0.3.25-sliding.26** covers the third owner batch. Physical Kiwi checks
+should focus on the native post result, checkbox and menu hit areas, narrow
+club-tab scrolling and Vzkazník correspondent filtering. Moderator deletion
+was verified with synthetic requests. Real deletion remains outside this
+candidate's validation.
 
-Test the expired Kluby path and a successful return on Kiwi. Check Vzkazník
-portrait layout, compose and reply, search, selection, and native message
-results. Verify the two-way exchange between the designated classic accounts.
-[Validation log](validation.md)
+The directory discovery established a 58-category source and a storage sample.
+The next directory slice can prototype persistence and search with synthetic
+records, then validate scope and coverage before a wider live scan.
+[Validation log](validation.md) · [Directory findings](club-directory.md)
 
 ## Classic reader roadmap
 
