@@ -24,6 +24,30 @@
     }
   }
 
+  function loginDestination(href) {
+    const target = new URL(href, location.href);
+    if (target.pathname === location.pathname && target.search === location.search) {
+      // A fragment-only navigation cannot refresh the native login form.
+      target.pathname = target.pathname === '/myBoards.jsp' ? '/' : '/myBoards.jsp';
+      target.search = '';
+    }
+    return target.href;
+  }
+
+  function preserveDraft(doc = document) {
+    const { composerParts, messagesParts } = globalThis.Okounguts;
+    const { body, title } = composerParts(doc);
+    const message = messagesParts(doc);
+    return Boolean(doc.location?.pathname === '/postArticle.do' || doc.location?.pathname === '/postMessage.do'
+      || body?.value || title?.value || message.body?.value || message.recipient?.value
+      || message.form?.elements.namedItem('title')?.value
+      || [...doc.querySelectorAll('.replyForm textarea, .replyForm input[name="title"]')].some(field => field.value));
+  }
+
+  function accountName(scope = document) {
+    return scope.querySelector('.head .user b')?.textContent.trim() || '';
+  }
+
   function normalizeOrder(value) {
     if (value === true) return 'alphabetical';
     return hasOrder(value) ? value : 'native';
@@ -117,7 +141,7 @@
     }
   }
 
-  async function loadFavoriteRows(href, signal, parseUrl) {
+  async function loadFavoriteRows(href, signal, parseUrl, account) {
     const guts = globalThis.Okounguts;
     const response = await fetch(href, {
       mode: 'same-origin', credentials: 'same-origin', cache: 'no-store', signal,
@@ -134,6 +158,7 @@
     const form = fragment.content.querySelector(guts.selectors.favoriteMarkForm);
     if (!form || !response.ok || !['/fav/topics', '/favourites.jsp'].includes(url.pathname)
         || guts.route(url).unreadOnly !== guts.route(new URL(href, location.href)).unreadOnly) throw new Error();
+    if (account && accountName(fragment.content) !== account) throw new LoginRequired(url);
 
     return parseRows(form, url, parseUrl);
   }
@@ -164,8 +189,8 @@
     return paneRows(parseRows(form, location.href, parsePaneUrl));
   }
 
-  async function loadPaneRows(signal) {
-    return paneRows(await loadFavoriteRows('/fav/topics', signal, parsePaneUrl));
+  async function loadPaneRows(signal, account) {
+    return paneRows(await loadFavoriteRows('/fav/topics', signal, parsePaneUrl, account));
   }
 
   function mount(wrapper, anchor, { element, parseUrl, getSettings, updateSettings, closeMenus, showLogin }) {
@@ -321,18 +346,10 @@
     function openLogin(href) {
       closeDrawer(true);
       if (showLogin()) return;
-      const target = new URL(href);
-      if (target.pathname === location.pathname && target.search === location.search) {
-        // Changing only the fragment would leave the stale signed-in page in place.
-        target.pathname = target.pathname === '/myBoards.jsp' ? '/' : '/myBoards.jsp';
-        target.search = '';
-      }
-      location.assign(target.href);
+      location.assign(loginDestination(href));
     }
     function presentLogin(href, focus) {
-      const { body, title } = globalThis.Okounguts.composerParts();
-      const preservePage = location.pathname === '/postArticle.do' || body?.value || title?.value
-        || [...document.querySelectorAll('.replyForm textarea')].some(field => field.value);
+      const preservePage = preserveDraft();
       if (focus && !preservePage) {
         openLogin(href);
         return;
@@ -341,7 +358,7 @@
       modes.hidden = tools.hidden = true;
       unreadStatus.hidden = true;
       list.replaceChildren();
-      const link = element('a', { href }, 'Přihlásit se na Okounu');
+      const link = element('a', { href: loginDestination(href) }, 'Přihlásit se na Okounu');
       if (preservePage) {
         link.target = '_blank';
         link.rel = 'noopener';
@@ -469,5 +486,6 @@
     };
   }
 
-  globalThis.KiwounFavorites = Object.freeze({ mount, sortEntries, fillOrderOptions, favoriteUnreadCount, normalizeOrder, updateNativeLinks, loadPaneRows, readPaneRows, LOGIN_HASH });
+  globalThis.KiwounFavorites = Object.freeze({ mount, sortEntries, fillOrderOptions, favoriteUnreadCount,
+    normalizeOrder, updateNativeLinks, loadPaneRows, readPaneRows, loginDestination, preserveDraft, accountName, LOGIN_HASH });
 })();

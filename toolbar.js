@@ -149,6 +149,11 @@
         }, { once: true });
       }
       let account = user;
+      if (isMessages && login && globalThis.KiwounFavorites.preserveDraft()) {
+        const href = globalThis.KiwounFavorites.loginDestination(`/myBoards.jsp${globalThis.KiwounFavorites.LOGIN_HASH}`);
+        account.prepend(element('a', { href, target: '_blank', rel: 'noopener', className: 'kiwoun-menu-row' },
+          'Přihlásit se v nové kartě'));
+      }
       if (messageLinks.length) {
         if (!account) {
           account = element('div', { className: 'user' });
@@ -319,7 +324,8 @@
       // Keep the native header intact, including uncommon navigation controls.
       if (!panel.contains(nativeHeader)) panel.append(nativeHeader);
       show(null, false);
-      if (revealLogin || isMessages || globalThis.KiwounSliding.onMobileFavorites()) showLogin();
+      if (revealLogin || isMessages || location.pathname === '/login.do'
+          || globalThis.KiwounSliding.onMobileFavorites()) showLogin();
       const fitPanels = () => {
         const viewport = window.visualViewport;
         const bottom = viewport ? viewport.height + viewport.offsetTop : window.innerHeight;

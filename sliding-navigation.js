@@ -4,8 +4,8 @@
 
   const phone = matchMedia('(max-width: 767px) and (pointer: coarse)');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const cacheKey = `kiwounSlidingFavorites:${location.origin}`;
   const storage = globalThis.chrome?.storage?.local;
+  let cache, cacheKey, account;
   const favorites = '/fav/topics';
   const manageQuery = '?kiwoun=manage';
   let list, status, filter, order, manage, getSettings, setOrder;
@@ -124,16 +124,15 @@
     }
   }
 
-  const cache = new Promise(resolve => {
-    if (!storage) {
-      resolve();
-      return;
-    }
-    storage.get(cacheKey, data => {
-      if (!rows && !chrome.runtime.lastError && Array.isArray(data[cacheKey])) rows = data[cacheKey];
-      resolve();
+  function readCache() {
+    if (!storage || !cacheKey) return Promise.resolve();
+    return new Promise(resolve => {
+      storage.get(cacheKey, data => {
+        if (!rows && !loadError && !chrome.runtime.lastError && Array.isArray(data[cacheKey])) rows = data[cacheKey];
+        resolve();
+      });
     });
-  });
+  }
 
   function node(tag, text = '', props = {}) {
     const element = Object.assign(document.createElement(tag), props);
@@ -160,7 +159,7 @@
   function render() {
     if (!list) return;
     for (const [name, button] of tabs) button.setAttribute('aria-pressed', String(mode === name));
-    manage.hidden = order.hidden = mode !== 'favorites';
+    manage.hidden = order.hidden = mode !== 'favorites' || Boolean(loadError?.href);
     const byPath = new Map();
     for (const row of rows ?? []) {
       const url = boardUrl(row?.href);
@@ -216,7 +215,18 @@
     } else if (inTopic && topicList?.loading) status.textContent = 'Načítám kluby…';
     else if (mode === 'favorites' && !rows && loading) status.textContent = 'Načítám oblíbené…';
     else if (mode === 'favorites' && loadError) {
-      if (loadError.href) status.append(node('a', 'Přihlásit se na Okounu', { href: loadError.href }));
+      if (loadError.href) {
+        const { loginDestination, preserveDraft } = globalThis.KiwounFavorites;
+        const link = node('a', 'Přihlásit se na Okounu', { href: loginDestination(loadError.href) });
+        link.addEventListener('click', () => {
+          const keepPage = preserveDraft() || [CLUB, THREAD].some(index => {
+            const doc = slots[index].frame?.contentDocument;
+            return doc && preserveDraft(doc);
+          });
+          if (keepPage) Object.assign(link, { target: '_blank', rel: 'noopener' });
+        });
+        status.append(link);
+      }
       else status.textContent = rows ? 'Obnovení se nepodařilo.' : 'Oblíbené se nepodařilo načíst.';
     } else if (directoryHeadings[mode] && !directory?.[mode] && directoryRequest) status.textContent = 'Načítám kluby…';
     else if (directoryHeadings[mode] && !directory?.[mode] && directoryError) {
@@ -236,13 +246,13 @@
     if (!rows) render();
     const timeout = setTimeout(() => loading?.abort(), 8000);
     try {
-      rows = await globalThis.KiwounFavorites.loadPaneRows(loading.signal);
-      if (storage) storage.set({ [cacheKey]: rows }, () => { void chrome.runtime.lastError; });
+      rows = await globalThis.KiwounFavorites.loadPaneRows(loading.signal, account);
+      if (storage && cacheKey) storage.set({ [cacheKey]: rows }, () => { void chrome.runtime.lastError; });
     } catch (error) {
       loadError = error;
       if (error.href) {
         rows = undefined;
-        if (storage) storage.remove(cacheKey, () => { void chrome.runtime.lastError; });
+        if (storage && cacheKey) storage.remove(cacheKey, () => { void chrome.runtime.lastError; });
       }
     } finally {
       clearTimeout(timeout);
@@ -827,6 +837,9 @@
     const native = document.getElementById('body');
     const toolbar = document.getElementById('kiwoun-toolbar');
     if (!native || !toolbar) return;
+    account = guts.loginParts().password ? '' : globalThis.KiwounFavorites.accountName();
+    cacheKey = account ? `kiwounSlidingFavorites:${location.origin}:${account}` : null;
+    cache = readCache();
     messagesShortcut = toolbar.querySelector('.kiwoun-messages');
     getSettings = settings;
     setOrder = saveOrder;
@@ -842,7 +855,7 @@
     if (favoritesForm) {
       closeMenus();
       rows = globalThis.KiwounFavorites.readPaneRows(favoritesForm);
-      if (storage && !guts.route().unreadOnly) storage.set({ [cacheKey]: rows }, () => { void chrome.runtime.lastError; });
+      if (storage && cacheKey && !guts.route().unreadOnly) storage.set({ [cacheKey]: rows }, () => { void chrome.runtime.lastError; });
       native.classList.add('kiwoun-track-source');
     } else {
       slots[initial].content.replaceChildren(native);

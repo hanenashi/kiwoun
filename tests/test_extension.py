@@ -587,6 +587,9 @@ class ExtensionTests(unittest.TestCase):
         login = self.page.locator('form.login')
         self.assertTrue(login.is_visible())
         self.assertEqual(login.get_attribute("action"), "/login.do")
+        sign_in = self.page.get_by_role("link", name="Přihlásit se v nové kartě")
+        self.assertEqual(sign_in.get_attribute("target"), "_blank")
+        self.assertEqual(sign_in.get_attribute("href"), "https://www.okoun.cz/myBoards.jsp#kiwoun-login")
         self.assertEqual(self.page.locator(".kiwoun-messages").count(), 0)
         self.assertEqual(self.page.locator("#kiwoun-compose").count(), 0)
         self.assertEqual(self.page.locator('textarea[name=body]').input_value(), "Unsent fixture draft")
@@ -936,6 +939,67 @@ class ExtensionTests(unittest.TestCase):
         self.page.reload()
         wait_active("favorites")
         self.assertTrue(panes.nth(1).is_hidden())
+        cdp.detach()
+
+    def test_sliding_expiry_login_link_fetches_fresh_native_page(self):
+        origin = "https://okoun.cz"
+        favorites = origin + "/fav/topics"
+        fallback = origin + "/myBoards.jsp"
+        fixture = (ROOT / "tests/fixtures/favorites.html").read_text()
+        signed_out = fixture.replace('<b>Fixture reader</b>', NATIVE_LOGIN_FORM)
+        signed_out = signed_out[:signed_out.index('<form action="/markFavouriteBoards.do"')] + '</div></div></div></body></html>'
+        rejected = signed_out.replace('<div class="main">', '<p id="login-status">Přihlášení selhalo</p><div class="main">', 1)
+        reads = []
+        attempts = []
+
+        def serve(route):
+            url = route.request.url
+            reads.append(url)
+            html = fixture if reads == [favorites] else signed_out
+            route.fulfill(content_type="text/html", body=html)
+
+        def submit(route):
+            attempts.append(route.request.method)
+            html = rejected if len(attempts) == 1 else fixture.replace('Fixture reader', 'Second fixture reader')
+            route.fulfill(content_type="text/html", body=html)
+
+        self.page.route(favorites, serve)
+        self.page.route(fallback, serve)
+        self.page.route(origin + "/login.do", submit)
+        cdp = self.context.new_cdp_session(self.page)
+        cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+        self.page.goto(favorites + "#kiwoun-login")
+        self.page.locator("#kiwoun-track[data-active=favorites]").wait_for()
+        self.page.locator(".kiwoun-pane-list a").wait_for()
+
+        def touch(event, y=None):
+            cdp.send("Input.dispatchTouchEvent", {"type": event,
+                "touchPoints": [] if y is None else [{"x": 180, "y": y}]})
+
+        touch("touchStart", 205)
+        touch("touchMove", 240)
+        touch("touchMove", 335)
+        touch("touchEnd")
+        link = self.page.get_by_role("link", name="Přihlásit se na Okounu")
+        link.wait_for()
+        self.assertEqual(self.page.locator(".kiwoun-pane-list li").count(), 0)
+        self.assertEqual(link.get_attribute("href"), fallback + "#kiwoun-login")
+        link.click()
+        self.page.wait_for_url(fallback + "#kiwoun-login")
+        login = self.page.locator(".head form.login")
+        login.wait_for()
+        self.assertEqual(reads, [favorites, favorites, fallback])
+        self.assertTrue(login.locator("input[name=login]").evaluate("field => field === document.activeElement"))
+        login.get_by_role("button", name="Login").click()
+        self.page.locator("#login-status").wait_for()
+        # The failed native response stays in place. Retrying is explicit.
+        self.assertEqual(attempts, ["POST"])
+        login.wait_for()
+        login.get_by_role("button", name="Login").click()
+        self.page.locator("#kiwoun-track[data-active=favorites]").wait_for()
+        self.page.locator(".kiwoun-pane-list a").wait_for()
+        self.assertEqual(attempts, ["POST", "POST"])
+        self.assertEqual(reads, [favorites, favorites, fallback])
         cdp.detach()
 
     def test_mobile_signed_in_favorites_lands_in_kluby_with_native_management_available(self):
