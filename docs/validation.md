@@ -3,7 +3,10 @@
 ## 0.3.23-sliding.24 candidate — loading and Vzkazník
 
 All 64 automated checks passed. The 13-file ZIP was copied to Pixel Downloads
-and its SHA-256 matched the local build.
+and its SHA-256 matched the local build. Wireless ADB later connected to the
+Pixel 10a, and a second transfer verified the same archive at
+`Download/kiwoun-0.3.23-sliding.24.zip`. On 2026-12-06 the owner reported
+starting Kiwi testing. Results are pending.
 
 - A Chromium touch fixture reproduced the previous destination at opacity 1 as
   the next slide started. The slot URL changed before the snap, but the old
@@ -27,8 +30,8 @@ and its SHA-256 matched the local build.
   login response retaining a draft that the fixture server returned.
 - The gateway authenticated the two configured identities on different
   frontends. Only one was available in classic Okoun through the gateway,
-  which has no private-message write operation. Pixel Wireless ADB was
-  unavailable. No live test messages were sent. The preview does not save
+  which has no private-message write operation. The two-way live test remains
+  pending. The preview does not save
   private drafts itself. Recovery when a real expired-session response omits
   the draft remains unverified.
 - On physical Kiwi, repeat club and thread switches, refresh and Back on slow

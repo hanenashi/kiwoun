@@ -567,6 +567,13 @@ on isolated fixtures and code, not operate either live account.
 
 ### Suggested work order and handoff
 
+**Preview 24 handoff (2026-12-06).** The loading fix and Vzkazník are on
+`experiment/sliding-ui` in separate commits. The owner has started Kiwi
+testing with the checksum-verified ZIP in Pixel Downloads. Physical-device
+observations and the two-account Vzkazník exchange are pending. Record the
+owner's next observations before choosing another slice.
+[Validation log](docs/validation.md)
+
 Start with 02 as a focused regression fix on the sliding preview; then
 implement 01 in a separate commit with 03 as its validation plan. Inspect
 current branch/worktree and existing changes first. The order is proposed
