@@ -4,6 +4,7 @@
 
   function create({ element, icon, parseUrl, getSettings, updateSettings, closeMenus }) {
     const guardedMarkForms = new WeakSet();
+    let messageSearchSection, messageSearchRow;
     function nativeComposer() {
       return globalThis.Okounguts.composerParts();
     }
@@ -300,12 +301,11 @@
         const row = element('button', { id: 'kiwoun-board-search-toggle', type: 'button', hidden: true }, 'Hledat v klubu');
         addView('club-search', 'Hledat v klubu', searchTools, row, selectors.boardSearchWords);
       }
-      if (messageTools?.search && !messageTools.search.parentElement.closest('form')) {
-        const previous = messageTools.search.parentElement;
-        const section = element('section', { className: 'kiwoun-message-search' });
-        section.append(messageTools.search);
-        if (previous.matches('.search') && !previous.textContent.trim() && !previous.children.length) previous.hidden = true;
-        addView('message-search', 'Hledat ve vzkazech', section, null, selectors.boardSearchWords);
+      if (isMessages) {
+        messageSearchSection = element('section', { className: 'kiwoun-message-search' });
+        const view = addView('message-search', 'Hledat ve vzkazech', messageSearchSection, null, selectors.boardSearchWords);
+        view.row.hidden = true;
+        messageSearchRow = view.row;
       }
       const marks = messageTools?.marks;
       if (marks?.querySelector('input[type="checkbox"]')) {
@@ -501,6 +501,24 @@
       if (compose) compose.hidden = !body;
     }
 
+    function updateMessageSearch() {
+      if (!messageSearchSection) return;
+      // Use the native field's form owner. A result can use a relative action,
+      // an absolute action or a search box added after the header has mounted.
+      for (const field of document.querySelectorAll('.main input[name="searchedUsers"]')) {
+        const form = field.form;
+        if (!form || form.method !== 'get') continue;
+        const action = new URL(form.action);
+        if (action.origin !== location.origin || action.pathname !== '/msgbox.do'
+            || !form.contains(field) || !form.elements.namedItem('searchedStrings')) continue;
+        const previous = form.parentElement;
+        messageSearchSection.append(form);
+        if (previous.matches('.search') && !previous.textContent.trim()
+            && [...previous.children].every(child => child.matches('br'))) previous.hidden = true;
+        messageSearchRow.hidden = false;
+      }
+    }
+
     function updatePagers() {
       const pagers = [...document.querySelectorAll('.main .pager')];
       const top = pagers.find(pager => pager.closest('.pager-top'));
@@ -576,7 +594,7 @@
       }
     }
 
-    return { mount, arrangeHomeDirectory, updateBoardTools, updatePagers };
+    return { mount, arrangeHomeDirectory, updateBoardTools, updateMessageSearch, updatePagers };
   }
 
   globalThis.KiwounToolbar = Object.freeze({ create });

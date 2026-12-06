@@ -672,6 +672,35 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(requests, [("GET", messages), ("GET", selected),
                                     ("GET", origin + "/msgbox.do?searchedStrings=Synthetic")])
 
+    def test_vzkaznik_clear_filter_keeps_native_search_and_pager_compact(self):
+        origin = "https://www.okoun.cz"
+        path = origin + "/msgbox.do"
+        filtered = path + "?searchedUsers=Fixture+sender"
+        fixture = (ROOT / "tests/fixtures/messages.html").read_text()
+        legacy = fixture.replace('<form action="/msgbox.do" method="get">', '<div class="search"><form action="msgbox.do" method="get">')
+        legacy = legacy.replace('</form>\n    <div class="col"', '</form><br class="clr-b"></div>\n    <div class="col"', 1)
+        legacy = legacy.replace('</style>', '.pager-top,.pager { width: 18px; } .pager a { word-break: break-all; width: 10px; } </style>')
+        self.page.route(lambda url: url.startswith(path), lambda route: route.fulfill(
+            content_type="text/html; charset=utf-8", body=fixture if route.request.url == filtered else legacy))
+        self.page.goto(filtered)
+        self.page.get_by_role("link", name="Zrušit filtr").click()
+        self.page.wait_for_url(path)
+        pager = self.page.get_by_role("link", name="Starší", exact=True)
+        field = self.page.locator('input[name="searchedUsers"]')
+        pager.wait_for()
+        self.assertTrue(field.is_hidden())
+        for width in (320, 374, 390, 1280):
+            self.page.set_viewport_size({"width": width, "height": 844})
+            box = pager.bounding_box()
+            self.assertGreater(box["width"], 40)
+            self.assertLess(box["height"], 72)
+            self.assertEqual(self.page.evaluate("document.documentElement.scrollWidth"), width)
+        self.page.locator("#kiwoun-overflow > summary").click()
+        self.page.get_by_role("button", name="Hledat ve vzkazech").click()
+        self.assertTrue(field.is_visible())
+        self.assertEqual(field.evaluate("input => new URL(input.form.action).pathname"), "/msgbox.do")
+        self.assertEqual(field.evaluate("input => input.form.method"), "get")
+
     def test_vzkaznik_keeps_native_login_and_server_returned_draft_on_expiry(self):
         url = "https://www.okoun.cz/postMessage.do"
         fixture = (ROOT / "tests/fixtures/messages.html").read_text().replace(

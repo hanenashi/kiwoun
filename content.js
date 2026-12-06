@@ -784,7 +784,9 @@
   }
 
   function enhanceMessages() {
-    const { messages, search } = globalThis.Okounguts.messagesParts();
+    const { messages } = globalThis.Okounguts.messagesParts();
+    const search = document.querySelector('.kiwoun-message-search input[name="searchedUsers"]')?.form
+      || globalThis.Okounguts.messagesParts().search;
     const account = document.querySelector('.head .user');
     const accountAvatar = account?.querySelector('img')?.getAttribute('src');
     const accountName = globalThis.KiwounFavorites.accountName();
@@ -919,6 +921,7 @@
           document.documentElement.dataset.kiwounHome = 'true';
           toolbar.arrangeHomeDirectory();
         } else if (route === 'messages') {
+          toolbar.updateMessageSearch();
           enhanceMessages();
           toolbar.updatePagers();
         } else if (route === 'favorites' && preferencesReady) {

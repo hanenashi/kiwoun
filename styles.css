@@ -552,3 +552,15 @@ body.msgbox :is(.listing, .articles) { padding-block: 0 !important; margin-block
 body.msgbox .col:has(> .kiwoun-native-composer) {
   min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important;
 }
+body.msgbox .main :is(.pager-top, .pager-bottom, .pager) {
+  position: static !important; float: none !important; clear: both !important;
+  width: auto !important; min-width: 0 !important; max-width: 100% !important;
+  height: auto !important; margin-inline: 0 !important; padding-inline: 0 !important;
+}
+body.msgbox .main .pager :is(ul, li, a, .kiwoun-pager-choice) {
+  position: static !important; float: none !important; width: auto !important;
+  min-width: 0 !important; max-width: 100% !important;
+}
+body.msgbox .main .pager :is(li, a, .kiwoun-pager-choice) {
+  white-space: nowrap !important; overflow-wrap: normal !important; word-break: normal !important;
+}
