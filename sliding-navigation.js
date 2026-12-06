@@ -611,8 +611,15 @@
     iframe.dataset.kiwounPreparing = '';
     const fallback = node('p', '', { className: 'kiwoun-track-fallback', hidden: true });
     fallback.append(node('a', 'Otevřít na Okounu', { href, target: '_blank', rel: 'noopener' }));
+    const loading = node('span', 'Načítám…', { className: 'kiwoun-track-loading' });
+    loading.setAttribute('role', 'status');
+    function finishLoading() {
+      clearTimeout(preparationDeadline);
+      loading.remove();
+    }
     const showFallback = () => {
       if (!iframe.hasAttribute('data-kiwoun-preparing')) return;
+      finishLoading();
       fallback.hidden = false;
       iframe.hidden = true;
     };
@@ -621,16 +628,18 @@
       if (!iframe.contentDocument?.body?.children.length) showFallback();
     });
     slot.reveal = () => {
-      clearTimeout(preparationDeadline);
+      finishLoading();
       applyTheme(getSettings().theme);
       fallback.hidden = true;
       iframe.hidden = false;
       delete iframe.dataset.kiwounPreparing;
     };
+    slot.finishLoading?.();
+    slot.finishLoading = finishLoading;
     slot.loadedHref = href;
     slot.frame = iframe;
     slot.native = false;
-    slot.content.replaceChildren(iframe, fallback);
+    slot.content.replaceChildren(iframe, loading, fallback);
   }
 
   function populate(index, returningFromClub = false) {
@@ -667,6 +676,9 @@
     if (href && !assignPage(index, href)) return false;
     const previous = current;
     pending = true;
+    // Swap before the target enters the viewport. Only its prepared frame
+    // can cover the themed surface, never a previous destination's frame.
+    if (href) mountNativePage(index);
     const end = paneOffset(index);
     if (!reducedMotion.matches && Math.abs(end - offset) > 1) {
       animation = track.animate([{ translate: `${offset}px` }, { translate: `${end}px` }],

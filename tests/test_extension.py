@@ -500,6 +500,64 @@ class ExtensionTests(unittest.TestCase):
         self.assertTrue(south_link.evaluate("node => node === document.activeElement"))
         self.assertTrue(north_link.is_hidden())
 
+    def test_sliding_replaces_wrong_destination_before_animation_and_waits_for_readiness(self):
+        origin = "https://www.okoun.cz"
+        favorites = origin + "/fav/topics"
+        old = origin + "/boards/old_fixture"
+        new = origin + "/boards/new_fixture"
+        favorite_fixture = (ROOT / "tests/fixtures/favorites.html").read_text()
+        favorite_fixture = favorite_fixture.replace('<div class="listing">', '<div class="listing">'
+            '<div class="item board"><a class="name" href="/boards/old_fixture">Old fixture</a></div>'
+            '<div class="item board"><a class="name" href="/boards/new_fixture">New fixture</a></div>')
+        requests = []
+
+        def serve(route):
+            url = route.request.url
+            requests.append(url)
+            html = favorite_fixture if url == favorites else FIXTURE
+            if url == new:
+                # A parser-blocking fixture resource holds preparation past the snap.
+                html = html.replace("</head>", '<script src="/hold-preview.js"></script></head>')
+            route.fulfill(content_type="text/html; charset=utf-8", body=html)
+
+        self.page.route(lambda url: url in (favorites, old, new), serve)
+        held = []
+        self.page.route(origin + "/hold-preview.js", lambda route: held.append(route))
+        cdp = self.context.new_cdp_session(self.page)
+        cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+        self.page.goto(favorites)
+        pane = self.page.locator('[data-pane="club"]')
+        self.page.get_by_role("link", name="Old fixture").click()
+        self.page.locator('[data-pane="club"][data-active]').wait_for()
+        pane.locator("iframe:not([data-kiwoun-preparing])").wait_for(state="attached")
+        self.page.go_back()
+        self.page.locator('[data-pane="favorites"][data-active]').wait_for()
+        self.page.get_by_role("link", name="New fixture").evaluate("""link => {
+            link.click();
+            const pane = document.querySelector('[data-pane=club]');
+            const frame = pane.querySelector('iframe');
+            window.kiwounDuringSnap = {
+              path: new URL(frame.src).pathname,
+              opacity: getComputedStyle(frame).opacity,
+              background: getComputedStyle(pane).backgroundColor,
+              inert: pane.inert
+            };
+        }""")
+        self.assertEqual(self.page.evaluate("kiwounDuringSnap"), {
+            "path": "/boards/new_fixture", "opacity": "0", "background": "rgb(234, 232, 227)", "inert": True,
+        })
+        pane.locator(".kiwoun-track-loading").wait_for()
+        self.assertEqual(pane.locator("iframe").evaluate("frame => getComputedStyle(frame).opacity"), "0")
+        self.page.screenshot(path="/tmp/kiwoun-sliding-themed-loading.png")
+        self.assertEqual(len(held), 1)
+        held[0].fulfill(content_type="application/javascript", body="")
+        pane.locator("iframe:not([data-kiwoun-preparing])").wait_for(state="attached")
+        self.assertEqual(pane.locator(".kiwoun-track-loading").count(), 0)
+        self.assertEqual(requests.count(old), 1)
+        self.assertEqual(requests.count(new), 1)
+        self.assertEqual(self.errors, [])
+        cdp.detach()
+
     def test_sliding_navigation_keeps_five_slots_and_loads_native_pages_after_snap(self):
         home = "https://www.okoun.cz/"
         favorites = home + "fav/topics"
