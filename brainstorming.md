@@ -456,3 +456,123 @@ problem without changing server requests or browser history.
 
 The [development roadmap](docs/roadmap.md) carries these findings into the
 implementation and Kiwi verification order.
+
+## Owner observation batch 01 — 2026-12-06
+
+Target the current `experiment/sliding-ui` preview first (owner reported
+Preview 23 generally working). Keep the stable main implementation intact
+until changes are independently reviewed and the owner approves promotion.
+The following are owner observations and proposed acceptance criteria, not
+claims that the faults have been reproduced or the features implemented.
+
+### 01 — Vzkazník: first-class private messaging
+
+Make Okoun's native Vzkazník easy to reach from Kiwoun. Prefer a dedicated
+message/envelope control in the sliding UI with an unread indication only
+when trustworthy native metadata is available. Keep a native menu/link
+fallback and avoid overcrowding the portrait toolbar. Investigate the
+best pane position and Back behavior before adding another permanent slot.
+
+Existing groundwork: `toolbar.js` currently groups native message links
+under account controls; `okounguts.js` and
+[DOM notes](docs/okounguts.md) already recognize `/messages`,
+`body.msgbox.room`, message IDs and incoming/outgoing classes, the native
+private composer, search and mark forms. Message nodes are distinct from
+board posts. Reuse the native links, actual form nodes and server semantics,
+not a new messaging backend.
+
+- Present incoming and outgoing messages legibly on narrow screens, with
+  sender/recipient, subject, original time and native actions.
+- Make composing and replying discoverable; preserve recipient, subject,
+  text, form ownership, validation messages, search, selection and paging.
+  Do not assume a threaded conversation model if Okoun does not provide it.
+- Preserve message POST responses and drafts; never auto-submit, retry a
+  write or replay a POST during pane navigation.
+- Preserve native unread behavior; distinguish unknown from confirmed zero.
+  Use existing metadata/explicit visits initially, with no background
+  polling, speculative reads, or added network traffic just for a badge.
+- Signed-out and expired-session states must lead to native login without
+  losing drafts or exposing previous-account content. Do not persist
+  private message bodies or introduce cross-account caching.
+
+### 02 — Sliding pane flashes stale content, white, then fresh posts
+
+Owner reports intermittent flashes while entering/loading a sliding pane:
+the last known state briefly appears, a white canvas follows, then new
+posts arrive. Investigate before choosing an animation. This is not yet
+a confirmed root cause.
+
+The sliding branch uses managed native frames; inspect
+`sliding-navigation.js`, `sliding-navigation.css`, `content.js` and the
+existing prepared-frame regression checks. Trace frame replacement,
+preparation/reveal, `paneReady`, initial theme, actual first paint,
+refresh, and request/slot identity. Distinguish a stale same-club snapshot,
+wrong-destination content, and an unstyled or blank iframe. Reproduce with
+controlled slow responses and the actual installed Kiwi preview where
+possible. Do not simply mask a readiness race with a timeout.
+
+Desired behavior:
+- Keep a correctly themed opaque pane throughout the transition, including
+  before a child frame paints. If safe, retain the previous view or a
+  noninteractive same-account/same-destination visual snapshot until the
+  prepared destination is ready. Otherwise show a themed placeholder.
+- For slower loads (roughly 150–250 ms as a starting point, tune on phone),
+  optionally dim/softly blur the retained view and show a small loader or
+  progress cue. Use a short fade/unblur when the current request is ready.
+  Fast loads must not be artificially delayed. Keep reduced-motion support.
+- Commit the prepared destination once, not through a visible blank or
+  stale intermediate page. Reject late readiness from obsolete requests;
+  clean up loading state on failure/cancel and keep a native fallback.
+  Stale/hidden views must not remain interactive or expose another account.
+- Keep scroll anchors, swipe feel, Back, native unread state, direct links
+  and drafts intact. No new polling, prefetch reads, duplicate native GETs
+  or POST replay merely for animation.
+
+Test light/dark/classic themes, fast and slow loads, revisit/refresh,
+rapid successive destination changes, swipe cancellation, Back while
+loading, failures/timeouts and reduced motion. Add a focused fixture
+regression covering the visible reveal state and request counts. Report
+what was actually seen on a physical device versus automated tests.
+
+### 03 — Two authenticated accounts for Vzkazník validation
+
+The owner states that two authenticated accounts are available for
+Kiwoun development and can send messages to each other. Use only those
+owner-designated accounts through their existing separately authenticated
+profiles. The primary agent alone coordinates live work via the approved
+gateway/device workflow in AGENTS.md and docs/operations.md. Establish
+both actual identities and intended recipient locally before any send;
+do not guess account names, expose credentials, or create another browser
+against the owned profiles. If the accounts/profiles cannot be reliably
+identified or accessed, stop the live portion and report the blocker.
+
+For this batch, the owner authorizes narrowly scoped test-message exchanges
+between those two accounts only. Use harmless synthetic content with a
+unique KIWOUN-QA run marker, e.g. an A→B test message and a B→A reply.
+Verify expected recipient before each deliberate submission, inspect the
+result and do not retry blindly. No third-party recipients, public posts,
+unrelated account changes or deletion of existing messages. Deletion or
+destructive cleanup requires separate authorization, even for test data.
+Leave existing private correspondence and drafts untouched; avoid reading
+unrelated messages beyond incidental page rendering and do not export them.
+
+Exercise the native send/result flow, receipt, unread indication and native
+read-state transition, reply recipient/subject, ordering, return navigation
+and test-message search. Validate account isolation in separate profiles
+and synthetic sign-in/expiry fixtures rather than forcing real logout.
+Use synthetic fixtures for destructive actions and failure cases. Keep
+all private content, credentials, raw HTML and screenshots out of Git
+and subagent handoffs; report sanitized evidence only. Subagents may work
+on isolated fixtures and code, not operate either live account.
+
+### Suggested work order and handoff
+
+Start with 02 as a focused regression fix on the sliding preview; then
+implement 01 in a separate commit with 03 as its validation plan. Inspect
+current branch/worktree and existing changes first. The order is proposed
+for keeping loading fixes separate from the messaging feature, not a
+requirement to refactor the entire navigation stack. Keep existing
+orchestration economical and follow the project-local agent rules.
+Run relevant tests and packaging, document results and remaining real-device
+checks, and report the candidate for owner testing. Do not merge into main
+or publish a release merely because the implementation is ready.
