@@ -3,6 +3,7 @@
   'use strict';
 
   function create({ element, icon, parseUrl, getSettings, updateSettings, closeMenus }) {
+    const guardedMarkForms = new WeakSet();
     function nativeComposer() {
       return globalThis.Okounguts.composerParts();
     }
@@ -355,6 +356,7 @@
         moderate.setAttribute('aria-pressed', 'false');
         moderate.addEventListener('click', () => {
           const enabled = document.body.dataset.kiwounModeration !== 'true';
+          document.querySelectorAll('.kiwoun-post-menu[open]').forEach(menu => { menu.open = false; });
           document.body.dataset.kiwounModeration = String(enabled);
           moderate.setAttribute('aria-pressed', String(enabled));
           moderate.textContent = enabled ? 'Ukončit výběr příspěvků' : 'Vybírat příspěvky ke správě';
@@ -474,11 +476,23 @@
       document.getElementById('kiwoun-board-tools-toggle').hidden = !tools.firstElementChild;
       updatePagers();
       // Submit buttons stay within their original marking form; local mode exposes them.
-      document.querySelectorAll('form[name="markArticlesForm"] > span.yui-button.delete').forEach(node => {
-        node.classList.add('kiwoun-moderation-control');
-      });
+      const marks = document.querySelector('form[name="markArticlesForm"][action="/markArticles.do"]');
+      const checkboxes = () => marks?.querySelectorAll('.item[id^="article-"] .delete input[type="checkbox"]') || [];
+      marks?.querySelectorAll(':scope > .delete').forEach(control => control.classList.add('kiwoun-moderation-control'));
+      if (marks && !guardedMarkForms.has(marks)) {
+        guardedMarkForms.add(marks);
+        function requireSelection(event) {
+          if ([...checkboxes()].some(input => input.checked && !input.disabled && input.form === marks)) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }
+        marks.addEventListener('submit', requireSelection, true);
+        marks.addEventListener('click', event => {
+          if (event.target.closest('.kiwoun-moderation-control')) requireSelection(event);
+        }, true);
+      }
       const moderate = document.getElementById('kiwoun-moderation-toggle');
-      if (moderate) moderate.hidden = !document.querySelector('form[name="markArticlesForm"] .delete');
+      if (moderate) moderate.hidden = !checkboxes().length;
       const { section, body } = nativeComposer();
       if (section) section.classList.add('kiwoun-native-composer');
       const compose = document.getElementById('kiwoun-compose');

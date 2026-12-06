@@ -170,8 +170,22 @@ html:not([data-kiwoun-native-header]) body.board .main :is(h2, .ctx, .welcome, .
 #kiwoun-board-search .yui-button, #kiwoun-board-search .yui-button > span { float: none !important; padding: 0 !important; border: 0 !important; background: none !important; justify-self: start; }
 .kiwoun-native-composer > .post { scroll-margin-top: 60px; }
 .kiwoun-moderation-control, html[data-kiwoun-board] .kiwoun-post-header > .meta > span.delete { display: none !important; }
-body[data-kiwoun-moderation="true"] .kiwoun-moderation-control { display: inline-block !important; }
-body[data-kiwoun-moderation="true"] .kiwoun-post-header > .meta > span.delete { display: inline-flex !important; align-items: center; }
+body[data-kiwoun-moderation="true"] .kiwoun-moderation-control {
+  display: inline-flex !important; position: static !important; float: none !important;
+  width: auto !important; height: auto !important; margin: 4px 8px !important; padding: 0 !important;
+}
+body[data-kiwoun-moderation="true"] .kiwoun-post-header:has(> .meta > .delete input[type="checkbox"]) > .kiwoun-post-menu {
+  display: none !important;
+}
+body[data-kiwoun-moderation="true"] .kiwoun-post-header > .meta > span.delete {
+  display: inline-flex !important; align-items: center; justify-content: center;
+  position: static !important; float: none !important; flex: 0 0 44px;
+  width: 44px !important; height: 44px !important; margin: 0 !important; padding: 0 !important;
+}
+body[data-kiwoun-moderation="true"] .kiwoun-post-header .delete input[type="checkbox"] {
+  position: static !important; float: none !important; width: 32px !important;
+  height: 32px !important; margin: 0 !important;
+}
 /* Posts are flat; native arbitrary HTML gets the entire reading width. */
 div.item[id^="article-"] { position: relative !important; float: none !important; width: auto !important; min-width: 0 !important; max-width: 100% !important; margin: 0 !important; padding: 12px 8px !important; background: transparent !important; color: var(--kiwoun-text) !important; border: 0 !important; border-bottom: 1px solid var(--kiwoun-border) !important; border-radius: 0 !important; overflow-wrap: anywhere; }
 div.item.new[id^="article-"] { background: var(--kiwoun-unread) !important; }

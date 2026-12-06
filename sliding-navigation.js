@@ -477,7 +477,17 @@
   function prepareChild() {
     if (!isManagedFrame() || childReady) return;
     childReady = true;
-    document.documentElement.dataset.kiwounTrackChild = window.name.slice('kiwoun-track-'.length);
+    const root = document.documentElement;
+    const identity = crypto.randomUUID();
+    root.dataset.kiwounTrackChild = window.name.slice('kiwoun-track-'.length);
+    root.dataset.kiwounTrackDocument = identity;
+    addEventListener('pagehide', () => {
+      // The iframe and WindowProxy survive native form and history navigation.
+      window.frameElement?.dispatchEvent(new Event('kiwoun-frame-pagehide'));
+    });
+    addEventListener('pageshow', event => {
+      if (event.persisted) send('paneReady', identity);
+    });
     document.addEventListener('click', followLink);
     if (window.name === 'kiwoun-track-home') prepareHome();
     let queued, frame;
@@ -489,7 +499,7 @@
       frame = undefined;
       send('release', delta);
     });
-    send('paneReady');
+    send('paneReady', identity);
   }
 
   function applyTheme(theme) {
@@ -635,18 +645,31 @@
       iframe.hidden = true;
     };
     const preparationDeadline = setTimeout(showFallback, 10000);
+    let replacementDeadline;
+    const finishReplacement = () => {
+      clearTimeout(replacementDeadline);
+      delete iframe.dataset.kiwounReplacing;
+    };
+    iframe.addEventListener('kiwoun-frame-pagehide', () => {
+      if (slot.frame !== iframe || !iframe.isConnected) return;
+      clearTimeout(replacementDeadline);
+      iframe.dataset.kiwounReplacing = '';
+      // Reveal the native result if Kiwoun cannot initialize it. Never resend its request.
+      replacementDeadline = setTimeout(finishReplacement, 10000);
+    });
     iframe.addEventListener('load', () => {
       if (!iframe.contentDocument?.body?.children.length) showFallback();
     });
     slot.reveal = () => {
       finishLoading();
       applyTheme(getSettings().theme);
+      finishReplacement();
       fallback.hidden = true;
       iframe.hidden = false;
       delete iframe.dataset.kiwounPreparing;
     };
     slot.finishLoading?.();
-    slot.finishLoading = finishLoading;
+    slot.finishLoading = () => { finishLoading(); finishReplacement(); };
     slot.loadedHref = href;
     slot.frame = iframe;
     slot.native = false;
@@ -785,7 +808,8 @@
     const { type, value } = event.data;
     if (type === 'paneReady') {
       const ready = slots.find(candidate => candidate.frame?.contentWindow === event.source);
-      ready?.reveal();
+      if (!ready || !value || ready.frame.contentDocument?.documentElement?.dataset.kiwounTrackDocument !== value) return;
+      ready.reveal();
       if (ready === slots[THREAD]) showThreadCue();
       return;
     }

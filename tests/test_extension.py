@@ -665,6 +665,96 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.page.locator("#sysmsgBox").inner_text(), "Přihlaste se")
         self.assertEqual(self.page.url, url)
 
+    def test_managed_board_gates_each_native_post_response(self):
+        origin = "https://okoun.cz"
+        favorites = origin + "/fav/topics"
+        club = origin + "/boards/synthetic"
+        action = origin + "/postArticle.do"
+        gate = origin + "/hold-post.js"
+        fixture = FIXTURE.replace("event.preventDefault(); window.fixtureSubmits++;", "window.fixtureSubmits++;")
+        result = fixture.replace("</head>", '<script src="/hold-post.js"></script></head>')
+        held, requests = [], []
+        clubs = (ROOT / "tests/fixtures/favorites.html").read_text().replace("Fixture reader", "Post fixture reader")
+        self.page.route(favorites, lambda route: route.fulfill(content_type="text/html", body=clubs))
+        self.page.route(club, lambda route: route.fulfill(content_type="text/html", body=fixture))
+        self.page.route(gate, lambda route: held.append(route))
+
+        def respond(route):
+            requests.append(route.request.method)
+            status = "Accepted fixture" if len(requests) == 1 else "Rejected fixture"
+            html = result.replace('<div class="main">', f'<p id="native-status">{status}</p><div class="main">', 1)
+            route.fulfill(content_type="text/html", body=html)
+
+        self.page.route(action, respond)
+        cdp = self.context.new_cdp_session(self.page)
+        cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+        self.page.goto(favorites)
+        self.page.locator('a[data-club="/boards/synthetic"]').click()
+        iframe = self.page.locator('iframe[name="kiwoun-track-club"]')
+        child = self.page.frame_locator('iframe[name="kiwoun-track-club"]')
+        for n, status in enumerate(("Accepted fixture", "Rejected fixture"), 1):
+            self.page.locator('[data-pane=club][data-active] iframe:not([data-kiwoun-preparing])').wait_for()
+            previous = iframe.evaluate("f => f.contentDocument.documentElement.dataset.kiwounTrackDocument")
+            child.locator("#kiwoun-compose").click()
+            child.locator("#post-body").fill("Synthetic draft")
+            child.locator('#article-form-main button.submit:not([name="previewFlag"])').evaluate("button => button.click()")
+            self.page.wait_for_function("""() => {
+              const frame = document.querySelector('iframe[name=kiwoun-track-club]');
+              return frame.hasAttribute('data-kiwoun-replacing') && getComputedStyle(frame).visibility === 'hidden';
+            }""", timeout=4000)
+            self.page.evaluate("""value => {
+              const f = document.querySelector('iframe[name=kiwoun-track-club]');
+              window.dispatchEvent(new MessageEvent('message', {
+                origin: location.origin, source: f.contentWindow, data: {signal: 'kiwoun-track', type: 'paneReady', value},
+              }));
+            }""", previous)
+            self.assertTrue(iframe.is_hidden())
+            self.assertEqual(len(held), n)
+            held[n - 1].fulfill(content_type="application/javascript", body="")
+            child.locator("#native-status").wait_for()
+            self.assertEqual(child.locator("#native-status").inner_text(), status)
+            self.assertEqual(iframe.evaluate("f => f.contentDocument.location.pathname"), "/postArticle.do")
+            self.assertEqual(self.page.url, favorites)
+            self.assertEqual(requests, ["POST"] * n)
+        cdp.detach()
+
+    def test_moderation_preserves_native_selected_fields_and_blocks_empty_submit(self):
+        action = "https://www.okoun.cz/markArticles.do"
+        fixture = FIXTURE.replace('name="articleId" value="100"', 'name="deletedArticleId(100)" value="on"')
+        fixture = fixture.replace('<a class="date link" href="?p=101">Yesterday</a>', '<a class="date link" href="?p=101">Yesterday</a>'
+            '<span class="delete"><input type="checkbox" name="deletedArticleId(101)" value="on" aria-label="Vybrat příspěvek"></span>')
+        fixture = fixture.replace("event.preventDefault(); window.fixtureSubmits++;", "window.fixtureSubmits++;")
+        posted = []
+        self.page.route(TARGET, lambda route: route.fulfill(content_type="text/html", body=fixture))
+        def receive(route):
+            posted.append(route.request.post_data)
+            html = fixture.replace('<div class="main">', '<p id="mark-status">Fixture selection received</p><div class="main">', 1)
+            route.fulfill(content_type="text/html", body=html)
+        self.page.route(action, receive)
+        self.page.set_viewport_size({"width": 320, "height": 750})
+        self.page.goto(TARGET)
+        def select():
+            self.open_disclosures_for("#kiwoun-moderation-toggle")
+            self.page.locator("#kiwoun-moderation-toggle").click()
+        select()
+        menu = self.page.locator("#article-100 .kiwoun-post-menu")
+        self.assertTrue(menu.is_hidden())
+        boxes = self.page.locator('form[name=markArticlesForm] input[type=checkbox]')
+        submit = self.page.get_by_role("button", name="Smazat vybrané").first
+        submit.click()
+        self.assertEqual(posted, [])
+        boxes.first.check()
+        boxes.last.check()
+        select()
+        self.assertTrue(menu.is_visible())
+        select()
+        self.assertTrue(boxes.first.is_checked())
+        self.assertTrue(boxes.last.is_checked())
+        submit.click()
+        self.page.locator("#mark-status").wait_for()
+        self.assertEqual(self.page.url, action)
+        self.assertEqual(posted, ["deletedArticleId%28100%29=on&deletedArticleId%28101%29=on"])
+
     def test_sliding_replaces_wrong_destination_before_animation_and_waits_for_readiness(self):
         origin = "https://www.okoun.cz"
         favorites = origin + "/fav/topics"
