@@ -46,3 +46,27 @@ to names, canonical paths, topic membership and coverage metadata. A category
 visit can update that category. A wider scan would be an explicit, resumable
 operation with cancellation and rate-limit handling. Local typing should issue
 zero requests. Unknown coverage stays visible alongside the native search.
+
+## Preview 27 implementation
+
+In **Kluby → Témata → Všechny kluby**, explicitly select **Vytvořit
+index klubů**. The scanner uses the current native topic links, requests
+one category at a time, and checkpoints after each category. It resumes
+after a restart using **Pokračovat v indexaci**. Normal category visits
+also update that category. Search checks each Czech-normalized word in
+the club name and displays up to 100 matching clubs. The explicit native
+search link carries the query to Okoun.
+
+The module uses extension-local storage keyed by origin and the native
+account name. It stores category snapshots, canonical paths, display names,
+timestamps and coverage. A complete category can remove its own obsolete
+memberships. A paginated category is flagged and retains its existing
+snapshot. Authentication failures, rate limits and unexpected response
+structures stop a scan. The initial request budget is 80 topic pages per
+explicit pass, with no speculative club visits or background refresh.
+
+The local snapshot has a 1.5 MB serialization limit in addition to the
+browser's storage quota. A synthetic 10,000-club snapshot used 739,860 bytes.
+In Node, the initial read and sort took 47 ms and three local queries took
+10 ms in one run. These are local measurements. Installed Kiwi and GeckoView
+storage latency and native full coverage remain unverified.

@@ -2,16 +2,12 @@
 
 ## Sliding preview
 
-**0.3.25-sliding.26** covers the third owner batch. Physical Kiwi checks
-should focus on the native post result, checkbox and menu hit areas, narrow
-club-tab scrolling and Vzkazník correspondent filtering. Moderator deletion
-was verified with synthetic requests. Real deletion remains outside this
-candidate's validation.
-
-The directory discovery established a 58-category source and a storage sample.
-The next directory slice can prototype persistence and search with synthetic
-records, then validate scope and coverage before a wider live scan.
-[Validation log](validation.md) · [Directory findings](club-directory.md)
+**0.3.26-sliding.27** addresses the Vzkazník clear-filter layout and adds
+local club search under Témata. Test repeated filter changes and paging on
+Kiwi. Check the index's restart persistence, pause/resume and storage
+latency on the phone. The owner can start the complete topic scan from the
+app. Review the actual coverage and any paginated topics before expanding
+the indexing scope. [Validation log](validation.md) · [Directory findings](club-directory.md)
 
 ## Classic reader roadmap
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.26-sliding.27 candidate
+
+- Keep native Vzkazník search in the menu and the pager horizontal after
+  clearing a correspondent filter.
+- Add **Kategorie** and **Všechny kluby** under Témata. Search saved club
+  records locally and build or update the topic index on demand.
+
 ## 0.3.25-sliding.26 candidate
 
 - Keep native club form responses behind the themed pane until their compact

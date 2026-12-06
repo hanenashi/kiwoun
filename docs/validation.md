@@ -1,5 +1,31 @@
 # Validation log
 
+## 0.3.26-sliding.27 candidate — Vzkazník and club directory
+
+All 74 automated checks passed. The 14-file ZIP was sent to
+`Download/kiwoun-0.3.26-sliding.27.zip` over ADB and its SHA-256 matched
+the local build.
+
+- In the owner’s Kiwi screenshot, clearing the correspondent filter left
+  the compact toolbar and rows visible while the native search and a narrow
+  pager overlapped. Read-only gateway inspection compared `/messages`,
+  `/msgbox.do` and the correspondent GET. It confirmed the native GET
+  search form under `.col > .search`. The sampled inbox did not have enough
+  rows for the legacy pager. A GET to `/postMessage.do` returned HTTP 500.
+  The isolated suite covers native-style POST results through submission.
+- The reconstructed unfiltered fixture uses the legacy search wrapper, a
+  relative native action and a narrow pager. Chromium verifies form
+  ownership, hidden search during reading, and pager geometry at 320, 374,
+  390 and 1280 CSS px.
+- Synthetic directory checks cover explicit scan initiation, zero requests
+  from typing, cancellation, restart/resume, deduplication, Czech search,
+  incremental rename and removal, incomplete categories, clear, account
+  mismatch, rate limiting and storage write failure. A 10,000-club test
+  measures serialized size and caps displayed search results.
+- Gateway reads were limited structural probes. No complete live index was
+  built. Installed Kiwi and GeckoView verification remain pending.
+  [Directory findings](club-directory.md)
+
 ## 0.3.25-sliding.26 candidate — native club actions, tabs and Vzkazník
 
 All 69 automated checks passed on the final run. An existing favourites Back
