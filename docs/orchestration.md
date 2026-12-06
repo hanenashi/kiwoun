@@ -40,20 +40,37 @@ normal session and use a separate solo session:
 codex --strict-config -m gpt-6.2-astra -c 'model_reasoning_effort="high"' -c agents.enabled=false
 ```
 
-TRACERR's development notes report that Codex CLI 0.174.0 with its installed
-model catalog selected V1 for GPT-5.6 Luna; the GPT-6 models inspected selected
-V2 even with the feature flag off. V1 enforced the two-open-thread cap and
-one delegation level in a loopback mock API test. That is TRACERR evidence,
-not a fresh Kiwoun runtime test. Model catalog and CLI behavior may change.
+### Beechan validation on 2026-12-06
 
-Kiwoun's configuration was copied/adapted in GitHub. Before relying on it,
-the local primary should check the installed CLI version, trusted project
-config discovery and the actual model/role selection. Revalidate the third
-thread rejection and nested-spawn rejection with a controlled test (mock API
-where practical), plus the solo override. If the V1 limits are not verified,
-use solo sessions rather than assuming the flags enforce them. Recheck after
-CLI, catalog, or model changes. No live model execution or local CLI validation
-was performed by this GitHub documentation/configuration change.
+- Codex CLI **0.174.0** reported both project layers disabled at first.
+  The existing trust entry for `/home/beechan/GIT` did not load the
+  Kiwoun project config. Added explicit trusted entries in Beechan's
+  user config for `/home/beechan/GIT/kiwoun` and
+  `/home/beechan/GIT/kiwoun-sliding`. The local app-server
+  `config/read` then confirmed both layers loaded, with Luna at low,
+  delegation enabled, two open subagents and max depth 1.
+- The installed cached catalog and the CLI's bundled catalog both
+  identify Luna as V1 and Astra as V2. Strict-config executions with
+  TRACERR's loopback mock Responses API reproduced V1 on both worktrees.
+  The primary, explorer, worker and reviewer each sent a
+  `gpt-5.6-luna` request with reasoning effort `low`.
+- The mock prompted the primary to open the explorer and worker, then
+  try the reviewer. The third spawn returned `agent thread limit reached`.
+  A separate run started the reviewer successfully. In the depth run an
+  explorer tried to spawn with the second slot free. The runtime rejected
+  the call and sent no grandchild request.
+- The separate Astra override loaded `gpt-6.2-astra` at `high` with
+  `agents.enabled=false`. On both worktrees the mock spawn was rejected
+  and only the primary sent model requests.
+- The mock used a disposable trusted Codex home and scripted responses
+  on loopback. It validated routing, model selection and delegation
+  enforcement without paid model calls. Live model quality, provider
+  availability, and behavior in other Codex app versions remain
+  unverified. Recheck after changing the CLI, catalog, or default model.
+
+The existing project presets passed strict loading as written.
+The local trust correction stays in Beechan's user config. Both branches
+carry the same project presets and validation notes.
 
 ## When to delegate
 
