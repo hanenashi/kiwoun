@@ -1,5 +1,41 @@
 # Validation log
 
+## 0.3.23-sliding.24 candidate — loading and Vzkazník
+
+All 64 automated checks passed. The 13-file ZIP was copied to Pixel Downloads
+and its SHA-256 matched the local build.
+
+- A Chromium touch fixture reproduced the previous destination at opacity 1 as
+  the next slide started. The slot URL changed before the snap, but the old
+  iframe stayed visible until the snap ended. Removing it at that point exposed
+  the empty surface while the new iframe prepared. The fix replaces it before
+  the snap and keeps the theme opaque while the frame prepares. The cue waits
+  200 ms. A ready frame can reveal immediately, with a short fade when motion
+  is enabled. Readiness from a replaced frame is ignored.
+- At 390 × 844 CSS px, Playwright verified one request per club destination, an
+  opaque light loading surface and a hidden unprepared iframe. A separate dark
+  fixture checked reduced motion, Back during loading and the native fallback
+  after a failed navigation. The existing sliding tests cover touch cancellation,
+  refresh, preserving the club draft and returning from a thread. The Browser
+  plugin was unavailable, so the checks used the project's Chromium suite.
+- Authenticated classic gateway inspection confirmed the message layout, native
+  composer disclosure and GET search plus the distinct compose and mark POST
+  forms. The fixture verified that Vzkazník opens without a background request,
+  the native indicator can supply an unread dot, Back returns to Kluby, and
+  reply keeps the native recipient and subject. It also verified search,
+  selection ownership, pagination visibility, a single explicit submit, and a
+  login response retaining a draft that the fixture server returned.
+- The gateway authenticated the two configured identities on different
+  frontends. Only one was available in classic Okoun through the gateway,
+  which has no private-message write operation. Pixel Wireless ADB was
+  unavailable. No live test messages were sent. The preview does not save
+  private drafts itself. Recovery when a real expired-session response omits
+  the draft remains unverified.
+- On physical Kiwi, repeat club and thread switches, refresh and Back on slow
+  and fast links in light, dark and Classic themes. Verify the compose and
+  result layout, delivery both ways, unread transitions, reply prefilling,
+  search, and account isolation with the two designated profiles.
+
 ## 0.3.22-sliding.23 — signed-in landing and favourites management
 
 - On 2026-12-06 the owner reported that Sliding Preview 23 worked well and mentioned further tweaks. The report did not specify which device flows were exercised.

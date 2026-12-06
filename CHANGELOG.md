@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.23-sliding.24 candidate
+
+- Prepare a club or thread as it slides in. Slow pages show a themed loading
+  surface until the requested frame is ready.
+- Add a Vzkazník envelope to Kluby and club navigation. The native message page
+  gets a compact toolbar and portrait message layout.
+
 ## 0.2.30
 
 - Add **Nedávné** to the favourites drawer, with up to 12 recently visited

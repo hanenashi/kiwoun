@@ -651,6 +651,43 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(self.errors, [])
         cdp.detach()
 
+    def test_sliding_back_during_load_preserves_native_failure_fallback(self):
+        # Keep the per-origin favourites cache separate from the full-track fixture.
+        origin = "https://okoun.cz"
+        favorites = origin + "/fav/topics"
+        club = origin + "/boards/synthetic"
+        favorite_fixture = (ROOT / "tests/fixtures/favorites.html").read_text()
+        self.page.route(favorites, lambda route: route.fulfill(
+            content_type="text/html; charset=utf-8", body=favorite_fixture))
+        held = []
+        self.page.route(club, lambda route: held.append(route))
+        self.page.emulate_media(reduced_motion="reduce")
+        self.open_settings()
+        self.page.locator("#kiwoun-theme").select_option("dark")
+        cdp = self.context.new_cdp_session(self.page)
+        cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+        self.page.goto(favorites)
+        track = self.page.locator("#kiwoun-track")
+        favorite = track.locator('[data-pane="favorites"] a[data-club="/boards/synthetic"]')
+        favorite.click()
+        pane = track.locator('[data-pane="club"][data-active]')
+        frame = pane.locator("iframe")
+        frame.wait_for()
+        self.assertEqual(frame.evaluate("f => [getComputedStyle(f).opacity, getComputedStyle(f).transitionDuration]"), ["0", "0s"])
+        self.assertEqual(pane.evaluate("p => getComputedStyle(p).backgroundColor"), "rgb(27, 29, 30)")
+        self.page.go_back(wait_until="commit")
+        track.locator('[data-pane="favorites"][data-active]').wait_for()
+        self.assertEqual(len(held), 1)
+        held[0].abort()
+        self.assertEqual(track.get_attribute("data-active"), "favorites")
+        favorite.click()
+        fallback = pane.get_by_role("link", name="Otevřít na Okounu")
+        fallback.wait_for()
+        self.assertEqual(fallback.get_attribute("href"), club)
+        self.assertEqual(len(held), 1)
+        self.assertTrue(frame.is_hidden())
+        cdp.detach()
+
     def test_sliding_navigation_keeps_five_slots_and_loads_native_pages_after_snap(self):
         home = "https://www.okoun.cz/"
         favorites = home + "fav/topics"

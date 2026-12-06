@@ -6,7 +6,10 @@ The owner reported that **0.3.22-sliding.23** worked well on 2026-12-06.
 The preview lands in Kluby after a signed-in favourites response and gives
 the native management page a direct way back. See the
 [validation log](validation.md) for the fixture coverage. The next pass is
-the owner's requested tweaks to the sliding extension.
+physical Kiwi validation of **0.3.23-sliding.24**. Revisit a different club
+and thread over a slow connection, test refresh and Back, and repeat with
+dark and Classic themes. Verify two-way native Vzkazník delivery and reply
+using the two designated accounts before considering promotion.
 
 ## Classic reader roadmap
 

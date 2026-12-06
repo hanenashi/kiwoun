@@ -7,8 +7,9 @@ Disable regular Kiwoun before enabling the preview. To return to the regular
 build, disable the preview and re-enable Kiwoun. In chat, say **back to stable**.
 
 On a narrow touch screen, **Čtení · Okoun · Kluby · Klub · Vlákno** are five
-slots on one horizontal track. Home centers Okoun between two tappable directions, ‹ Nastavení and Kluby ›. The Kluby pane holds the club lists. The Home checkbox hides the news pane and puts Kluby next to Settings. Open the three-dot menu to search for clubs or create one. Swipe between panes. Tap the avatar strip ending in › to enter a thread. Long-press an avatar strip to switch all strips to ⌄ and open reply context inline. Long-press again to return to sliding threads. Each slot snaps
-into place before it loads its content. Čtení starts with the live font-size
+slots on one horizontal track. Home centers Okoun between two tappable directions, ‹ Nastavení and Kluby ›. The Kluby pane holds the club lists. The Home checkbox hides the news pane and puts Kluby next to Settings. Open the three-dot menu to search for clubs or create one. Swipe between panes. Tap the avatar strip ending in › to enter a thread. Long-press an avatar strip to switch all strips to ⌄ and open reply context inline. Long-press again to return to sliding threads. Club and thread links start loading the requested page as the track slides.
+The destination uses the current theme while preparing and shows a small
+loading cue if it takes more than 200 ms. Čtení starts with the live font-size
 controls. Kluby has horizontally scrollable list tabs for favourites, active discussions, new clubs, recently visited clubs and the topic directory. Topic club lists load when selected. Favourites reuses the cached list and refreshes with a downward pull.
 Its sort menu remembers your choice of Okoun order, Czech alphabetical order,
 unread first in either order, or highest unread count. Nedávné keeps visit order. The tab row stays visible while scrolling. Each list, including individual topics, remembers its filter and vertical position for the current page session. When you return from a club to Kluby, Kiwoun updates the unread counts using Okoun’s favourites list. A signed-in favourites response opens directly in Kluby. The native editing form is available under **Správa oblíbených**, with **‹ Kluby** to return.
@@ -19,7 +20,15 @@ Back steps through the slots you visited. The address bar shows the outer
 document; Okoun's links and forms inside a slot retain their native targets.
 Pull down at the top of Home, Kluby, Club or Thread and release when the circular arrow changes colour to refresh the current pane. Kiwoun silently saves one draft per club in extension-local storage. A main draft is filled on return. A reply draft is filled when its reply editor opens. Turn off draft saving in Settings to clear saved drafts and discard the current draft when leaving. Removing the extension clears its saved drafts. Short drags cancel and reduced motion keeps navigation instant.
 
-Experimental release **0.3.22-sliding.23**. The ZIP is
+The envelope in **Kluby** and the club toolbar opens **Vzkazník** as a
+native Okoun page with the compact message layout. A dot appears when the
+current native header signals new messages. Open **Účet a zprávy** in the
+menu for the original link. Use browser Back to return or **‹ Kluby** to go
+directly to the club list. The inbox keeps Okoun's compose, reply, search,
+selection and paging controls.
+
+Candidate **0.3.23-sliding.24** builds locally with `npm run package`.
+The latest published sliding preview is **0.3.22-sliding.23**. The ZIP is
 [`kiwoun-0.3.22.zip`](https://github.com/hanenashi/kiwoun/releases/download/v0.3.22-sliding.23/kiwoun-0.3.22.zip).
 
 A browser extension for reading **classic www.okoun.cz**, with a readable
@@ -289,7 +298,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.3.22.zip` on the sliding branch, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.3.23.zip` on the sliding branch, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.
