@@ -7,9 +7,23 @@ image loading.
 
 [Quick start in English and Czech](https://hanenashi.github.io/kiwoun/)
 
-Current prerelease: **[0.2.30](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.30)**.
+The regular extension is **[0.2.30](https://github.com/hanenashi/kiwoun/releases/tag/v0.2.30)**.
+Use it for everyday reading on Kiwi or desktop Chrome.
 The reading layout follows Bokounapp's compact toolbar and post-first hierarchy.
 Kapybara, Babeta and the old cssokoun theme catalogue are outside its scope.
+
+### Sliding navigation preview
+
+The experimental Kiwi build adds swipe navigation between club lists, clubs,
+threads and settings. Development builds also add compact Vzkazník and native
+correspondent search.
+
+**[Download published Sliding Preview 23](https://github.com/hanenashi/kiwoun/releases/download/v0.3.22-sliding.23/kiwoun-0.3.22.zip)**
+for the packaged experiment. **Preview 26** is a development build available
+from [the sliding branch and its build instructions](https://github.com/hanenashi/kiwoun/tree/experiment/sliding-ui).
+Enable only one Kiwoun build at a time.
+
+### Regular build history
 
 Version 0.2.30 adds recently visited clubs to the favourites drawer.
 Version 0.2.29 opens Okoun sign-in from favourites when the session has expired.
