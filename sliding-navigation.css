@@ -61,6 +61,11 @@ html[data-kiwoun-track] .kiwoun-home-directory ul[hidden],
 html[data-kiwoun-track-child] .kiwoun-home-directory ul[hidden] { display: none !important; }
 
 .kiwoun-pane-tools { display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 6px 10px; }
+.kiwoun-pane-tools[hidden], .kiwoun-index-controls[hidden] { display: none !important; }
+.kiwoun-pane-tools [aria-pressed="true"] { box-shadow: inset 0 -2px var(--kiwoun-link); }
+.kiwoun-index-controls a { display: inline-flex; align-items: center; min-height: 44px; }
+.kiwoun-index-controls .kiwoun-pane-status, .kiwoun-directory-topics { color: var(--kiwoun-muted); font-size: .8rem; }
+.kiwoun-directory-topics { max-width: 36%; overflow-wrap: anywhere; }
 .kiwoun-pane-tools button, .kiwoun-club-tabs button {
   background: transparent !important; border: 0 !important;
   min-height: 44px !important; font: inherit !important;

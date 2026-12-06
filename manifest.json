@@ -22,6 +22,7 @@
         "reading-navigation.js",
         "reading-bookmark.js",
         "recent-clubs.js",
+        "club-directory.js",
         "sliding-navigation.js",
         "favorites.js",
         "image-viewer.js",

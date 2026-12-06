@@ -49,7 +49,7 @@ class ManifestTests(unittest.TestCase):
             "https://www.okoun.cz/*", "https://okoun.cz/*"})
         self.assertEqual(scripts[0]["run_at"], "document_start")
         self.assertEqual(scripts[0]["js"], [
-            "okounguts.js", "reading-navigation.js", "reading-bookmark.js", "recent-clubs.js", "sliding-navigation.js", "favorites.js",
+            "okounguts.js", "reading-navigation.js", "reading-bookmark.js", "recent-clubs.js", "club-directory.js", "sliding-navigation.js", "favorites.js",
             "image-viewer.js", "toolbar.js", "drafts.js", "content.js",
         ])
         self.assertTrue(scripts[0]["css"])
@@ -810,6 +810,93 @@ class ExtensionTests(unittest.TestCase):
         self.page.locator("#mark-status").wait_for()
         self.assertEqual(self.page.url, action)
         self.assertEqual(posted, ["deletedArticleId%28100%29=on&deletedArticleId%28101%29=on"])
+
+    def test_directory_scans_only_on_request_and_resumes_with_account_scoped_results(self):
+        origin = "https://okoun.cz"
+        favorites = origin + "/fav/topics"
+        home = origin + "/"
+        account = "Directory fixture reader"
+        directory = ("<h3>Témata</h3><div><a href='/topics/1'>První téma</a>"
+                     "<a href='/topics/2'>Druhé téma</a><a href='/topics/3'>Další téma</a></div>")
+        fav_fixture = (ROOT / "tests/fixtures/favorites.html").read_text()
+        home_fixture = FIXTURE.replace('class="board"', '', 1).replace('<div class="main">', '<div class="main">' + directory)
+        held = []
+        visits = []
+        pages = {
+            1: [("shared", "Český klub"), ("retired", "Původní klub")],
+            2: [("shared", "Český klub"), ("other", "Příliš Žluťoučký kůň")],
+            3: [("partial", "Klub na neúplné stránce")],
+        }
+        pause_second = True
+        home_account = account
+
+        def serve(route):
+            url = route.request.url
+            if url == home:
+                html = home_fixture.replace("Fixture reader", home_account)
+            elif url == favorites:
+                html = fav_fixture.replace("Fixture reader", account)
+            else:
+                category = int(url.rsplit("/", 1)[-1])
+                visits.append(category)
+                if category == 2 and pause_second:
+                    held.append(route)
+                    return
+                links = "".join(f'<a class="name" href="/boards/{path}">{title}</a>' for path, title in pages[category])
+                pager = '<div class="pager"><a rel="next" href="?page=2">Další</a></div>' if category == 3 else ''
+                html = (f'<div class="head"><div class="user"><b>{account}</b></div></div>'
+                        f'<div class="main"><h2>Téma</h2>{links}{pager}</div>')
+            route.fulfill(content_type="text/html; charset=utf-8", body=html)
+
+        self.page.route(lambda url: url in (home, favorites) or url.startswith(origin + "/topics/"), serve)
+        cdp = self.context.new_cdp_session(self.page)
+        cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+        self.page.goto(favorites)
+
+        def all_clubs():
+            self.page.get_by_role("button", name="Témata", exact=True).click()
+            self.page.get_by_role("button", name="Všechny kluby").click()
+        all_clubs()
+        query = self.page.get_by_role("searchbox", name="Filtrovat kluby")
+        query.fill("cESky klub")
+        self.assertEqual(visits, [])
+        self.assertEqual(self.page.get_by_role("link", name="Hledat na Okounu").get_attribute("href"),
+                         "/searchBoards.do?keyword=cESky+klub")
+        self.page.get_by_role("button", name="Vytvořit index klubů").click()
+        shared = self.page.get_by_role("link", name="Český klub", exact=True)
+        shared.wait_for()
+        self.page.get_by_role("button", name="Pozastavit indexaci").click()
+        self.page.get_by_text("Indexace pozastavena.", exact=False).wait_for()
+        self.assertTrue(visits in ([1], [1, 2]))
+        if held:
+            held[0].abort()
+        pause_second = False
+        previous = len(visits)
+        self.page.reload()
+        all_clubs()
+        shared.wait_for()
+        query.fill("zlutoucky kun")
+        self.assertEqual(len(visits), previous)
+        self.page.get_by_role("button", name="Pokračovat v indexaci").click()
+        self.page.get_by_role("link", name="Příliš Žluťoučký kůň").wait_for()
+        self.page.get_by_text("témata s dalšími stránkami: 1", exact=False).wait_for()
+        self.assertEqual(visits[previous:], [2, 3])
+        query.fill("")
+        self.assertEqual(shared.count(), 1)
+        self.assertTrue(self.page.get_by_text("První téma, Druhé téma", exact=True).is_visible())
+        self.assertEqual(self.page.get_by_role("link", name="Klub na neúplné stránce").count(), 0)
+        pages[1] = [("shared", "Přejmenovaný český klub")]
+        self.page.get_by_role("button", name="Kategorie").click()
+        self.page.get_by_role("link", name="První téma", exact=True).click()
+        renamed = self.page.get_by_role("link", name="Přejmenovaný český klub")
+        renamed.wait_for()
+        self.page.get_by_role("button", name="Všechny kluby").click()
+        renamed.wait_for()
+        self.assertEqual(self.page.get_by_role("link", name="Původní klub").count(), 0)
+        self.page.get_by_role("button", name="Vymazat index").click()
+        self.page.get_by_text("Index klubů zatím není vytvořen.", exact=True).wait_for()
+        self.assertEqual(renamed.count(), 0)
+        cdp.detach()
 
     def test_sliding_replaces_wrong_destination_before_animation_and_waits_for_readiness(self):
         origin = "https://www.okoun.cz"

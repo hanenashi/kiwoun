@@ -4,9 +4,10 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const dictionaryTests = path.join(root, 'tests/test_okounguts.js');
-if (existsSync(dictionaryTests)) {
-  const unit = spawnSync(process.execPath, ['--test', dictionaryTests], { cwd: root, stdio: 'inherit' });
+const unitFiles = ['test_okounguts.js', 'test_club_directory.js']
+  .map(name => path.join(root, 'tests', name)).filter(existsSync);
+if (unitFiles.length) {
+  const unit = spawnSync(process.execPath, ['--test', ...unitFiles], { cwd: root, stdio: 'inherit' });
   if (unit.error) console.error(unit.error.message);
   if (unit.status !== 0) process.exit(unit.status ?? 1);
 }

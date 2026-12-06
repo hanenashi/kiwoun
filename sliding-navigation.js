@@ -15,6 +15,7 @@
   const tabLabels = { favorites: 'Oblíbené', active: 'Aktuální', new: 'Nové', recent: 'Nedávné', topics: 'Témata' };
   const tabs = new Map();
   let directory, directoryRequest, directoryError;
+  let clubDirectory, directoryExpired, topicMode = 'topics', topicChoices, directoryControls;
 
   let selectedTopic, topicBack;
   const topicLists = new Map();
@@ -46,21 +47,28 @@
       topicLists.set(href, { loading: true });
       render();
       try {
-        const root = await fetchDocument(href);
-        const links = root.querySelectorAll(globalThis.Okounguts.selectors.favoriteBoard);
-        const clubs = new Map();
-        for (const link of links) {
-          const url = boardUrl(link.getAttribute('href'));
-          if (url) clubs.set(url.pathname, { url, name: link.textContent.trim() });
+        let clubs = await clubDirectory.visit(item);
+        if (!clubs) {
+          const root = await fetchDocument(href);
+          const links = root.querySelectorAll(globalThis.Okounguts.selectors.favoriteBoard);
+          const byPath = new Map();
+          for (const link of links) {
+            const url = boardUrl(link.getAttribute('href'));
+            if (url) byPath.set(url.pathname, { url, name: link.textContent.trim() });
+          }
+          clubs = [...byPath.values()];
         }
-        topicLists.set(href, { clubs: [...clubs.values()] });
-      } catch { topicLists.set(href, { error: true }); }
+        if (!directoryExpired) topicLists.set(href, { clubs });
+      } catch {
+        if (!directoryExpired) topicLists.set(href, { error: true });
+      }
     }
     render();
   }
 
   async function fetchDocument(href) {
     const response = await fetch(href, { mode: 'same-origin', signal: AbortSignal.timeout(8000) });
+    if (account && [401, 403].includes(response.status)) clubDirectory.invalidate();
     if (!response.ok) throw new Error();
     const template = document.createElement('template');
     template.innerHTML = await response.text();
@@ -88,19 +96,25 @@
   }
 
   async function loadDirectory(force = false) {
-    if ((!force && directory?.[mode]) || directoryRequest) return;
+    if (directoryExpired || (!force && directory?.[mode]) || directoryRequest) return;
     directoryError = false;
     directoryRequest = true;
     render();
     try {
-      directory = readDirectory(await fetchDocument('/'));
+      const root = await fetchDocument('/');
+      if (account && globalThis.KiwounFavorites.accountName(root) !== account) {
+        clubDirectory.invalidate();
+        return;
+      }
+      directory = readDirectory(root);
+      clubDirectory.setCatalog(directory.topics);
       directoryError = Object.keys(directoryHeadings).some(name => !directory[name]);
     } catch { directoryError = true; }
     finally { directoryRequest = false; render(); }
   }
 
   function selectMode(name) {
-    showList(name);
+    showList(name === 'topics' ? topicMode : name);
     const button = tabs.get(name);
     if (button && current === FAVORITES) {
       const strip = button.parentElement;
@@ -108,7 +122,7 @@
       const inner = button.getBoundingClientRect();
       strip.scrollLeft += Math.min(0, inner.left - outer.left) + Math.max(0, inner.right - outer.right);
     }
-    if (directoryHeadings[name]) void loadDirectory();
+    if (directoryHeadings[name] && !directory?.[name]) void loadDirectory();
     if (name === 'recent') void globalThis.KiwounRecentClubs.read().then(clubs => {
       recent = clubs;
       if (mode === 'recent') render();
@@ -165,7 +179,14 @@
 
   function render() {
     if (!list) return;
-    for (const [name, button] of tabs) button.setAttribute('aria-pressed', String(mode === name));
+    const isAll = mode === 'allClubs';
+    for (const [name, button] of tabs) button.setAttribute('aria-pressed', String(mode === name || (isAll && name === 'topics')));
+    topicChoices.group.hidden = mode !== 'topics' && !isAll;
+    topicChoices.categories.setAttribute('aria-pressed', String(!isAll));
+    topicChoices.all.setAttribute('aria-pressed', String(isAll));
+    const index = isAll ? clubDirectory.view(filter.value) : null;
+    directoryControls.group.hidden = !isAll;
+    if (index) renderDirectoryControls(index);
     manage.hidden = order.hidden = mode !== 'favorites' || Boolean(loadError?.href);
     const byPath = new Map();
     for (const row of rows ?? []) {
@@ -182,7 +203,8 @@
     topicBack.hidden = !inTopic;
     if (inTopic) topicBack.textContent = '‹ ' + selectedTopic.name;
     let items;
-    if (mode === 'favorites') items = [...byPath.values()];
+    if (isAll) items = index.items.map(item => ({ ...item, url: new URL(item.path, location.origin) }));
+    else if (mode === 'favorites') items = [...byPath.values()];
     else if (mode === 'recent') items = recent.map(({ path, name }) => byPath.get(path) || { url: boardUrl(path), name });
     else {
       const source = inTopic ? topicList?.clubs : directory?.[mode];
@@ -193,7 +215,7 @@
     const { favoriteHref, unreadHref } = globalThis.KiwounReadingNavigation;
     const visible = [];
     for (const item of items) {
-      if (!item.url || !matches(item.name, filter.value)) continue;
+      if (!item.url || (!isAll && !matches(item.name, filter.value))) continue;
       const unread = item.unread && boardUrl(item.unread.href);
       const title = node('a', item.name, { href: favoriteHref(item.url, unread, getSettings().jumpToUnread) });
       if (item.topic) {
@@ -206,6 +228,10 @@
       } else title.dataset.club = item.url.pathname;
       const row = node('li');
       row.append(title);
+      if (isAll && item.topics.length) {
+        const labels = item.topics.join(', ');
+        row.append(node('small', labels, { className: 'kiwoun-directory-topics', title: labels }));
+      }
       if (unread) {
         const shortcut = node('a', item.unread.text, { href: unreadHref(unread), className: 'kiwoun-pane-count' });
         shortcut.dataset.club = item.url.pathname;
@@ -216,7 +242,21 @@
     }
     list.replaceChildren(...visible);
     status.replaceChildren();
-    if (inTopic && (topicList?.error || !topicList?.loading)) {
+    if (directoryExpired && (mode === 'topics' || isAll)) {
+      status.append(node('a', 'Obnovit přihlášení na Okounu', {
+        href: globalThis.KiwounFavorites.loginDestination('/myBoards.jsp#kiwoun-login'),
+        target: '_blank', rel: 'noopener',
+      }));
+    } else if (index && !index.total && directoryError) {
+      const retry = node('button', 'Znovu načíst seznam témat', { type: 'button' });
+      retry.addEventListener('click', () => void loadDirectory(true));
+      status.append(retry);
+    } else if (index) {
+      if (!index.available) status.textContent = 'Index klubů je dostupný po přihlášení.';
+      else if (!index.indexed) status.textContent = 'Index klubů zatím není vytvořen.';
+      else if (!index.matches) status.textContent = 'V místním indexu nejsou žádné shody.';
+      else if (index.matches > visible.length) status.textContent = `Zobrazeno ${visible.length} z ${index.matches} shod. Zpřesněte filtr.`;
+    } else if (inTopic && (topicList?.error || !topicList?.loading)) {
       status.append(node('a', 'Otevřít téma na Okounu', { href: selectedTopic.url.href }));
       if (topicList?.error) topicLists.delete(selectedTopic.url.href);
     } else if (inTopic && topicList?.loading) status.textContent = 'Načítám kluby…';
@@ -243,6 +283,33 @@
     } else if (!visible.length) status.textContent = 'Žádné kluby.';
   }
 
+  function renderDirectoryControls(index) {
+    const { start, stop, clear, nativeSearch, progress } = directoryControls;
+    start.hidden = !index.available || index.running;
+    start.disabled = !index.total;
+    start.textContent = index.remaining ? 'Pokračovat v indexaci'
+      : index.updated ? 'Aktualizovat index' : 'Vytvořit index klubů';
+    stop.hidden = !index.running;
+    clear.hidden = !index.available || index.running || !(index.updated || index.remaining || index.incomplete);
+    const query = filter.value.trim();
+    nativeSearch.hidden = !query;
+    nativeSearch.href = '/searchBoards.do?' + new URLSearchParams({ keyword: query });
+    const count = index.total ? `${index.indexed} z ${index.total} témat v indexu` : `${index.indexed} témat v indexu`;
+    const remaining = index.remaining ? ` · zbývá ${index.remaining}` : '';
+    const incomplete = index.incomplete ? ` · témata s dalšími stránkami: ${index.incomplete}` : '';
+    const last = index.updated ? ` · ${new Date(index.updated).toLocaleDateString('cs')}` : '';
+    const result = {
+      paused: 'Indexace pozastavena.', auth: 'Přihlášení na Okounu je potřeba obnovit.',
+      rate: 'Okoun omezil požadavky. Pokračujte později.',
+      storage: 'Index se nepodařilo uložit.', partial: 'Téma má další stránky. Dosavadní index zůstal uložený.',
+      structure: 'Odpověď Okounu není úplná.', network: 'Téma se nepodařilo načíst.',
+      busy: 'Indexace probíhá v jiné kartě.',
+    };
+    const label = index.running ? 'Indexuji… ' : '';
+    const detail = index.reason ? ` · ${result[index.reason] || result.network}` : '';
+    progress.textContent = index.available ? label + count + remaining + incomplete + last + detail : detail.replace(' · ', '');
+  }
+
   async function refresh(afterReading = false) {
     if (loading) {
       if (afterReading) refreshQueued = true;
@@ -258,6 +325,7 @@
     } catch (error) {
       loadError = error;
       if (error.href) {
+        clubDirectory.invalidate();
         rows = undefined;
         if (storage && cacheKey) storage.remove(cacheKey, () => { void chrome.runtime.lastError; });
       }
@@ -360,6 +428,7 @@
   async function refreshPane() {
     if (pending || current === SETTINGS) return;
     if (current === FAVORITES) {
+      if (mode === 'allClubs') return;
       if (mode === 'favorites') return refresh();
       if (mode === 'recent') return selectMode('recent');
       if (mode === 'topics' && selectedTopic) {
@@ -791,6 +860,31 @@
     order.addEventListener('change', () => { setOrder(order.value); render(); });
     topicBack = node('button', '', { type: 'button' });
     topicBack.addEventListener('click', () => showList('topics', null));
+    const choiceGroup = node('div', '', { className: 'kiwoun-pane-tools' });
+    function topicChoice(name, label) {
+      const button = node('button', label, { type: 'button' });
+      button.addEventListener('click', () => {
+        topicMode = name;
+        showList(name);
+      });
+      choiceGroup.append(button);
+      return button;
+    }
+    topicChoices = { group: choiceGroup, categories: topicChoice('topics', 'Kategorie'), all: topicChoice('allClubs', 'Všechny kluby') };
+    const indexGroup = node('div', '', { className: 'kiwoun-index-controls' });
+    const indexButtons = node('div', '', { className: 'kiwoun-pane-tools' });
+    const start = node('button', '', { type: 'button' });
+    const stop = node('button', 'Pozastavit indexaci', { type: 'button' });
+    const clear = node('button', 'Vymazat index', { type: 'button' });
+    const nativeSearch = node('a', 'Hledat na Okounu');
+    const progress = node('p', '', { className: 'kiwoun-pane-status' });
+    progress.setAttribute('role', 'status');
+    start.addEventListener('click', () => void clubDirectory.start());
+    stop.addEventListener('click', clubDirectory.cancel);
+    clear.addEventListener('click', () => void clubDirectory.clear());
+    indexButtons.append(start, stop, clear, nativeSearch);
+    indexGroup.append(indexButtons, progress);
+    directoryControls = { group: indexGroup, start, stop, clear, nativeSearch, progress };
     const shortcuts = node('div', '', { className: 'kiwoun-clubs-header' });
     shortcuts.append(bar);
     if (messagesShortcut) shortcuts.append(messagesShortcut.cloneNode(true));
@@ -806,7 +900,7 @@
       void go(CLUB, link.href);
     });
     manage = node('a', 'Správa oblíbených', { href: favorites + manageQuery, className: 'kiwoun-pane-manage' });
-    container.append(controls, status, list, manage);
+    container.append(choiceGroup, controls, indexGroup, status, list, manage);
     render();
   }
 
@@ -816,6 +910,7 @@
     if (type === 'paneReady') {
       const ready = slots.find(candidate => candidate.frame?.contentWindow === event.source);
       if (!ready || !value || ready.frame.contentDocument?.documentElement?.dataset.kiwounTrackDocument !== value) return;
+      if (account && globalThis.Okounguts.loginParts(ready.frame.contentDocument).password) clubDirectory.invalidate();
       ready.reveal();
       if (ready === slots[THREAD]) showThreadCue();
       return;
@@ -836,6 +931,7 @@
 
   function prepareHome(root = document) {
     directory = readDirectory(root);
+    clubDirectory?.setCatalog(directory.topics);
     for (const heading of root.querySelectorAll('.main h3')) {
       const name = Object.keys(directoryHeadings).find(key => directoryHeadings[key] === heading.textContent.trim());
       if (!name || !directory[name]) continue;
@@ -869,6 +965,15 @@
     const toolbar = document.getElementById('kiwoun-toolbar');
     if (!native || !toolbar) return;
     account = guts.loginParts().password ? '' : globalThis.KiwounFavorites.accountName();
+    clubDirectory = globalThis.KiwounClubDirectory.create(account, () => {
+      if (clubDirectory.view('').reason === 'auth') {
+        directoryExpired = true;
+        directory = null;
+        topicLists.clear();
+      }
+      render();
+    });
+    addEventListener('pagehide', clubDirectory.cancel);
     cacheKey = account ? `kiwounSlidingFavorites:${location.origin}:${account}` : null;
     cache = readCache();
     messagesShortcut = toolbar.querySelector('.kiwoun-messages');
