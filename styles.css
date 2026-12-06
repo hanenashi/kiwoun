@@ -444,10 +444,13 @@ html:has(#kiwoun-image-viewer[open]) { overflow: hidden !important; }
 /* Private messages use the club header and reading rhythm, while keeping native forms. */
 body.msgbox div.item[id^="message-"] {
   position: relative !important; float: none !important; width: auto !important; min-width: 0 !important;
-  max-width: 100% !important; margin: 0 !important; padding: 12px 8px !important;
+  max-width: 100% !important; margin: 0 !important; padding: 8px !important;
   background: transparent !important; color: var(--kiwoun-text) !important;
   border: 0 !important; border-bottom: 1px solid var(--kiwoun-border) !important; border-radius: 0 !important;
   overflow: visible !important; overflow-wrap: anywhere; white-space: normal !important;
+}
+body.msgbox div.item.to[id^="message-"] {
+  background: color-mix(in srgb, var(--kiwoun-bg) 74%, var(--kiwoun-surface)) !important;
 }
 body.msgbox div.item.new[id^="message-"] { background: var(--kiwoun-unread) !important; }
 body.msgbox div.item[id^="message-"] > :is(.title, .content) {
@@ -458,14 +461,27 @@ body.msgbox div.item[id^="message-"] > :is(.title, .content) {
 }
 body.msgbox div.item[id^="message-"] > .title { margin-bottom: 4px !important; font-weight: 600 !important; }
 .kiwoun-message-header { position: relative; gap: 6px; }
-.kiwoun-message-header .kiwoun-message-avatar,
-.kiwoun-message-header .kiwoun-message-avatar :is(.ico, .ico-wrapper, a, img) {
+.kiwoun-message-avatar,
+.kiwoun-message-avatar :is(.ico, .ico-wrapper, a, img) {
   position: static !important; float: none !important; display: block !important; flex: 0 0 28px;
   width: 28px !important; min-width: 28px !important; max-width: 28px !important;
   height: 28px !important; min-height: 0 !important; max-height: 28px !important;
   margin: 0 !important; padding: 0 !important; border: 0 !important;
   object-fit: contain; background: transparent !important;
 }
+.kiwoun-message-header .kiwoun-message-self:empty {
+  border: 1px solid var(--kiwoun-border) !important; border-radius: 50%;
+  background: var(--kiwoun-surface) !important;
+}
+.kiwoun-message-header > .kiwoun-message-avatar:last-child { margin-inline-start: 2px !important; }
+.kiwoun-message-header .kiwoun-message-self img { border-radius: 5px; }
+.kiwoun-message-header .kiwoun-message-menu:has(+ .kiwoun-message-avatar) { margin-inline-end: -3px; }
+#kiwoun-correspondent-filter {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 0 12px; min-height: 44px; background: var(--kiwoun-toolbar-bg);
+  border-bottom: 1px solid var(--kiwoun-border); font-size: .85rem; overflow-wrap: anywhere;
+}
+#kiwoun-correspondent-filter a { flex: none; padding: 8px 0; }
 .kiwoun-message-direction { flex: none; color: var(--kiwoun-muted); font: 16px/1 system-ui, sans-serif; }
 body.msgbox .kiwoun-message-header > .meta { flex: 1 1 0; height: auto !important; overflow: visible !important; }
 body.msgbox .kiwoun-message-header > .meta > .user { font-weight: 600 !important; }
@@ -529,3 +545,10 @@ body.msgbox form[name="privateMessageForm"] :is(input[name="rcpt"], input[name="
   width: 100% !important; max-width: 100% !important; min-width: 0 !important;
 }
 body.msgbox .kiwoun-native-composer > br { display: none !important; }
+body.msgbox .main > br[class^="clr-"],
+body.msgbox form[name="markMessagesForm"] > br[class^="clr-"],
+body.msgbox .search[hidden] { display: none !important; }
+body.msgbox :is(.listing, .articles) { padding-block: 0 !important; margin-block: 0 !important; }
+body.msgbox .col:has(> .kiwoun-native-composer) {
+  min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important;
+}

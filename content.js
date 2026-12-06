@@ -784,7 +784,30 @@
   }
 
   function enhanceMessages() {
-    for (const message of globalThis.Okounguts.messagesParts().messages) {
+    const { messages, search } = globalThis.Okounguts.messagesParts();
+    const account = document.querySelector('.head .user');
+    const accountAvatar = account?.querySelector('img')?.getAttribute('src');
+    const accountName = globalThis.KiwounFavorites.accountName();
+    const destination = search && new URL(search.action);
+    const canFilter = destination?.origin === location.origin && destination.pathname === '/msgbox.do'
+      && search.method === 'get' && search.elements.namedItem('searchedUsers');
+    const applied = new URL(location.href).searchParams;
+    const selected = applied.get('searchedUsers') ?? search?.elements.namedItem('searchedUsers')?.defaultValue ?? '';
+    const words = applied.get('searchedStrings') ?? search?.elements.namedItem('searchedStrings')?.defaultValue ?? '';
+    function filterHref(correspondent) {
+      const url = new URL(destination);
+      if (words) url.searchParams.set('searchedStrings', words);
+      if (correspondent) url.searchParams.set('searchedUsers', correspondent);
+      return url.href;
+    }
+    const toolbar = document.querySelector('#kiwoun-toolbar[data-page="messages"]');
+    if (toolbar && canFilter && selected && !document.getElementById('kiwoun-correspondent-filter')) {
+      const status = element('div', { id: 'kiwoun-correspondent-filter' });
+      status.append(element('span', {}, `Komunikace: ${selected}`),
+        element('a', { href: filterHref('') }, 'Zrušit filtr'));
+      toolbar.after(status);
+    }
+    for (const message of messages) {
       const meta = message.querySelector(':scope > .meta');
       if (!meta || message.querySelector(':scope > .kiwoun-post-header')) continue;
       const avatar = message.querySelector(':scope > :is(.icowrp, .ico.user)');
@@ -793,11 +816,19 @@
       const nativeActions = message.querySelector(':scope > .actions');
       const originalDate = date?.textContent.trim();
       const correspondent = user?.textContent.trim();
+      const name = user?.querySelector('b')?.textContent.trim() || correspondent?.replace(/^(?:Od|Pro):\s*/u, '');
+      const filter = canFilter && name && (!accountName || name.toLocaleLowerCase('cs') !== accountName.toLocaleLowerCase('cs'))
+        ? filterHref(name) : null;
+      const outgoing = message.classList.contains('to');
       const header = element('div', { className: 'kiwoun-post-header kiwoun-message-header' });
       message.prepend(header);
-      if (avatar) {
-        avatar.classList.add('kiwoun-message-avatar');
-        header.append(avatar);
+      avatar?.classList.add('kiwoun-message-avatar');
+      if (outgoing) {
+        const self = element('span', { className: 'kiwoun-message-avatar kiwoun-message-self', title: 'Vy' });
+        self.setAttribute('role', 'img');
+        self.setAttribute('aria-label', 'Vy');
+        if (accountName && accountAvatar) self.append(element('img', { src: accountAvatar, alt: '' }));
+        header.append(self);
       }
       const direction = message.classList.contains('from') ? 'Od' : message.classList.contains('to') ? 'Pro' : '';
       if (direction) {
@@ -811,6 +842,11 @@
         header.append(arrow);
       }
       if (user) user.title ||= correspondent;
+      if (filter && user && !user.querySelector('a[href]')) {
+        const nameLink = element('a', { href: filter, title: `Komunikace: ${name}` });
+        nameLink.append(...user.childNodes);
+        user.append(nameLink);
+      }
       if (date && !date.querySelector('a, button') && date.tagName !== 'A') {
         const timestamp = makeTimestamp(originalDate);
         if (timestamp) {
@@ -826,6 +862,8 @@
         const info = element('div', { className: 'kiwoun-message-details', tabIndex: -1 });
         if (correspondent) info.append(element('div', {}, correspondent));
         if (originalDate) info.append(element('div', {}, originalDate));
+        if (filter) info.append(element('a', { href: filter }, `Komunikace: ${name}`));
+        if (outgoing && avatar) info.append(avatar);
         actions.append(info);
         if (!nativeActions) message.append(actions);
         const menu = element('details', { className: 'kiwoun-post-menu kiwoun-message-menu' });
@@ -844,7 +882,7 @@
           summary.setAttribute('aria-expanded', String(menu.open));
           if (menu.open) {
             closeMenus(menu);
-            (actions.querySelector('a, button') || info).focus({ preventScroll: true });
+            (actions.querySelector(':scope > :is(a, button)') || info).focus({ preventScroll: true });
           }
         });
         actions.addEventListener('click', event => {
@@ -854,6 +892,7 @@
           }
         });
       }
+      if (!outgoing && avatar) header.append(avatar);
     }
   }
 

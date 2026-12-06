@@ -301,8 +301,10 @@
         addView('club-search', 'Hledat v klubu', searchTools, row, selectors.boardSearchWords);
       }
       if (messageTools?.search && !messageTools.search.parentElement.closest('form')) {
+        const previous = messageTools.search.parentElement;
         const section = element('section', { className: 'kiwoun-message-search' });
         section.append(messageTools.search);
+        if (previous.matches('.search') && !previous.textContent.trim() && !previous.children.length) previous.hidden = true;
         addView('message-search', 'Hledat ve vzkazech', section, null, selectors.boardSearchWords);
       }
       const marks = messageTools?.marks;

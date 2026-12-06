@@ -614,8 +614,8 @@ class ExtensionTests(unittest.TestCase):
             self.page.locator("#kiwoun-theme").select_option(theme)
             self.assertEqual(self.page.locator("#message-11").evaluate("row => getComputedStyle(row).backgroundColor"),
                              background)
-            self.assertEqual(self.page.locator("#message-10").evaluate("row => getComputedStyle(row).backgroundColor"),
-                             "rgba(0, 0, 0, 0)")
+            self.assertNotEqual(self.page.locator("#message-10").evaluate("row => getComputedStyle(row).backgroundColor"),
+                                background)
         self.page.locator("#kiwoun-menu-close").click()
         timestamp = self.page.locator("#message-11 .kiwoun-message-timestamp")
         timestamp.click()
@@ -640,10 +640,37 @@ class ExtensionTests(unittest.TestCase):
         self.page.locator("#message-10 .kiwoun-message-menu > summary").click()
         details = self.page.locator("#message-10 .kiwoun-message-details")
         self.assertTrue(details.is_visible())
-        self.assertEqual(details.inner_text(),
-                         "Pro: VerylongsyntheticcorrespondentWithoutBreaks\nUnknown native date retained")
+        self.assertIn("Pro: VerylongsyntheticcorrespondentWithoutBreaks\nUnknown native date retained",
+                      details.inner_text())
         self.page.keyboard.press("Escape")
         self.assertTrue(details.is_hidden())
+
+    def test_vzkaznik_conversation_uses_native_correspondent_get_and_own_avatar(self):
+        origin = "https://www.okoun.cz"
+        messages = origin + "/messages?searchedStrings=Synthetic"
+        fixture = (ROOT / "tests/fixtures/messages.html").read_text().replace(
+            '<b>Fixture reader</b>', '<img src="/images/self-fixture.png" alt=""><b>Fixture reader</b>')
+        requests = []
+        def serve(route):
+            requests.append((route.request.method, route.request.url))
+            route.fulfill(content_type="text/html; charset=utf-8", body=fixture)
+        self.page.route(lambda url: url == messages or url.startswith(origin + "/msgbox.do"), serve)
+        self.page.route(origin + "/images/self-fixture.png", lambda route: route.fulfill(status=204))
+        self.page.goto(messages)
+        incoming = self.page.locator("#message-11 .kiwoun-message-header")
+        outgoing = self.page.locator("#message-10 .kiwoun-message-header")
+        incoming.wait_for()
+        self.assertTrue(incoming.locator(":scope > .kiwoun-message-avatar:last-child").is_visible())
+        self.assertEqual(outgoing.locator(":scope > .kiwoun-message-self:first-child img").get_attribute("src"),
+                         "/images/self-fixture.png")
+        selected = origin + "/msgbox.do?searchedStrings=Synthetic&searchedUsers=Fixture+sender"
+        incoming.get_by_role("link", name="Od: Fixture sender").click()
+        self.page.wait_for_url(selected)
+        self.page.get_by_text("Komunikace: Fixture sender", exact=True).first.wait_for()
+        self.page.get_by_role("link", name="Zrušit filtr").click()
+        self.page.wait_for_url(origin + "/msgbox.do?searchedStrings=Synthetic")
+        self.assertEqual(requests, [("GET", messages), ("GET", selected),
+                                    ("GET", origin + "/msgbox.do?searchedStrings=Synthetic")])
 
     def test_vzkaznik_keeps_native_login_and_server_returned_draft_on_expiry(self):
         url = "https://www.okoun.cz/postMessage.do"
