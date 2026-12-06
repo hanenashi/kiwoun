@@ -2,15 +2,15 @@
 
 ## Sliding preview
 
-The owner reported that Preview 23 worked well and began testing
-**0.3.23-sliding.24** in Kiwi on 2026-12-06. Preview 24 adds the themed loading
-surface and direct Vzkazník access. The candidate ZIP is in Pixel Downloads.
+The owner tested **0.3.23-sliding.24** and reported a sign-in link stuck
+on the Kluby page after expiry and legacy Vzkazník gutters on Kiwi.
+**0.3.24-sliding.25** adds a fresh native login navigation and reuses the
+club-post layout for message reading.
 
-Check club and thread transitions on slow and fast connections, including
-refresh and Back in light, dark and Classic themes. Verify two-way Vzkazník
-delivery, unread indication, reply prefilling and search using the two
-designated accounts. Use the owner's results and brainstorming to choose the
-next development slice. [Validation log](validation.md)
+Test the expired Kluby path and a successful return on Kiwi. Check Vzkazník
+portrait layout, compose and reply, search, selection, and native message
+results. Verify the two-way exchange between the designated classic accounts.
+[Validation log](validation.md)
 
 ## Classic reader roadmap
 

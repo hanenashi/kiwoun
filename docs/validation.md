@@ -1,5 +1,37 @@
 # Validation log
 
+## 0.3.24-sliding.25 candidate — expiry and Vzkazník
+
+All 66 automated checks passed. The 13-file ZIP was transferred by ADB to
+`Download/kiwoun-0.3.24-sliding.25.zip` and its SHA-256 matched the local build.
+
+- Owner screenshots from Kiwi showed Kluby still open under the login fragment.
+  The Chromium fixture reproduced the link pointing at the current URL with
+  only a fragment change, including when the fragment was already present.
+  The recovery opens a fresh native GET and preserves drafts and action
+  responses by offering sign-in in a separate tab. The fixture covers a
+  rejected login, an explicit retry and the return to a usable Kluby list.
+  Sliding favourite snapshots now use the native account in the cache key.
+  An expired response clears the current snapshot.
+- The owner's Vzkazník screenshots showed the narrow metadata column, avatar
+  gutter and always-visible delete controls. Live classic gateway inspection
+  confirmed the nested avatar wrapper, metadata, mark form, search fields and
+  collapsed composer. The revised fixture models those constraints with
+  synthetic data. At 320, 374, 390 and 1280 CSS px it checks header height,
+  28 px avatars, full-width bodies and subjects, and readable details for
+  long names and unfamiliar dates. It also covers light, dark and Classic
+  unread backgrounds.
+- Fixtures exercised the original reply action, compose open and close with
+  a draft, the search query with both fields, pager destinations, persisted
+  checkbox state across selection-mode changes, and one native-style POST
+  response with its URL and status preserved. The expiry fixture retains
+  the draft returned by the simulated server and exposes a new-tab sign-in link.
+- The Browser plugin was unavailable, so automated browser checks used
+  Playwright/Chromium. Pixel Wireless ADB connected for file transfer.
+  Kiwi's DevTools endpoint did not respond, so installed-candidate UI checks
+  and the real two-account message exchange remain pending. No live messages
+  were sent for this candidate.
+
 ## 0.3.23-sliding.24 candidate — loading and Vzkazník
 
 All 64 automated checks passed. The 13-file ZIP was copied to Pixel Downloads

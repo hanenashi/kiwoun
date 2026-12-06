@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.24-sliding.25 candidate
+
+- Recover native login from an expired favourites session and keep a draft or
+  native POST response available while signing in separately.
+- Match the Vzkazník reading layout to club posts. Move native search and
+  selection into the toolbar menu, and put the original message actions behind
+  a per-message menu.
+
 ## 0.3.23-sliding.24 candidate
 
 - Prepare a club or thread as it slides in. Slow pages show a themed loading

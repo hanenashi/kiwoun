@@ -225,6 +225,12 @@ and counts were retained; no message text or private fields were recorded.
   Kiwoun's envelope follows the native link in the top-level tab and uses
   a native header `.new` marker for a positive unread indication when present.
   It does not infer a count from message bodies or query for a badge.
+- A second structural inspection for Preview 25 confirmed `.icowrp .ico.user`,
+  `.meta > .user`, `.meta > .date` and `.meta > .delete`. The subject and body
+  are separate direct children. The mark form has a direct YUI `.delete`
+  submit control. Search uses `searchedStrings` and `searchedUsers`. The native
+  disclosure wraps the composer in `.col` or `.exp`. Keep the original actions
+  under the message and the selection controls in their existing form.
 - Anonymous direct HTTP access returned HTTP 403. No account was logged out to
   manufacture an anonymous state. Login hooks (`form.login`, inputs `login` and
   `password`, `button.submit`) come from the gateway's current authentication

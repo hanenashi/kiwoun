@@ -25,9 +25,13 @@ native Okoun page with the compact message layout. A dot appears when the
 current native header signals new messages. Open **Účet a zprávy** in the
 menu for the original link. Use browser Back to return or **‹ Kluby** to go
 directly to the club list. The inbox keeps Okoun's compose, reply, search,
-selection and paging controls.
+selection and paging controls. **Hledat ve vzkazech** and **Vybírat vzkazy**
+are in the toolbar menu. Each message has a compact header and its own
+actions. The pencil opens or closes the native composer. If a session expires,
+**Přihlásit se na Okounu** opens a fresh native login page. An existing draft
+or POST response can stay in its tab while sign-in opens separately.
 
-Candidate **0.3.23-sliding.24** builds locally with `npm run package`.
+Candidate **0.3.24-sliding.25** builds locally with `npm run package`.
 The latest published sliding preview is **0.3.22-sliding.23**. The ZIP is
 [`kiwoun-0.3.22.zip`](https://github.com/hanenashi/kiwoun/releases/download/v0.3.22-sliding.23/kiwoun-0.3.22.zip).
 
@@ -298,7 +302,7 @@ npm run package
 There are no npm dependencies. In the existing Beechan workspace, `npm test`
 can reuse the adjacent gateway's Python installation **only as a test runtime**;
 it never opens that service's browser profiles. Screenshots go to `/tmp`.
-`npm run package` writes `dist/kiwoun-0.3.23.zip` on the sliding branch, containing only manifest-listed
+`npm run package` writes `dist/kiwoun-0.3.24.zip` on the sliding branch, containing only manifest-listed
 extension assets. `dist/` and local test environments are ignored by Git.
 
 For desktop development, load this directory unpacked in a Chromium browser.

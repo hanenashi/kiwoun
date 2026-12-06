@@ -696,6 +696,12 @@ Use synthetic data in fixtures, tests and screenshots committed to Git;
 do not copy the owner's private correspondence, usernames, avatars or
 message text into project documentation or agent handoffs.
 
+### Preview 25 handoff
+
+The expiry and Vzkazník changes are in separate commits on
+`experiment/sliding-ui`. Physical Kiwi checks and the two-account exchange
+are the next verification steps. [Validation log](docs/validation.md)
+
 ### Handoff
 
 Fix the login recovery first, then the visual Vzkazník pass in separate
