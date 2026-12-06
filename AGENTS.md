@@ -29,3 +29,42 @@ structure and behavior, not account contents.
 
 Run npm test and npm run package for release changes. Distinguish fixture tests,
 live CSS/DOM previews, and an actually installed Kiwi extension in reports.
+
+## Orchestration
+
+Follow the project-local Codex presets in `.codex/config.toml` and
+[docs/orchestration.md](docs/orchestration.md). Use shell commands directly for
+routine searches, file reads, metadata inspection, builds, tests, and Git.
+Delegate only when independent investigation, bounded implementation, or review
+earns the additional coordination cost.
+
+- The primary agent owns scope, integration, verification, live gateway/device
+  operations, and Git/release operations. Only the primary may delegate. Keep
+  at most two subagent threads open, including completed threads not yet closed.
+- Use `kiwoun_explorer` for specific read-only investigations,
+  `kiwoun_worker` for bounded edits with exclusive file ownership, and
+  `kiwoun_reviewer` when an important diff is stable. Close threads after
+  collecting results. Use configured roles without model overrides in delegated
+  sessions. The installed model catalog must select V1 to enforce the nesting
+  cap; if the configuration cannot be verified, work solo.
+- Give subagents narrow handoffs: relevant paths, authorized scope, constraints,
+  expected result, and acceptance check. Avoid copying full conversation
+  transcripts, duplicating investigation, or spawning agents for simple CSS,
+  routine reads, builds, and packaging.
+- For genuinely complex engineering (e.g. browser-history/scroll restoration,
+  asynchronous request ownership, gesture math, native Gecko/session/security
+  boundaries), use a separate primary session with delegation disabled:
+
+  ```sh
+  codex --strict-config -m gpt-6.2-astra -c 'model_reasoning_effort="high"' -c agents.enabled=false
+  ```
+
+- Subagents must not operate the live gateway, phone, real accounts, or release
+  workflow. All existing authorization, privacy, and native-behavior rules
+  above apply unchanged to every role. Do not use delegation to bypass them.
+- Check the integrated diff and relevant regression tests. Update the relevant
+  docs with decisions, results, unverified behavior, and the next step.
+  Distinguish isolated fixtures, live previews, installed Kiwi and installed
+  Gecko APK checks. Preserve the owner's changes and coordinate with other
+  ChatGPT/Codex sessions via Git; do not overwrite a newer branch or dirty
+  working tree.
