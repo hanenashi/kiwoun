@@ -42,9 +42,9 @@ codex --strict-config -m gpt-6.2-astra -c 'model_reasoning_effort="high"' -c age
 
 ### Beechan validation on 2026-12-06
 
-- Codex CLI **0.174.0** reported both project layers disabled at first.
-  The existing trust entry for `/home/beechan/GIT` did not load the
-  Kiwoun project config. Added explicit trusted entries in Beechan's
+- Codex CLI **0.174.0** initially reported the project layer disabled
+  in the main worktree. The existing trust entry for `/home/beechan/GIT`
+  did not load that Kiwoun project config. Added explicit trusted entries in Beechan's
   user config for `/home/beechan/GIT/kiwoun` and
   `/home/beechan/GIT/kiwoun-sliding`. The local app-server
   `config/read` then confirmed both layers loaded, with Luna at low,
